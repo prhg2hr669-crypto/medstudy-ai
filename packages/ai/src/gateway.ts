@@ -126,6 +126,11 @@ export class AiRateLimitError extends Error {
 
 export interface GatewayRequest extends TutorRequest {
   plan: PlanId;
+  /**
+   * The student consented to sending their text to an external AI provider
+   * (GDPR). Without it every answer stays on the local professor.
+   */
+  allowExternal?: boolean;
 }
 
 export interface BudgetAlert {
@@ -178,17 +183,19 @@ const KILL_SWITCH_KEY = 'ai.kill_switch';
 const ALERT_KEY = 'ai.budget_alert';
 
 export const NOTICES = {
+  consent:
+    'Per usare il Professore AI serve il tuo consenso all’invio dei messaggi al fornitore AI (Profilo › Privacy): intanto ti risponde il professore offline.',
   killSwitch:
-    'Il Professore AI è sospeso in questo momento: ti rispondo con il professore offline sulle schede revisionate.',
+    'Il Professore AI è sospeso in questo momento: ti rispondo con il professore offline sulle schede curate.',
   quota: (n: number, plan: string) =>
-    `Hai usato i ${n} messaggi del Professore AI inclusi nel piano ${plan} per questo mese: continuo con il professore offline sulle schede revisionate.`,
+    `Hai usato i ${n} messaggi del Professore AI inclusi nel piano ${plan} per questo mese: continuo con il professore offline sulle schede curate.`,
   deepQuota:
     'Le analisi approfondite incluse nel tuo piano per questo mese sono esaurite: rispondo con il modello rapido.',
   userCap: 'Hai raggiunto il tetto di spesa AI del tuo piano per questo mese: continuo con il professore offline.',
   budget:
     'Il budget mensile dell’AI della piattaforma è esaurito: fino al prossimo mese rispondo con il professore offline.',
-  unavailable: 'Il Professore AI non è raggiungibile in questo momento: ti rispondo con le schede revisionate.',
-  unusable: 'La risposta del Professore AI non era utilizzabile: ti rispondo con le schede revisionate.',
+  unavailable: 'Il Professore AI non è raggiungibile in questo momento: ti rispondo con le schede curate.',
+  unusable: 'La risposta del Professore AI non era utilizzabile: ti rispondo con le schede curate.',
 } as const;
 
 /** "claude-haiku-5-5" → "Claude Haiku 5.5". */
@@ -315,6 +322,7 @@ export class AiGateway {
     };
 
     if (!this.provider) return local();
+    if (!req.allowExternal) return local(NOTICES.consent);
     if (await this.killSwitchOn()) return local(NOTICES.killSwitch);
 
     const plan = PLANS[req.plan] ?? PLANS.free;

@@ -5,7 +5,11 @@
   "type": "module",
   "description": "Educational content and the topic graph: topics, prerequisite edges, knowledge cards, questions, oral-exam rubrics, anatomy structures, sources and curriculum seeds. Every item is a draft until a physician reviewer signs it off.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./sources": "./src/sources.ts",
+    "./anatomy": "./src/anatomy.ts",
+    "./topics": "./src/topics.ts",
+    "./text": "./src/text.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

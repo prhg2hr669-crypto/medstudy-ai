@@ -101,5 +101,11 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       "CREATE INDEX \"user_exams_user_idx\" ON \"user_exams\" USING btree (\"user_id\");",
       "CREATE UNIQUE INDEX \"users_email_idx\" ON \"users\" USING btree (lower(\"email\"));"
     ]
+  },
+  {
+    "id": "0001_document_analysis",
+    "statements": [
+      "ALTER TABLE \"documents\" ADD COLUMN \"analysis\" jsonb;"
+    ]
   }
 ];

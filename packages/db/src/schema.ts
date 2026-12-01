@@ -229,6 +229,8 @@ export const documents = pgTable(
       .notNull()
       .default('processing'),
     error: text('error'),
+    /** Local analysis: topics, extractive summary, suggested cards, stats (Document Intelligence). */
+    analysis: jsonb('analysis'),
     createdAt: createdAt(),
   },
   (t) => [index('documents_user_idx').on(t.userId)],

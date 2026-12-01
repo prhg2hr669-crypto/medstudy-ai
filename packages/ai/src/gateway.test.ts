@@ -18,6 +18,7 @@ const NOW = new Date('2026-12-01T10:00:00Z');
 const request = (message: string, extra: Partial<GatewayRequest> = {}): GatewayRequest => ({
   userId: 'u1',
   plan: 'premium',
+  allowExternal: true,
   task: 'tutor_chat',
   strategy: 'patient',
   message,
@@ -203,6 +204,15 @@ describe('AI gateway', () => {
     expect(row.costEur).toBeGreaterThan(0);
     const usage = await gw.usageFor('u1', 'premium');
     expect(usage).toMatchObject({ messagesUsed: 1, messagesQuota: 400 });
+  });
+
+  it('never sends text to the provider without the student’s consent', async () => {
+    const provider = fakeProvider();
+    const { gw } = gateway({ provider });
+    const r = await gw.respond(request('Perché si chiude la mitrale?', { allowExternal: false }));
+    expect(r.provider.id).toBe('local');
+    expect(r.notice).toBe(NOTICES.consent);
+    expect(provider.respond).not.toHaveBeenCalled();
   });
 
   it('refuses real-patient requests before any provider call', async () => {

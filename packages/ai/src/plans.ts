@@ -4,9 +4,10 @@
  * Prices are the hypotheses in docs/COST_TRACKER.md ("Pricing to test") and
  * quotas come from its cost model. No payment provider is connected: a plan
  * change happens only through the server (admin or the development switch),
- * never through a checkout. The free local professor is never metered; the
- * quotas below apply to the paid model, document processing and AI-evaluated
- * oral exams.
+ * never through a checkout. The free local professor, the rubric-evaluated
+ * oral simulator, quizzes, flashcards, HeartLab and the Virtual Hospital are
+ * never metered; the quotas below apply to the paid model, document
+ * processing and oral exams evaluated by the paid model.
  */
 export const PLAN_IDS = ['free', 'premium', 'pro'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
@@ -20,7 +21,7 @@ export interface PlanQuotas {
   documentsPerMonth: number;
   /** Largest document accepted, in pages. */
   documentMaxPages: number;
-  /** Oral exam simulations per calendar month. */
+  /** Oral exams evaluated by the paid model per calendar month (rubric-evaluated orals are unlimited). */
   oralSessionsPerMonth: number;
   /** Voice minutes (speech-to-text and text-to-speech) per calendar month. */
   voiceMinutesPerMonth: number;
@@ -56,11 +57,12 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     },
     aiMonthlyEurCap: 0.25,
     features: [
-      'Professore offline sulle schede revisionate, senza limiti',
+      'Professore offline sulle schede curate, senza limiti',
       'HeartLab 3D e simulatore fisiologico',
       'Quiz, flashcard con ripetizione spaziata, piano di studio',
+      'Esame orale simulato con griglia di valutazione, senza limiti',
+      'Ospedale virtuale: casi clinici con debriefing',
       '3 documenti al mese (fino a 30 pagine)',
-      '1 simulazione d’esame orale al mese',
     ],
   },
   premium: {
@@ -82,8 +84,8 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       'Tutto il piano Free',
       '400 messaggi al mese con il Professore AI',
       '20 documenti al mese (fino a 150 pagine)',
-      '8 simulazioni d’esame orale al mese',
-      'Casi clinici dell’Ospedale virtuale con debriefing',
+      '8 orali al mese valutati dal Professore AI',
+      'Debriefing dei casi clinici con il Professore AI',
     ],
   },
   pro: {
@@ -105,7 +107,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       'Tutto il piano Premium',
       '800 messaggi al mese con il Professore AI',
       '30 documenti al mese (fino a 300 pagine)',
-      '20 simulazioni d’esame orale al mese',
+      '20 orali al mese valutati dal Professore AI',
       '60 minuti di voce al mese (quando la voce sarà attiva)',
     ],
   },

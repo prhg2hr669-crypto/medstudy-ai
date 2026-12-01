@@ -66,7 +66,7 @@ describe('local professor', () => {
     const r = localProfessor(req('Qual è la terapia della gotta?'));
     expect(r.uncertainty).toBe('high');
     expect(r.citations).toEqual([]);
-    expect(r.text).toMatch(/Non ho materiale revisionato/);
+    expect(r.text).toMatch(/Non ho schede curate/);
   });
 
   it('grades the answer to its pending question and clears the state', () => {

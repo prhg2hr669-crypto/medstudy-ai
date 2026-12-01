@@ -1,0 +1,48 @@
+{
+  "name": "@medstudy/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MedStudy AI web app (Next.js App Router): Lumen design system, all learning environments and the /api/v1 REST API. Local mode runs entirely on embedded Postgres (PGlite) with the free offline professor.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "e2e": "playwright test --trace off",
+    "assets:heart": "tsx scripts/process-heart.ts"
+  },
+  "dependencies": {
+    "@fontsource/instrument-serif": "5.3.0",
+    "@medstudy/ai": "workspace:*",
+    "@medstudy/content": "workspace:*",
+    "@medstudy/db": "workspace:*",
+    "@medstudy/learning": "workspace:*",
+    "@medstudy/physio": "workspace:*",
+    "@medstudy/sim": "workspace:*",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "drizzle-orm": "0.45.4",
+    "geist": "1.9.2",
+    "lucide-react": "1.71.0",
+    "next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "meshoptimizer": "1.1.1",
+    "tailwindcss": "4.3.5"
+  }
+}

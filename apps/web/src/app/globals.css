@@ -1,0 +1,244 @@
+@import 'tailwindcss';
+
+/*
+ * Lumen design system (docs/DESIGN_SYSTEM.md).
+ * A calm, dark field where light appears only where there is meaning:
+ * ice-blue is what you can touch, violet is what the AI says, pearl is
+ * reviewed content.
+ */
+@theme {
+  --color-canvas: #080d16;
+  --color-surface: #152337;
+  --color-surface-2: #1b2d46;
+  --color-surface-3: #233a5a;
+  --color-pearl: #eaf3fa;
+  --color-pearl-2: #b9c8d6;
+  --color-pearl-3: #8193a7;
+  --color-ice: #58d5e8;
+  --color-ice-dim: #2f8fa0;
+  --color-violet: #9d8cff;
+  --color-violet-dim: #5f53b3;
+  --color-hairline: rgb(234 243 250 / 0.08);
+  --color-hairline-strong: rgb(234 243 250 / 0.16);
+
+  /* Status, derived in OKLCH for similar lightness on the dark field. */
+  --color-ok: oklch(0.78 0.13 160);
+  --color-warn: oklch(0.82 0.13 80);
+  --color-critical: oklch(0.7 0.17 25);
+
+  /* Learning states: a quiet scale, never percentages. */
+  --color-state-not-studied: #3a4b63;
+  --color-state-introduced: #6f8fb3;
+  --color-state-practised: #58b6e8;
+  --color-state-weak: oklch(0.72 0.15 35);
+  --color-state-developing: oklch(0.8 0.12 95);
+  --color-state-consolidated: oklch(0.8 0.12 165);
+  --color-state-needs-review: oklch(0.75 0.12 300);
+
+  /* Anatomy (inside 3D only). */
+  --color-oxygenated: #d9483b;
+  --color-deoxygenated: #3b6fd9;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-panel: 16px;
+
+  --ease-lumen: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-fade-in: fade-in 200ms var(--ease-lumen) both;
+  --animate-rise: rise 320ms var(--ease-lumen) both;
+  --animate-pulse-glow: pulse-glow 2.4s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-pearl);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: rgb(88 213 232 / 0.3);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ice);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  input,
+  textarea,
+  select {
+    color: inherit;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Elevation by luminance, not shadows. */
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-panel);
+  }
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+  }
+  .card-raised {
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+  }
+  /* Translucent panel floating over 3D (max one layer). */
+  .glass {
+    background: rgb(21 35 55 / 0.72);
+    backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid var(--color-hairline-strong);
+    border-radius: var(--radius-panel);
+  }
+  /* AI output: violet edge, always with sources and uncertainty. */
+  .ai-block {
+    border-left: 2px solid var(--color-violet);
+    background: linear-gradient(90deg, rgb(157 140 255 / 0.07), transparent 60%);
+    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  }
+  .reviewed-block {
+    border-left: 2px solid var(--color-pearl-2);
+    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  }
+  .hairline {
+    border-color: var(--color-hairline);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-pearl-3);
+  }
+  .wordmark {
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  /* Light falloff behind a lit structure. */
+  .glow-field {
+    background:
+      radial-gradient(60% 50% at 50% 40%, rgb(88 213 232 / 0.1), transparent 70%),
+      radial-gradient(40% 35% at 70% 70%, rgb(157 140 255 / 0.08), transparent 70%);
+  }
+  .grid-field {
+    background-image:
+      linear-gradient(var(--color-hairline) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-hairline) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(70% 60% at 50% 40%, black, transparent);
+  }
+  .tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .prose-lumen p + p {
+    margin-top: 0.75em;
+  }
+  .prose-lumen ul {
+    list-style: none;
+    padding: 0;
+  }
+  .prose-lumen li {
+    padding-left: 1.1em;
+    position: relative;
+  }
+  .prose-lumen li::before {
+    content: '';
+    position: absolute;
+    left: 0.2em;
+    top: 0.7em;
+    width: 5px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--color-pearl-3);
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-surface-3) transparent;
+  }
+}
+
+@layer components {
+  .trace-draw {
+    stroke-dasharray: 2400;
+    stroke-dashoffset: 2400;
+    animation: trace-draw 2.6s var(--ease-lumen) 0.2s forwards;
+  }
+  @keyframes trace-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .hero-aurora {
+    background:
+      radial-gradient(50% 60% at 75% 35%, rgb(88 213 232 / 0.12), transparent 70%),
+      radial-gradient(35% 45% at 90% 70%, rgb(157 140 255 / 0.12), transparent 70%),
+      radial-gradient(40% 40% at 10% 0%, rgb(217 72 59 / 0.07), transparent 70%);
+  }
+}

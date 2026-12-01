@@ -25,7 +25,7 @@ import {
   type Uncertainty,
 } from './types';
 
-export const LOCAL_PROVIDER = { id: 'local' as const, label: 'Professore offline · schede revisionate' };
+export const LOCAL_PROVIDER = { id: 'local' as const, label: 'Professore offline · schede curate' };
 
 const LETTERS = ['a', 'b', 'c', 'd', 'e'];
 const title = (id: string) => TOPIC_BY_ID.get(id)?.titleIt ?? id;
@@ -243,7 +243,7 @@ export function localProfessor(req: TutorRequest, index: ContentIndex = contentI
       : ['cv.physio.cardiac_cycle', 'cv.heart', 'cv.path.stemi'];
     return reply({
       text:
-        'Non ho materiale revisionato su questa domanda, quindi preferisco non improvvisare una risposta. ' +
+        'Non ho schede curate su questa domanda, quindi preferisco non improvvisare una risposta. ' +
         `Al momento i contenuti coprono il sistema cardiovascolare: prova a riformulare, oppure parti da ${near.map((n) => `“${title(n)}”`).join(', ')}.` +
         '\n\nSe hai caricato appunti o slide su questo argomento, li cerco anche lì: chiedimelo dalla sezione Documenti.',
       citations: [],
