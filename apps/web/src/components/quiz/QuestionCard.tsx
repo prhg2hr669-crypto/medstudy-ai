@@ -157,7 +157,7 @@ export function QuestionCard({
   );
 }
 
-export function FeedbackBlock({ fb }: { fb: AnswerFeedback }) {
+export function FeedbackBlock({ fb, showOptions }: { fb: AnswerFeedback; showOptions?: boolean }) {
   const tone = fb.outcome === 'correct' ? 'ok' : fb.outcome === 'partial' ? 'warn' : 'critical';
   return (
     <div className="flex flex-col gap-4 animate-rise">
@@ -166,8 +166,23 @@ export function FeedbackBlock({ fb }: { fb: AnswerFeedback }) {
           <CircleDot className="size-3" />
           {fb.outcome === 'correct' ? 'Corretta' : fb.outcome === 'partial' ? 'Parziale' : 'Da rivedere'}
         </Badge>
-        <span className="text-sm text-pearl-2">{fb.feedback}</span>
+        {!fb.options && fb.feedback !== fb.explanation ? <span className="text-sm text-pearl-2">{fb.feedback}</span> : null}
       </div>
+      {showOptions && fb.options ? (
+        <ul className="flex flex-col gap-1.5">
+          {fb.options.map((o) => (
+            <li key={o.id} className={cx('rounded-[var(--radius-control)] border px-3 py-2 text-sm', o.correct ? 'border-ok/40 bg-ok/5 text-pearl' : 'border-hairline text-pearl-3')}>
+              <span className="flex items-start gap-2">
+                {o.correct ? <Check className="mt-0.5 size-4 shrink-0 text-ok" /> : <span className="size-4 shrink-0" />}
+                <span>
+                  {o.text}
+                  <span className="mt-0.5 block text-xs leading-relaxed text-pearl-3">{o.rationale}</span>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {fb.outcome !== 'correct' && fb.correctAnswer ? (
         <p className="text-sm text-pearl-2">
           <span className="text-pearl-3">Risposta attesa: </span>
