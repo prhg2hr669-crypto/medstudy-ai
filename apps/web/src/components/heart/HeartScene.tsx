@@ -1,6 +1,6 @@
 'use client';
 
-import { Html, OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls, useGLTF } from '@react-three/drei';
 import { Canvas, useFrame, type RootState, type ThreeEvent } from '@react-three/fiber';
 import {
   Component,
@@ -831,7 +831,7 @@ function updateCamera(state: RootState, model: HeartModel, rig: RigState, dt: nu
     const node = req.focus ? model.nodes.get(req.focus) : undefined;
     if (node) {
       toTarget = node.anchor.clone();
-      toDist = Math.max(10, node.radius * 4.2);
+      toDist = Math.max(10, fitDistance(Math.max(4, node.radius * 1.6), camera));
     }
     if (req.name) toDir = VIEW_DIRS[req.name].clone();
     rig.move = { fromDir, toDir, fromDist, toDist, fromTarget, toTarget, p: 0 };
@@ -849,6 +849,28 @@ function updateCamera(state: RootState, model: HeartModel, rig: RigState, dt: nu
   if (mv.p >= 1) rig.move = null;
 }
 
+const _p = new THREE.Vector3();
+
+/** Move the DOM labels over their structures (a plain overlay: no extra React roots per frame). */
+function placeLabels(state: RootState, model: HeartModel, els: Map<string, HTMLDivElement>) {
+  for (const [id, el] of els) {
+    const node = model.nodes.get(id);
+    if (!node) {
+      el.style.visibility = 'hidden';
+      continue;
+    }
+    _p.copy(node.anchor).project(state.camera);
+    if (_p.z > 1) {
+      el.style.visibility = 'hidden';
+      continue;
+    }
+    const x = (_p.x * 0.5 + 0.5) * state.size.width;
+    const y = (-_p.y * 0.5 + 0.5) * state.size.height;
+    el.style.visibility = 'visible';
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+}
+
 /* ───────────── React components ───────────── */
 
 function HeartModelView({
@@ -860,13 +882,14 @@ function HeartModelView({
   isolated,
   ghost = false,
   flow = false,
-  labels = 'selected',
   flash = null,
   rig,
+  labelEls,
   onReady,
   onFocus,
-}: Omit<HeartSceneProps, 'view' | 'className'> & {
+}: Omit<HeartSceneProps, 'view' | 'className' | 'labels'> & {
   rig: RefObject<RigState>;
+  labelEls: RefObject<Map<string, HTMLDivElement>>;
   onReady: () => void;
   onFocus: (id: string) => void;
 }) {
@@ -919,23 +942,8 @@ function HeartModelView({
       m,
     );
     updateCamera(state, model, rig.current, dt);
+    placeLabels(state, model, labelEls.current);
   });
-
-  const labelled = useMemo(() => {
-    if (labels === 'none') return [];
-    const ids =
-      labels === 'all'
-        ? [...model.nodes.keys()].filter((id) => {
-            const layer = model.nodes.get(id)!.layer;
-            return !hiddenLayers?.has(layer) && (!isolated?.length || isolated.includes(id));
-          })
-        : selected
-          ? [selected]
-          : [];
-    return ids
-      .map((id) => ({ id, node: model.nodes.get(id), s: STRUCTURE_BY_ID.get(id) }))
-      .filter((x) => x.node && x.s);
-  }, [labels, model, hiddenLayers, isolated, selected]);
 
   return (
     <>
@@ -957,30 +965,6 @@ function HeartModelView({
         }}
         onPointerOut={() => setHovered(null)}
       />
-      {labelled.map(({ id, node, s }) => {
-        const main = labels !== 'all' || id === selected;
-        return (
-          <Html key={id} position={node!.anchor} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-            <div
-              className={
-                main ? 'relative -translate-x-1/2 -translate-y-full pb-6' : 'relative -translate-x-1/2 -translate-y-1/2'
-              }
-            >
-              <div
-                className={
-                  main
-                    ? 'whitespace-nowrap rounded-full border border-ice/45 bg-canvas/85 px-2.5 py-1 text-xs text-pearl shadow-lg backdrop-blur'
-                    : 'whitespace-nowrap rounded-full bg-canvas/70 px-1.5 py-0.5 text-[10px] text-pearl-2 backdrop-blur'
-                }
-              >
-                {s!.names.it}
-                {main && s!.schematic ? <span className="text-pearl-3"> · schematico</span> : null}
-              </div>
-              {main ? <div className="absolute bottom-0 left-1/2 h-6 w-px bg-ice/70" /> : null}
-            </div>
-          </Html>
-        );
-      })}
     </>
   );
 }
@@ -1023,12 +1007,21 @@ function Fallback({ reason }: { reason: 'webgl' | 'error' }) {
   );
 }
 
-export default function HeartScene({ view = null, className, ...props }: HeartSceneProps) {
+export default function HeartScene({ view = null, className, labels = 'selected', ...props }: HeartSceneProps) {
   const [webgl] = useState(hasWebGL);
   const [ready, setReady] = useState(false);
   const rig = useRef<RigState>({ request: null, move: null, placed: false });
   const down = useRef<{ x: number; y: number } | null>(null);
+  const labelEls = useRef(new Map<string, HTMLDivElement>());
   const markReady = useCallback(() => setReady(true), []);
+  const { selected = null, hiddenLayers, isolated } = props;
+  const labelIds = useMemo(() => {
+    if (labels === 'none') return [];
+    if (labels === 'selected') return selected ? [selected] : [];
+    return ANATOMY_STRUCTURES.filter(
+      (s) => !hiddenLayers?.has(s.layer) && (!isolated?.length || isolated.includes(s.id)),
+    ).map((s) => s.id);
+  }, [labels, selected, hiddenLayers, isolated]);
   const focus = useCallback((id: string) => {
     rig.current.request = { focus: id, nonce: performance.now() };
   }, []);
@@ -1063,7 +1056,7 @@ export default function HeartScene({ view = null, className, ...props }: HeartSc
               <directionalLight position={[-14, -6, -12]} intensity={1.3} color="#58d5e8" />
               <directionalLight position={[0, -14, 10]} intensity={0.6} color="#ffd9c7" />
               <Suspense fallback={null}>
-                <HeartModelView {...props} rig={rig} onReady={markReady} onFocus={focus} />
+                <HeartModelView {...props} rig={rig} labelEls={labelEls} onReady={markReady} onFocus={focus} />
               </Suspense>
               <OrbitControls
                 makeDefault
@@ -1075,6 +1068,44 @@ export default function HeartScene({ view = null, className, ...props }: HeartSc
                 zoomSpeed={0.8}
               />
             </Canvas>
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+              {labelIds.map((id) => {
+                const s = STRUCTURE_BY_ID.get(id);
+                if (!s) return null;
+                const main = labels !== 'all' || id === selected;
+                return (
+                  <div
+                    key={id}
+                    ref={(el) => {
+                      if (el) labelEls.current.set(id, el);
+                      else labelEls.current.delete(id);
+                    }}
+                    className="absolute top-0 left-0"
+                    style={{ visibility: 'hidden', zIndex: main ? 2 : 1 }}
+                  >
+                    <div
+                      className={
+                        main
+                          ? 'relative -translate-x-1/2 -translate-y-full pb-6'
+                          : 'relative -translate-x-1/2 -translate-y-1/2'
+                      }
+                    >
+                      <div
+                        className={
+                          main
+                            ? 'rounded-full border border-ice/45 bg-canvas/85 px-2.5 py-1 text-xs whitespace-nowrap text-pearl shadow-lg backdrop-blur'
+                            : 'rounded-full bg-canvas/70 px-1.5 py-0.5 text-[10px] whitespace-nowrap text-pearl-2 backdrop-blur'
+                        }
+                      >
+                        {s.names.it}
+                        {main && s.schematic ? <span className="text-pearl-3"> · schematico</span> : null}
+                      </div>
+                      {main ? <div className="absolute bottom-0 left-1/2 h-6 w-px bg-ice/70" /> : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
             {!ready ? (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-pearl-3">
                 <LoaderCircle className="size-4 animate-spin" aria-hidden /> Carico il cuore 3D…
