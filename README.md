@@ -19,14 +19,14 @@ pnpm --filter @medstudy/web build && pnpm e2e   # end-to-end tests in Chromium
 
 Optional server environment variables (never in the frontend or the repository):
 
-| Variable | Effect |
-|---|---|
-| `MEDSTUDY_DATA_DIR` | Where the embedded database lives (default `.data/pglite`) |
-| `MEDSTUDY_ADMIN_EMAILS` | Comma-separated emails that get the admin role (at sign-up or at the next sign-in) |
-| `MEDSTUDY_DEV_PLAN_SWITCH=1` | Allows changing plan without payment outside development |
-| `MEDSTUDY_INSECURE_COOKIES=1` | Session cookie without `Secure`, for a production build served over plain HTTP in tests |
-| `ANTHROPIC_API_KEY` and `AI_MONTHLY_BUDGET_EUR` | Turn the paid model on only when both are set and the budget is above zero; otherwise the free offline professor answers |
-| `AI_KILL_SWITCH=1`, `AI_MODEL_CHAT`, `AI_MODEL_DEEP`, `AI_RATE_PER_MINUTE`, `AI_USD_TO_EUR` | Kill switch, model routes, rate limit and currency for cost accounting |
+| Variable                                                                                    | Effect                                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `MEDSTUDY_DATA_DIR`                                                                         | Where the embedded database lives (default `.data/pglite`)                                                               |
+| `MEDSTUDY_ADMIN_EMAILS`                                                                     | Comma-separated emails that get the admin role (at sign-up or at the next sign-in)                                       |
+| `MEDSTUDY_DEV_PLAN_SWITCH=1`                                                                | Allows changing plan without payment outside development                                                                 |
+| `MEDSTUDY_INSECURE_COOKIES=1`                                                               | Session cookie without `Secure`, for a production build served over plain HTTP in tests                                  |
+| `ANTHROPIC_API_KEY` and `AI_MONTHLY_BUDGET_EUR`                                             | Turn the paid model on only when both are set and the budget is above zero; otherwise the free offline professor answers |
+| `AI_KILL_SWITCH=1`, `AI_MODEL_CHAT`, `AI_MODEL_DEEP`, `AI_RATE_PER_MINUTE`, `AI_USD_TO_EUR` | Kill switch, model routes, rate limit and currency for cost accounting                                                   |
 
 ## Documentation
 
