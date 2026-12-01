@@ -188,18 +188,21 @@ export const PATHOLOGIES: PathologyPreset[] = [
     id: 'mitral_regurgitation',
     topicId: 'cv.path.mitral_regurgitation',
     title: 'Insufficienza mitralica',
-    description: 'La mitrale non chiude: durante la sistole parte del sangue torna in atrio sinistro.',
-    patch: { valves: { mitral: { rBack: 0.08 } } },
-    limit: 'Rigurgito come conduttanza costante; nessun rimodellamento atriale o ventricolare.',
+    description:
+      'La mitrale non chiude: durante la sistole circa il 45% della gittata torna in atrio sinistro (rigurgito moderato-severo). Il ventricolo si svuota di più, ma la gittata anterograda cala.',
+    patch: { valves: { mitral: { rBack: 0.5 } } },
+    limit:
+      'Rigurgito come conduttanza costante; nessun rimodellamento atriale o ventricolare. Le fasi a valvole chiuse qui non sono davvero isovolumetriche: il volume cambia attraverso la valvola che perde.',
   },
   {
     id: 'aortic_regurgitation',
     topicId: 'cv.path.aortic_regurgitation',
     title: 'Insufficienza aortica',
     description:
-      'La valvola aortica non chiude: in diastole il sangue rientra nel ventricolo; la pressione differenziale aumenta.',
-    patch: { valves: { aortic: { rBack: 0.15 } } },
-    limit: 'Rigurgito come conduttanza costante; nessuna dilatazione cronica.',
+      'La valvola aortica non chiude: in diastole circa il 45% della gittata rientra nel ventricolo (rigurgito moderato-severo). La pressione differenziale aumenta e la diastolica scende.',
+    patch: { valves: { aortic: { rBack: 0.6 } } },
+    limit:
+      'Rigurgito come conduttanza costante; nessuna dilatazione cronica. Il rilasciamento non è davvero isovolumetrico: il ventricolo si riempie anche dall’aorta.',
   },
   {
     id: 'mitral_stenosis',

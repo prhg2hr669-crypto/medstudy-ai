@@ -350,6 +350,8 @@ export class CardioSimulation {
   /** Aortic valve leaflet state (hybrid: discrete open/closed + inertial flow). */
   private avOpen = false;
   private avReverseVolume = 0;
+  /** Time of the last aortic closure, to tell a brief closure (chatter) from the end of ejection. */
+  private avClosedAt = -Infinity;
 
   constructor(patch: CardioParamsPatch = {}, options: SimulationOptions = {}) {
     this.params = mergeParams(DEFAULT_PARAMS, patch);
@@ -517,8 +519,13 @@ export class CardioSimulation {
       if (this.avReverseVolume >= p.valves.aortic.closingVolume) {
         this.avOpen = false;
         this.avReverseVolume = 0;
+        this.avClosedAt = this.t;
         s.qav = 0;
       }
+    } else {
+      // Only a continuous reverse flow shuts the leaflets: brief reversals
+      // during ejection (inertial ripples) must not add up.
+      this.avReverseVolume = 0;
     }
   }
 
@@ -531,6 +538,10 @@ export class CardioSimulation {
     const v = s.valves;
     const ph = this.phase;
     if (v.aortic) {
+      // Reopening a few ms after a closure (possible with a leaking valve) continues the same ejection.
+      if (!prev.aortic && this.t - this.avClosedAt < 0.03 && ph === 'isovolumetric_relaxation') {
+        return this.aoPeakPassed ? 'reduced_ejection' : 'rapid_ejection';
+      }
       if (!prev.aortic) {
         this.aoPeakPassed = false;
         this.aoOpenPressure = s.pao;
@@ -568,7 +579,12 @@ export class CardioSimulation {
       return ph === 'atrial_systole' ? 'atrial_systole' : 'diastasis';
     }
     // Both left valves closed.
-    if (prev.mitral && !v.mitral) return 'isovolumetric_contraction';
+    if (prev.mitral && !v.mitral) {
+      // A mitral closure in mid-diastole (premature closure, e.g. in severe aortic
+      // regurgitation) is not the start of systole: the ventricle is not yet active.
+      if ((ph === 'diastasis' || ph === 'rapid_filling') && s.activationV <= 0.01) return ph;
+      return 'isovolumetric_contraction';
+    }
     if (ph === 'reduced_ejection' || ph === 'rapid_ejection') return 'isovolumetric_relaxation';
     if (ph === 'atrial_systole' || ph === 'diastasis' || ph === 'rapid_filling') {
       return s.activationV > 0.01 ? 'isovolumetric_contraction' : ph;
