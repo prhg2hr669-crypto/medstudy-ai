@@ -1,0 +1,18 @@
+{
+  "name": "@medstudy/sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Virtual Hospital: versioned clinical scenarios validated by schema, a pure deterministic engine (state, action) → (state, events), patient dialogue restricted to the fact sheet, synthetic 12-lead ECG and rubric-based debrief. Educational simulation, not clinical guidance.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@medstudy/content": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

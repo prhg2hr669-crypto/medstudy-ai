@@ -90,6 +90,15 @@ importers:
 
   packages/physio: {}
 
+  packages/sim:
+    dependencies:
+      '@medstudy/content':
+        specifier: workspace:*
+        version: link:../content
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
 packages:
 
   '@anthropic-ai/sdk@1.15.0':
