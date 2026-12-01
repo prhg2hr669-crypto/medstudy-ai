@@ -11,3 +11,29 @@
 | AI | Golden-set evaluation in CI; schema validation of every structured output |
 | UI | Vitest and Testing Library; Playwright end-to-end for J1 to J5; visual regression for design system components |
 | 3D | Frame-time budgets in CI with headless Chromium; asset size budgets |
+
+## Implementation notes (2026-12-01)
+
+What runs today, all free and all in CI (`.github/workflows/ci.yml`, GitHub Actions, on every pull request and on `main`, about 3 minutes):
+
+| Layer | What is tested | Where | Count |
+|---|---|---|---|
+| Physiology model | Adult reference ranges at rest, steady state, the seven phases in textbook order, valve and heart-sound timing, volume conservation, determinism, numerical stability across the experiment ranges, the four BioLab experiments and five pathology presets moving in the stated direction, synthetic lead II | `packages/physio/src/model.test.ts` | 42 |
+| AI gateway and local professor | Free local professor without key or budget, consent, real-patient refusal, kill switch, quotas, worst-case cost against the budgets, budget alerts, cache, rate limits, fallback on provider errors, citations and actions only from what was provided, the four teaching strategies, instructions hidden in documents neutralised, document analysis with page-exact chunks | `packages/ai/src/*.test.ts` | 47 |
+| Learning engine | Topic states from events, FSRS scheduling, grading, oral evaluation by rubric, planner, recommendations | `packages/learning/src/learning.test.ts` | 22 |
+| Scenario engine | Pure and reproducible engine, patient answers only from the fact sheet, clock and delayed results, results keep the rhythm they were recorded in, authored timed events, treatment prerequisites, time limit, debrief line by line, 12-lead generator (Einthoven and Goldberger consistency, anterior STEMI with reciprocal changes) | `packages/sim/src/sim.test.ts` | 17 |
+| Content | Schema, IDs, references and cycles; every item marked draft until reviewed; only bibliography sources; every multiple-choice option has a rationale and exactly one key; prerequisite order; Italian text matching | `packages/content/src/content.test.ts` | 14 |
+| Database | Migrations apply once on PGlite, case-insensitive unique emails, Italian full-text search, cascade of account deletion, idempotent seed | `packages/db/src/db.test.ts` | 6 |
+| End to end | 23 Playwright scenarios in Chromium against the production build | `apps/web/e2e` | 23 |
+
+**End-to-end design.** `e2e/serve.mjs` starts `next start` on port 3100 (or `next dev` when there is no build) with a fresh PGlite directory, so every run begins from an empty database. A setup project signs a new student up through the UI, completes onboarding and the initial check, and saves the session for the other projects. Projects: `public` (landing, sign-in redirect, wrong password, manifest and service worker, real 404, offline page), `desktop` at 1440×900 (every study feature and every environment, including the 3D ones), `phone` on a Pixel 7 (no sideways scroll on the main screens, the case room tabs, the universe card). An automatic fixture fails any test whose page logs a console error or throws, so silent breakage does not pass.
+
+**Commands.**
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test                 # unit and static checks
+pnpm --filter @medstudy/web build                        # production build used by the e2e suite
+pnpm e2e                                                 # end to end (Chromium, no traces)
+```
+
+**Not yet covered.** Golden-set evaluation of the paid model (no key yet), visual regression, frame-time budgets for the 3D scenes, accessibility audits beyond the roles and names the e2e tests query.

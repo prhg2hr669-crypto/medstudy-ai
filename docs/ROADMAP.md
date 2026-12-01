@@ -145,3 +145,20 @@ Recommendations (not yet tested):
 - Pin TypeScript 5.9.3 until typescript-eslint supports version 7.
 - Physiology model: scale systolic timing with the square root of the RR interval, so diastasis shortens first at high heart rate, as the D5 experiment expects. Lumping systemic veins, right heart and lungs into one compliance that feeds the left atrium is a teaching simplification to state in "About this model".
 - The three-element Windkessel in D3 has no inertance, so the aortic dicrotic notch that D5 lists will not appear. Either add inertance and valve dynamics (for example the valve model of Mynard et al., 2012, to verify) or state the limit in "About this model".
+
+### Update, 1 Dec 2026: where the build stands
+
+- The build order (D-007) is done through step 9: foundations, design system, study features, AI professor and documents, adaptive learning, HeartLab and the 3D anatomy, the Virtual Hospital, BioLab, the Knowledge Universe, and mobile as an installable web app. Each step is verified by unit and end-to-end tests that run in CI; details and gaps are in `IMPLEMENTATION_STATUS.md`.
+- The recommendations above were applied and tested: PGlite with Drizzle, TypeScript 5.9, systolic timing that leaves diastasis to shorten first at high heart rate, and a model that shows the dicrotic notch.
+- Still at zero cost: the offline professor answers until Antonio approves an AI key with a hard monthly cap; no hosting, payment or email provider has been activated.
+
+Next, in order of value for cost:
+
+| Next | Why | Cost |
+|---|---|---|
+| Review and merge PR #2 | Brings the environments into `main` | €0 |
+| A second clinical case (for example acute heart failure or atrial fibrillation) and HeartLab section planes | The hospital is the most differentiating environment and has one case | €0 |
+| AI key with a hard monthly cap | Free-form answers, oral evaluation and case debrief by the model | Usage-based, capped (needs approval) |
+| Physician and anatomist review | Content moves from draft to reviewed | Paid (needs approval) |
+| Private beta on free tiers (Vercel, Supabase) with 20 students | Validates retention and willingness to pay | Free tiers, publishing needs approval |
+| Native mobile (Expo) and WebXR | Steps 9 and 10 of the long-term vision | €0 to build; store fees later |

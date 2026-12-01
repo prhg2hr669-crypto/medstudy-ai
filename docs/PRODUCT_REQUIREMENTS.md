@@ -127,3 +127,17 @@ Voice, avatars, mobile native apps, VR, organs other than the heart, more than o
 4. Show me a topic you found hard to understand from the book. How did you finally get it?
 5. How do you rehearse for an oral exam today?
 6. (After the HeartLab prototype) What would you use this for? What is missing? What would you pay?
+
+## Implementation notes (2026-12-01)
+
+How the V1 journeys and requirements stand in the code today (details in `IMPLEMENTATION_STATUS.md`). All five journeys run end to end in the automated tests, with the offline professor.
+
+| Journey | Status | Difference from the spec |
+|---|---|---|
+| J1 Onboarding | Built: university, degree, year, strategy, daily minutes and the next exam, then the six-question check and "Oggi" with reasons | No syllabus upload during onboarding (documents are mapped to topics after upload instead) |
+| J2 Cardiac cycle | Built: structure card in HeartLab, the professor with the environment's context, action chips that open HeartLab on the structure, view, phase or diagram, check questions | Free-form answers need the paid model; the offline professor explains from the curated cards |
+| J3 Oral exam | Built: five rubrics, examiner strategy, follow-ups on missing points, report of covered and missing points and misconceptions, marked as not an official grade, typed or spoken (browser dictation) | Evaluation is by rubric; the model's evaluation needs the AI key |
+| J4 Chest pain | Built as specified, with a synthetic ECG (D-015) and troponin, authored delays and a line-by-line debrief linking to topics | The patient answers from the fact sheet, not a model |
+| J5 Slides | Built for PDF, text and Markdown: page map, page-cited answers, extractive summary, cloze flashcards from the student's own sentences, quiz on the topics found | Up to 20 MB and the plan's page limit (not 50 MB); no OCR; keyword search, not vector search (D-023) |
+
+Requirements not met yet: Google sign-in, vector search, editing tags on flashcards (stored, not yet shown), payments (architecture and quotas exist, no checkout), the HeartLab frame-rate and payload budgets are not measured in CI (the 3D payload is about 0.5 MB), strings are not yet externalised for English, and WCAG 2.2 AA has not been audited beyond what the end-to-end tests check. Knowledge Universe covers 89 cardiovascular topics, not 150.

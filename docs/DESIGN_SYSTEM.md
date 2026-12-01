@@ -95,3 +95,17 @@ One decision per screen, not a grid of cards.
 6. **Every state designed:** loading, empty, error, offline, quota reached.
 7. **Honest progress:** learning states with an explanation, never invented percentages.
 8. **Degrade, do not fake:** weaker devices get lighter real content, never a static image presented as 3D.
+
+## Implementation notes (2026-12-01)
+
+**Tokens.** The five brand colours are Tailwind 4 theme tokens in `apps/web/src/app/globals.css` (`canvas`, `surface` 1–3, `pearl` 1–3, `ice`, `violet`), plus `ok`, `warn` and `critical` in OKLCH, the anatomical `oxygenated` and `deoxygenated`, and one token per learning state. Type: Instrument Serif for display, Geist Sans and Geist Mono for text and numbers (all OFL, self-hosted, no font requests to third parties). Violet marks only AI output and the professor's entry in the navigation.
+
+**Navigation as built.** A grouped sidebar on desktop (Studia, Esplora, Pratica, Materiali, Tu) that becomes a menu on phones, plus the command palette (⌘K / Ctrl+K: jump to an environment or topic, or ask the professor). The context strip with four lens switches is not built; each environment keeps its topic in the URL instead.
+
+**Screens.** Every page of the app is built with the shared components in `components/ui.tsx` (page header, buttons, cards, badges, empty and error states, the "Bozza" badge on unreviewed content) and `components/viz` (charts). "Oggi" shows the next actions, each with its reason, the next exam with the days left, the flashcards due, the day's plan and the topics to keep an eye on. Environments follow the layouts above, adapted to phone width: HeartLab with the 3D heart, Wiggers diagram, PV loop and a speed control; the hospital room with monitor, patient, actions and results (tabs on a phone); BioLab as predict → run → compare → explain; the Knowledge Universe with a side panel (a card under the map on a phone). Layers can be hidden, a structure isolated and the chambers made transparent in the anatomy view. Not built yet: the section tool, the mini 3D heart in BioLab.
+
+**Learning-state colours.** In the Knowledge Universe, progress is one brightness ramp and only "weak" and "needs review" have their own hues, with a pulse (D-019): seven separate hues failed the colour-vision check, the ramp passes. Badges elsewhere still use the seven state tokens, always next to their text label, so no state is identified by colour alone; moving them to the same ramp is a follow-up.
+
+**States designed.** Loading ("Un attimo…"), not found (a real 404 inside and outside the app), error with a retry and a code to quote, offline (served by the service worker), quota reached (the professor says why it switched to the offline mode), no WebGL (a text or list fallback, never a static picture presented as 3D).
+
+**Accessibility.** Interactive elements are native buttons, links and inputs with Italian accessible names (the end-to-end tests select them by role and name); the Universe canvas is `aria-hidden` and everything it shows is also in the search, the side panel and the topic list; the heart canvas has a descriptive label and every structure is also in a searchable list. The Universe respects `prefers-reduced-motion` (no intro flight, auto-rotation or pulse); in HeartLab the animation is under the student's control (pause and speed), and honouring the system setting there is a follow-up.

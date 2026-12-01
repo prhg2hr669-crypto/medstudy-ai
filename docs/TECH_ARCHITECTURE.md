@@ -139,3 +139,38 @@ packages/db         migrations, typed client
 content/            scenarios, knowledge cards, asset manifests
 docs/               the files named in this document
 ```
+
+## Implementation notes (2026-12-01)
+
+What the code does today, where it differs from the target above, and why. Everything below runs locally at zero cost.
+
+**Stack as built.** pnpm 10 + Turborepo; Node 22; TypeScript 5.9 strict (D-013); Next.js 16 App Router and React 19; Tailwind CSS 4 with our own tokens (no Radix: the few interactive primitives are hand-written with native elements and ARIA); motion with CSS transitions and keyframes (no Motion or GSAP yet); three.js 0.187 + React Three Fiber 9 + drei 10 (picking with R3F raycasting, no three-mesh-bvh yet); Drizzle ORM on PGlite (D-010) instead of Supabase; own authentication (D-011); Zod 4 for every boundary; Vitest and Playwright. No worker app, no R2, no Sentry or PostHog: each needs an account and comes with the cloud move.
+
+**Frontend.** Route groups `(app)` (signed-in shell with navigation), `(auth)` and public pages (landing, privacy, terms, offline). Pages are server components that read through the server modules directly; client components call the REST API with a small `lib/api.ts` helper. Local state is React state per environment (no TanStack Query or Zustand needed so far). The topic travels in the URL as a query parameter (`/anatomia?structure=lad`, `/universo?topic=…`, `/quiz?topic=…`) rather than the `/t/{topic}/{lens}` scheme. The "context bus" is the `context` each environment sends with a professor request (`environment`, `topicId`, `selection`). 3D scenes load with `next/dynamic` (client only), detect WebGL and fall back to lists or text instead of a fake image.
+
+**Backend.** Modules are `apps/web/src/server/*.ts` plus the packages; every mutation goes through `/api/v1` route handlers (`API_DOCUMENTATION.md`), not server actions, so the future mobile app uses the same API. A shared wrapper enforces the session, a same-origin check on every state-changing request, Zod validation and Italian error messages. Document processing (pdf.js text extraction, chunking by page, topic tagging, extractive summary and cloze cards) runs inside the upload request; a queue comes with the worker.
+
+**AI orchestration.** `@medstudy/ai` `AiGateway` is the only path to a model. Order of checks: per-user rate limit, real-patient refusal, deterministic grading of a pending answer, then (only if a paid provider is configured) consent, kill switch, plan quotas, the per-user and global monthly budgets checked against the worst-case cost before sending, the answer cache, and fallback to the local professor on any error or unusable output. The paid adapter uses the official Anthropic SDK with the routes Haiku 5.5 (chat) and Sonnet 5.5 (deep tasks), prompt caching of the system prompt and a JSON reply schema; it stays off unless `ANTHROPIC_API_KEY` and `AI_MONTHLY_BUDGET_EUR > 0` are set on the server (D-012). Citations and scene actions are filtered to what was provided and whitelisted. Retrieval is Italian full-text search, not vectors (D-023). Gemini, embeddings and voice providers are not implemented.
+
+**3D.** The HRA heart (CC BY 4.0, D-008) is one 503 KB GLB in `public/models`, prepared by `apps/web/scripts/process-heart.ts` (weld, a triangle budget per structure, centred in centimetres, quantised, meshopt-compressed), loaded with Draco off and cached by the service worker; great vessels, coronaries and the conduction system are procedural, labelled schematics (D-014). There is no Blender step, LOD set or KTX2 yet. The cycle drives chamber scaling, valve states and flow particles from the recorded model beat; capability tiers are not implemented beyond the WebGL check.
+
+**Simulation.** `@medstudy/sim` implements the pure engine described above: scenarios are TypeScript data validated by a Zod schema, `act(scenario, state, action)` returns the next state and events, results keep the rhythm they were recorded in (D-016), and the debrief compares the log with the rubric. The patient answers only from the fact sheet by intent matching; no model plays the patient yet. One scenario exists (anterior STEMI).
+
+**Physiology.** `@medstudy/physio` is the 0D model above, integrated with fixed-step RK4 (0.5 ms). It runs on the main thread once per configuration to steady state and the scene replays the recorded beat (D-026). It shows the dicrotic notch and leaves diastasis to shorten first at high heart rate; its limits are listed in "About this model".
+
+**Mobile and VR.** The web app is responsive down to phone width and installable (manifest, icons, service worker with an offline page, D-020). No Expo app and no WebXR session yet; `Permissions-Policy` already allows `xr-spatial-tracking` for the app itself.
+
+**Security and privacy as built.** API keys only on the server, read from the environment; scrypt password hashes; session tokens stored as SHA-256; HttpOnly, SameSite=Lax, Secure cookies; same-origin check on mutations; rate limits on sign-in, sign-up and the professor (in memory, per process); security headers (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`) but no content security policy yet; AI usage logged without content; audit log for admin actions; GDPR export and deletion; no real patient data anywhere, and requests about real patients are refused.
+
+**Repository layout as built.**
+
+```
+apps/web            Next.js app: pages, API route handlers, server modules, 3D scenes, e2e tests
+packages/ai         gateway, local professor, Anthropic adapter, plans, pricing, safety, document analysis
+packages/content    topics and edges, cards, questions, rubrics, anatomy structures, sources, curriculum
+packages/db         Drizzle schema, migrations, PGlite client, seed
+packages/learning   topic states, FSRS, grading, oral evaluation, planner, recommendations, analytics
+packages/physio     cardiovascular model, experiments, pathology presets, synthetic ECG
+packages/sim        scenario engine and schema, 12-lead ECG generator, scenarios
+docs/               the files named in this document
+```
