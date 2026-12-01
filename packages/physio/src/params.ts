@@ -119,7 +119,11 @@ export const DEFAULT_PARAMS: CardioParams = {
 /** Deep partial for parameter patches (experiments, pathologies). */
 export type CardioParamsPatch = {
   [K in keyof CardioParams]?: CardioParams[K] extends object
-    ? { [P in keyof CardioParams[K]]?: CardioParams[K][P] extends object ? Partial<CardioParams[K][P]> : CardioParams[K][P] }
+    ? {
+        [P in keyof CardioParams[K]]?: CardioParams[K][P] extends object
+          ? Partial<CardioParams[K][P]>
+          : CardioParams[K][P];
+      }
     : CardioParams[K];
 };
 

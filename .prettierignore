@@ -3,3 +3,4 @@ docs/
 **/.next/
 **/drizzle/meta/
 apps/web/public/
+**/*.generated.ts

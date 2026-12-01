@@ -178,9 +178,11 @@ export const PATHOLOGIES: PathologyPreset[] = [
     id: 'aortic_stenosis',
     topicId: 'cv.path.aortic_stenosis',
     title: 'Stenosi aortica',
-    description: 'Resistenza della valvola aortica aumentata di circa 11 volte: gradiente transvalvolare durante l’eiezione.',
+    description:
+      'Resistenza della valvola aortica aumentata di circa 11 volte: gradiente transvalvolare durante l’eiezione.',
     patch: { valves: { aortic: { r: 0.12 } } },
-    limit: 'Valvola modellata come semplice resistenza: nessuna turbolenza, nessuna ipertrofia (che richiede settimane).',
+    limit:
+      'Valvola modellata come semplice resistenza: nessuna turbolenza, nessuna ipertrofia (che richiede settimane).',
   },
   {
     id: 'mitral_regurgitation',
@@ -194,7 +196,8 @@ export const PATHOLOGIES: PathologyPreset[] = [
     id: 'aortic_regurgitation',
     topicId: 'cv.path.aortic_regurgitation',
     title: 'Insufficienza aortica',
-    description: 'La valvola aortica non chiude: in diastole il sangue rientra nel ventricolo; la pressione differenziale aumenta.',
+    description:
+      'La valvola aortica non chiude: in diastole il sangue rientra nel ventricolo; la pressione differenziale aumenta.',
     patch: { valves: { aortic: { rBack: 0.15 } } },
     limit: 'Rigurgito come conduttanza costante; nessuna dilatazione cronica.',
   },
@@ -202,7 +205,8 @@ export const PATHOLOGIES: PathologyPreset[] = [
     id: 'mitral_stenosis',
     topicId: 'cv.path.mitral_stenosis',
     title: 'Stenosi mitralica',
-    description: 'Resistenza mitralica aumentata: l’atrio sinistro deve generare più pressione per riempire il ventricolo.',
+    description:
+      'Resistenza mitralica aumentata: l’atrio sinistro deve generare più pressione per riempire il ventricolo.',
     patch: { valves: { mitral: { r: 0.05 } } },
     limit: 'Valvola come resistenza; nessuna fibrillazione atriale.',
   },

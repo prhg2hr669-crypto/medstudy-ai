@@ -1,11 +1,4 @@
-import {
-  atrialActivation,
-  atrialWindow,
-  elastance,
-  timingFor,
-  ventricularActivation,
-  type Timing,
-} from './activation';
+import { atrialActivation, atrialWindow, elastance, timingFor, ventricularActivation, type Timing } from './activation';
 import { ecgAt } from './ecg';
 import { DEFAULT_PARAMS, mergeParams, type CardioParams, type CardioParamsPatch, type ValveParams } from './params';
 
@@ -239,7 +232,8 @@ function addScaled(a: State, b: State, k: number): State {
 /** Stressed volume held by the state, mL (conserved by the dynamics). */
 export function stressedVolumeOf(s: State, p: CardioParams): number {
   return (
-    s.vlv - p.lv.v0 +
+    s.vlv -
+    p.lv.v0 +
     (s.vla - p.la.v0) +
     (s.vrv - p.rv.v0) +
     (s.vra - p.ra.v0) +
@@ -413,7 +407,10 @@ export class CardioSimulation {
   }
 
   /** Run until `n` more beats have completed. */
-  runBeats(n: number, opts: { sampleEvery?: number; onSample?: (s: Sample) => void; onEvent?: (e: SimEvent) => void } = {}): void {
+  runBeats(
+    n: number,
+    opts: { sampleEvery?: number; onSample?: (s: Sample) => void; onEvent?: (e: SimEvent) => void } = {},
+  ): void {
     const target = this.beat + n;
     const every = opts.sampleEvery ? Math.max(1, Math.round(opts.sampleEvery / this.dt)) : 0;
     let i = 0;
@@ -545,11 +542,7 @@ export class CardioSimulation {
       // pressure has risen clearly above the opening pressure and then fallen
       // clearly below its maximum.
       if (s.pao > this.aoMaxPressure) this.aoMaxPressure = s.pao;
-      if (
-        !this.aoPeakPassed &&
-        this.aoMaxPressure > this.aoOpenPressure + 5 &&
-        s.pao < this.aoMaxPressure - 1.5
-      ) {
+      if (!this.aoPeakPassed && this.aoMaxPressure > this.aoOpenPressure + 5 && s.pao < this.aoMaxPressure - 1.5) {
         this.aoPeakPassed = true;
       }
       return this.aoPeakPassed ? 'reduced_ejection' : 'rapid_ejection';
@@ -702,9 +695,7 @@ export function runToSteadyState(
     const m = sim.lastBeat;
     if (prev && m && run > 5) {
       const close =
-        Math.abs(m.edv - prev.edv) < tol &&
-        Math.abs(m.esv - prev.esv) < tol &&
-        Math.abs(m.map - prev.map) < tol;
+        Math.abs(m.edv - prev.edv) < tol && Math.abs(m.esv - prev.esv) < tol && Math.abs(m.map - prev.map) < tol;
       if (close) break;
     }
     prev = m;

@@ -1,0 +1,17 @@
+{
+  "name": "@medstudy/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Educational content and the topic graph: topics, prerequisite edges, knowledge cards, questions, oral-exam rubrics, anatomy structures, sources and curriculum seeds. Every item is a draft until a physician reviewer signs it off.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}
