@@ -4,6 +4,7 @@ import { CARDS } from './cards';
 import { SUBJECTS, UNIVERSITIES } from './curriculum';
 import { buildGraph, findPrerequisiteCycles } from './graph';
 import { ORAL_RUBRICS } from './oral';
+import { TOPIC_SYNONYMS } from './glossary';
 import { DIAGNOSTIC_QUESTION_IDS, QUESTIONS } from './questions';
 import { AnatomyStructure, KnowledgeCard, OralRubric, Question, Source, Subject, Topic, TopicEdge } from './schema';
 import { SOURCES } from './sources';
@@ -19,6 +20,8 @@ export { QUESTIONS, QUESTION_BY_ID, DIAGNOSTIC_QUESTION_IDS } from './questions'
 export { ORAL_RUBRICS, ORAL_RUBRIC_BY_ID } from './oral';
 export { ANATOMY_STRUCTURES, STRUCTURE_BY_ID, LAYER_LABELS } from './anatomy';
 export { UNIVERSITIES, DEGREE_PROGRAMS, SUBJECTS, SUBJECT_BY_ID } from './curriculum';
+export { TOPIC_SYNONYMS, glossaryTerms } from './glossary';
+export type { GlossaryTerm } from './glossary';
 export type { UniversitySeed, DegreeProgramSeed } from './curriculum';
 
 /** The topic graph of the shipped content, built once. */
@@ -107,6 +110,8 @@ export function validateContent(): ContentIssue[] {
     if (s.rootTopicId && !topicIds.has(s.rootTopicId)) add('subject', s.id, `unknown topic ${s.rootTopicId}`);
   for (const id of DIAGNOSTIC_QUESTION_IDS)
     if (!QUESTIONS.some((q) => q.id === id)) add('diagnostic', id, 'unknown question');
+  for (const topicId of Object.keys(TOPIC_SYNONYMS))
+    if (!topicIds.has(topicId)) add('glossary', topicId, 'unknown topic');
 
   for (const cycle of findPrerequisiteCycles(GRAPH))
     add('graph', cycle[0] ?? '?', `prerequisite cycle: ${cycle.join(' → ')}`);

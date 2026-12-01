@@ -113,7 +113,11 @@ export const ORAL_RUBRICS: OralRubric[] = [
             correction: 'I toni normali sono dovuti alle chiusure valvolari; le aperture normali sono silenziose.',
           },
           {
-            patterns: ['s1.{0,60}semilunar', 'primo tono.{0,60}semilunar', 's2.{0,60}(mitral|tricuspid|atrioventricolar)'],
+            patterns: [
+              's1.{0,60}semilunar',
+              'primo tono.{0,60}semilunar',
+              's2.{0,60}(mitral|tricuspid|atrioventricolar)',
+            ],
             correction: 'S1 nasce dalla chiusura delle valvole atrioventricolari, S2 da quella delle semilunari.',
           },
         ],

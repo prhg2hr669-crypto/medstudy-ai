@@ -1,0 +1,21 @@
+{
+  "name": "@medstudy/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Professor: retrieval over reviewed content, the free local provider, the optional Anthropic provider, and the gateway that enforces quotas, budgets, rate limits, caching, the kill switch and the visual-action whitelist. Document intelligence (chunking, topic tagging, extractive summaries, cloze cards).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
+    "@medstudy/content": "workspace:*",
+    "@medstudy/learning": "workspace:*",
+    "@medstudy/physio": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
