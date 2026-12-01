@@ -53,3 +53,8 @@ export function tooManyAttempts(key: string, max = 8, windowMs = 15 * 60_000): b
   a.count++;
   return a.count > max;
 }
+
+/** A successful sign-in clears the counter: only failed attempts accumulate. */
+export function clearAttempts(key: string): void {
+  attempts.delete(key);
+}

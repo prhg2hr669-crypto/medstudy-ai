@@ -228,7 +228,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   return (
     <div className="card px-4 py-3">
       <div className="eyebrow">{label}</div>
-      <div className="mt-1 text-2xl text-pearl tabular">{value}</div>
+      <div className="mt-1 text-2xl font-medium text-pearl">{value}</div>
       {hint ? <div className="mt-0.5 text-xs text-pearl-3">{hint}</div> : null}
     </div>
   );

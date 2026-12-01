@@ -8,6 +8,7 @@ import { planItems, recommendationsFor } from '@/server/learning';
 import { daysUntilIso, formatDate, greeting, inDays, plural, todayIso } from '@/lib/format';
 import { Badge, EmptyState, LinkButton, Panel, StateChip } from '@/components/ui';
 import { PlanCheck } from './PlanCheck';
+import { activityHref } from '@/lib/plan';
 
 export const metadata: Metadata = { title: 'Oggi' };
 
@@ -128,7 +129,7 @@ export default async function Today() {
                   title={`${ACTIVITY_LABELS[i.activity as keyof typeof ACTIVITY_LABELS] ?? i.activity} · ${TOPIC_BY_ID.get(i.topicId)?.titleIt ?? i.topicId}`}
                   meta={`${i.minutes} min`}
                   reason={i.reason}
-                  href={i.activity === 'flashcards' ? '/flashcard' : i.activity === 'oral_sim' ? '/orale' : i.activity === 'exam_sim' ? `/quiz?mode=exam&topic=${i.topicId}` : i.activity === 'practice' || i.activity === 'review' ? `/quiz?topic=${i.topicId}` : `/argomenti/${i.topicId}`}
+                  href={activityHref(i.activity, i.topicId)}
                 />
               ))}
             </ul>

@@ -7,6 +7,11 @@ import { api, errorMessage } from '@/lib/api';
 import { Badge, Button, Notice, Panel, cx, inputClass } from '@/components/ui';
 import { FeedbackBlock, QuestionCard, type QuizResponse } from '@/components/quiz/QuestionCard';
 
+/** Elapsed milliseconds; outside the component so render stays pure. */
+function msSince(t: number): number {
+  return Date.now() - t;
+}
+
 interface Started {
   attemptId: string;
   mode: 'practice' | 'exam' | 'check';
@@ -29,10 +34,12 @@ export function QuizRunner({
 }: {
   areas: { id: string; title: string; topicIds: string[] }[];
   exams: { id: string; name: string; topicIds: string[] }[];
-  initial: { topicId: string | null; topicTitle: string | null; mode: 'practice' | 'exam'; count: number };
+  initial: { topicId: string | null; topicTitle: string | null; examId?: string | null; mode: 'practice' | 'exam'; count: number };
 }) {
   const [mode, setMode] = useState<'practice' | 'exam'>(initial.mode);
-  const [scope, setScope] = useState<string>(initial.topicId ? `topic:${initial.topicId}` : exams[0] ? `exam:${exams[0].id}` : 'all');
+  const [scope, setScope] = useState<string>(
+    initial.topicId ? `topic:${initial.topicId}` : initial.examId ? `exam:${initial.examId}` : exams[0] ? `exam:${exams[0].id}` : 'all',
+  );
   const [count, setCount] = useState(initial.count);
   const [quiz, setQuiz] = useState<Started | null>(null);
   const [index, setIndex] = useState(0);
@@ -51,9 +58,17 @@ export function QuizRunner({
     return null;
   }, [scope, areas, exams]);
 
+  const finishRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!deadline) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n > deadline) {
+        clearInterval(t);
+        finishRef.current();
+      }
+    }, 1000);
     return () => clearInterval(t);
   }, [deadline]);
 
@@ -90,16 +105,15 @@ export function QuizRunner({
   };
 
   useEffect(() => {
-    if (deadline && now > deadline && !result && !busy) void finish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now, deadline]);
+    finishRef.current = () => void finish();
+  });
 
   const answer = async (r: QuizResponse) => {
     if (!quiz) return;
     const q = quiz.questions[index]!;
     setBusy(true);
     try {
-      const fb = await api<AnswerFeedback | { recorded: true }>(`/quiz/${quiz.attemptId}/answer`, { body: { questionId: q.id, response: r, timeMs: Date.now() - shownAt.current } });
+      const fb = await api<AnswerFeedback | { recorded: true }>(`/quiz/${quiz.attemptId}/answer`, { body: { questionId: q.id, response: r, timeMs: msSince(shownAt.current) } });
       setFeedback((f) => ({ ...f, [q.id]: 'recorded' in fb ? 'recorded' : fb }));
       if ('recorded' in fb) next();
     } catch (e) {

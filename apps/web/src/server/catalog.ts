@@ -1,4 +1,6 @@
-import { GRAPH, TOPICS, TOPIC_BY_ID, subtreeOf } from '@medstudy/content';
+import { ANATOMY_STRUCTURES, GRAPH, ORAL_RUBRICS, TOPICS, TOPIC_BY_ID, subtreeOf } from '@medstudy/content';
+import { EXPERIMENTS } from '@medstudy/physio';
+import { SCENARIOS } from '@medstudy/sim';
 
 /** Areas of the knowledge graph used by pickers (quiz, flashcards, documents). */
 export function topicAreas(): { id: string; title: string; topicIds: string[] }[] {
@@ -13,4 +15,35 @@ export function topicOptions(): { id: string; title: string; area: string }[] {
     return t?.titleIt ?? '';
   };
   return TOPICS.filter((t) => t.id !== 'cv').map((t) => ({ id: t.id, title: t.titleIt, area: areaOf(t.id) }));
+}
+
+/* ───────────── Links from a topic to the environments that teach it ───────────── */
+
+/** Friendly URL slugs of the clinical cases. */
+export const SCENARIO_SLUGS: Record<string, string> = { stemi: 'ed.chest_pain.stemi_anterior' };
+export const slugOfScenario = (id: string) => Object.entries(SCENARIO_SLUGS).find(([, v]) => v === id)?.[0] ?? null;
+
+export interface TopicLink {
+  href: string;
+  label: string;
+  environment: 'anatomy' | 'heartlab' | 'biolab' | 'hospital' | 'oral' | 'quiz';
+}
+
+/** Topics whose teaching lives in HeartLab (cycle, pressures, loops, ECG). */
+const HEARTLAB_TOPICS = /^cv\.physio\.(cardiac_cycle|pv_loop|wiggers|frank_starling|preload|afterload|contractility|cardiac_output|stroke_volume|heart_sounds|windkessel)|^cv\.ep\.|^cv\.heart\.(left_ventricle|mitral_valve|aortic_valve)$/;
+
+export function topicLinks(topicId: string): TopicLink[] {
+  const links: TopicLink[] = [];
+  for (const s of ANATOMY_STRUCTURES.filter((x) => x.topicId === topicId))
+    links.push({ href: `/anatomia?structure=${s.id}`, label: `${s.names.it} in Anatomia 3D`, environment: 'anatomy' });
+  if (HEARTLAB_TOPICS.test(topicId)) links.push({ href: `/heartlab?topic=${topicId}`, label: 'Guardalo accadere in HeartLab', environment: 'heartlab' });
+  for (const e of EXPERIMENTS.filter((x) => x.topicId === topicId))
+    links.push({ href: `/biolab?experiment=${e.id}`, label: `Esperimento: ${e.title}`, environment: 'biolab' });
+  for (const sc of SCENARIOS) {
+    const slug = slugOfScenario(sc.id);
+    if (slug && JSON.stringify(sc).includes(`"${topicId}"`)) links.push({ href: `/ospedale/${slug}`, label: `Caso clinico: ${sc.title}`, environment: 'hospital' });
+  }
+  for (const r of ORAL_RUBRICS.filter((x) => x.topicId === topicId || x.questions.some((q) => q.topicId === topicId)))
+    links.push({ href: `/orale?rubric=${r.id}`, label: `Interrogazione: ${r.title}`, environment: 'oral' });
+  return links;
 }

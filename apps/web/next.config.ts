@@ -14,6 +14,9 @@ const config: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'pdfjs-dist'],
   poweredByHeader: false,
   agentRules: false,
+  // Browser console forwarding writes .next/dev/logs on every page load; in this
+  // monorepo the dev watcher picked those writes up and reloaded pages in a loop.
+  logging: { browserToTerminal: false },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

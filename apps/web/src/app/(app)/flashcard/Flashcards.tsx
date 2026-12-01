@@ -71,18 +71,21 @@ function Review({ onCreate }: { onCreate: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const shownAt = useRef(0);
 
-  const load = useCallback(async () => {
-    try {
-      const r = await api<{ queue: QueueCard[] }>('/flashcards');
-      setQueue(r.queue);
-      shownAt.current = Date.now();
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  }, []);
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    api<{ queue: QueueCard[] }>('/flashcards')
+      .then((r) => {
+        if (cancelled) return;
+        setQueue(r.queue);
+        shownAt.current = Date.now();
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(errorMessage(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const card = queue?.[0];
   const rate = useCallback(
@@ -164,13 +167,21 @@ function Review({ onCreate }: { onCreate: () => void }) {
 function CardList() {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [q, setQ] = useState('');
-  const load = useCallback(async () => {
-    const r = await api<{ cards: Card[] }>('/flashcards?view=all');
-    setCards(r.cards);
-  }, []);
+  const [version, setVersion] = useState(0);
+  const load = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    api<{ cards: Card[] }>('/flashcards?view=all')
+      .then((r) => {
+        if (!cancelled) setCards(r.cards);
+      })
+      .catch(() => {
+        if (!cancelled) setCards([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
   if (!cards) return <div className="h-64 animate-pulse rounded-[var(--radius-panel)] bg-white/[0.03]" />;
   const shown = cards.filter((c) => !q || `${c.front} ${c.back}`.toLowerCase().includes(q.toLowerCase()));
   return (

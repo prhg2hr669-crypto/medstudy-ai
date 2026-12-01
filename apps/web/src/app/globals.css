@@ -26,14 +26,18 @@
   --color-warn: oklch(0.82 0.13 80);
   --color-critical: oklch(0.7 0.17 25);
 
-  /* Learning states: a quiet scale, never percentages. */
+  /* Learning states: a quiet scale, never percentages. The six coloured states
+     pass the categorical checks (lightness band, chroma, CVD and normal-vision
+     separation, 3:1 contrast) against --color-surface in the order
+     consolidated, developing, practised, introduced, needs-review, weak;
+     not-studied is the neutral "nothing yet" slot and always ships with a label. */
   --color-state-not-studied: #3a4b63;
-  --color-state-introduced: #6f8fb3;
-  --color-state-practised: #58b6e8;
-  --color-state-weak: oklch(0.72 0.15 35);
-  --color-state-developing: oklch(0.8 0.12 95);
-  --color-state-consolidated: oklch(0.8 0.12 165);
-  --color-state-needs-review: oklch(0.75 0.12 300);
+  --color-state-introduced: #008f83;
+  --color-state-practised: #5b9ddf;
+  --color-state-weak: #d95544;
+  --color-state-developing: #b48c2b;
+  --color-state-consolidated: #41b47f;
+  --color-state-needs-review: #ad65be;
 
   /* Anatomy (inside 3D only). */
   --color-oxygenated: #d9483b;
