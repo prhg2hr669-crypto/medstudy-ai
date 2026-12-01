@@ -15,7 +15,7 @@ const ENVIRONMENTS = [
   { icon: Stethoscope, title: 'Ospedale virtuale', text: 'Un paziente con dolore toracico in pronto soccorso: anamnesi in linguaggio naturale, esame obiettivo, ECG a 12 derivazioni, decisioni a tempo, debriefing.' },
   { icon: FlaskConical, title: 'BioLab', text: 'Prima prevedi, poi esegui l’esperimento sul modello: Frank–Starling, postcarico, contrattilità, frequenza. Ogni esperimento dichiara i suoi limiti.' },
   { icon: Mic, title: 'Esame orale', text: 'Un esaminatore che fa domande, chiede di approfondire ciò che manca e corregge gli errori tipici. Anche a voce.' },
-  { icon: Orbit, title: 'Universo della conoscenza', text: 'Ogni argomento è una stella collegata ai suoi prerequisiti, colorata dal tuo stato di apprendimento.' },
+  { icon: Orbit, title: 'Universo della conoscenza', text: 'Ogni argomento è una stella collegata ai suoi prerequisiti: si accende quando inizi a studiarlo e brilla di più man mano che lo consolidi.' },
   { icon: Layers, title: 'Flashcard e quiz', text: 'Ripetizione spaziata FSRS, quiz che partono dai tuoi punti deboli, errori che diventano flashcard.' },
   { icon: FileText, title: 'I tuoi documenti', text: 'Carica appunti e slide: argomenti riconosciuti, riassunto con le pagine, flashcard e domande dal tuo testo.' },
 ];

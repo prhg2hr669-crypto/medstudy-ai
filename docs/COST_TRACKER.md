@@ -96,4 +96,19 @@ Benchmarks: AMBOSS $12.50 to $19.99/month, Full Code $11.99/month, Complete Anat
 
 ## Spend so far
 
-€0 of new spend. The research used 40 Firecrawl credits from the already-connected account; no subscription, credit purchase or paid service was started.
+€0 of new spend (updated 1 Dec 2026). The Phase 0 research used 40 Firecrawl credits from the already-connected account on 29 Nov 2026; no subscription, credit purchase or paid service has been started since.
+
+## Implementation notes (2026-12-01)
+
+What the code does about cost today:
+
+| Item | Today | Cost |
+|---|---|---|
+| Runtime | Next.js with an embedded PGlite database, run locally | €0 |
+| AI | Offline professor only; the paid adapter stays off until `ANTHROPIC_API_KEY` and `AI_MONTHLY_BUDGET_EUR > 0` are set (D-012) | €0 |
+| CI | GitHub Actions, about 3 minutes per run, free on a public repository | €0 |
+| 3D asset | HRA heart, CC BY 4.0, one 503 KB file served with the app | €0 |
+| Fonts and libraries | Open source (MIT, Apache-2.0, OFL) | €0 |
+| Voice | Browser speech recognition and synthesis | €0 |
+
+**Guards already in the code for when the paid model is approved.** The gateway prices every call with the verified per-token prices above (Haiku 5.5 and Sonnet 5.5, converted with `AI_USD_TO_EUR`), checks the worst-case cost of a request against the per-user plan cap and the global monthly budget before sending it, raises alerts at 50%, 80% and 100% of the budget, caches stable prompts and repeated first-turn answers, rate-limits each user, and has a kill switch (admin page or `AI_KILL_SWITCH=1`) that sends every answer back to the free offline professor. Every call is written to `ai_usage` with tokens, euros and latency, so the assumptions in this file can be replaced by measured data from the first week of use.

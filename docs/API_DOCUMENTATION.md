@@ -1,16 +1,107 @@
 # API documentation
 
-HTTP endpoints (`/api/v1/...`, Next.js route handlers) and the typed contracts between modules. Every request and response body is validated with Zod schemas exported from the owning package, so the same schemas serve the web app, the future mobile app and the tests.
+HTTP endpoints (`/api/v1/...`, Next.js route handlers in `apps/web/src/app/api/v1`) and the typed contracts between modules. Every request body is validated with a Zod schema on the server, so the same contracts serve the web app, the future mobile app and the tests.
 
-This file is updated whenever an endpoint is added or changed. Endpoints not listed here do not exist yet.
+This file is updated whenever an endpoint is added or changed. Endpoints not listed here do not exist.
 
 ## Conventions
 
-- JSON in and out; errors as `{ "error": { "code": string, "message": string } }` with a matching HTTP status.
-- Authentication: `ms_session` HttpOnly cookie (local mode, D-011). Unauthenticated calls to user data return `401`.
-- The shared key across modules is the **topic ID** (dotted path, e.g. `cv.heart.left_ventricle`).
-- AI endpoints always return the provider that answered, token counts, cost in EUR, and whether the answer came from cache.
+- JSON in and out, except document upload (`multipart/form-data`) and the data export (a JSON file download).
+- **Errors:** `{ "error": string, ...extra }` with a matching HTTP status. The message is Italian and can be shown to the student as is. Validation errors (`400`) add `issues: [{ path, message }]`; rate limits (`429`) may add `retryAfter` in seconds. Unexpected errors return `500` with a generic message and are logged on the server only.
+- **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (admins are set with `MEDSTUDY_ADMIN_EMAILS`).
+- **Same-origin check:** every `POST`, `PUT`, `PATCH` and `DELETE` must come from the app's own origin (`Origin` header, or `Sec-Fetch-Site` when there is none), otherwise `403`. This sits on top of SameSite cookies.
+- **IDs:** user-owned records use UUIDs (an invalid UUID in the path returns `404`). Curriculum items use stable string IDs from `@medstudy/content`: topics (for example `cv.physio.cardiac_cycle`), questions, structures, experiments, scenarios.
+- **Ownership:** every query on user data is filtered by the session's user; another student's record returns `404`, never `403`.
+- **AI replies** carry the provider that answered (`local` or `anthropic`, with a label shown to the student), citations as IDs of retrieved items only, an uncertainty level and, when a cheaper path was used, a `notice` explaining why (consent, kill switch, quota, budget).
 
 ## Endpoints
 
-None yet.
+### Health and session
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `GET /health` | public | | `{ status: 'ok', contentVersion, ai: { mode: 'local' \| 'paid', killSwitch } }`; no secrets, no user data |
+| `POST /auth/register` | public, 10 per hour per IP | `{ email, password (≥10), displayName, acceptTerms: true, acceptEducational: true, aiProcessing? }` | `201 { ok, next: '/benvenuto' }` and a session cookie; `409` if the email exists |
+| `POST /auth/login` | public, 8 attempts per 15 min per IP and email | `{ email, password }` | `{ ok, next: '/oggi' }` and a session cookie; `401` on wrong credentials, `429` when locked |
+| `POST /auth/logout` | public | | `{ ok }`, session deleted |
+| `GET /me` | student | | `{ user, usage }` (profile, plan, role, AI usage this month) |
+
+### Profile and plan
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `PATCH /profile` | student | any of `universityId`, `universityName`, `degreeProgramId`, `academicYear (1–6)`, `teachingStrategy`, `dailyMinutes (15–600)`, `completeOnboarding` | `{ ok }`; regenerates the plan when onboarding completes or minutes change |
+| `DELETE /profile` | student | `{ password, confirm: 'ELIMINA' }` | `{ ok }`; deletes the account and everything that belongs to it (GDPR art. 17) |
+| `POST /profile/consent` | student | `{ aiProcessing: boolean }` | `{ ok, aiProcessing }`; without consent the paid model is never called |
+| `GET /profile/export` | student | | JSON file `medstudy-ai-dati-YYYY-MM-DD.json` with all stored data (GDPR art. 20) |
+| `GET /subscription` | student | | `{ plan, plans, usage, documents, paymentsActive: false, switchAllowed }` |
+| `POST /subscription` | student (admin or development only) | `{ plan: 'free' \| 'premium' \| 'pro' }` | `{ ok, plan }`; `403` while payments are not active (D-024) |
+| `GET /admin/ai` | admin | | `{ status, overview }`: AI mode, models, budget, kill switch, usage and cost |
+| `POST /admin/ai` | admin | `{ killSwitch: boolean }` | `{ status }`; with the switch on every answer comes from the local professor |
+
+### Curriculum, plan and progress
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `GET /topics` | student | | `{ topics: [{ id, parentId, title, kind, discipline, state }], edges }`: the knowledge graph with the student's state on every topic |
+| `GET /exams` | student | | `{ exams }` |
+| `POST /exams` | student | `{ subjectId \| null, name, date (YYYY-MM-DD, not past), format: 'oral' \| 'written' \| 'mixed' }` | `201 { id }`; regenerates the plan |
+| `DELETE /exams/{id}` | student | | `{ ok }`; regenerates the plan |
+| `GET /plan?from=&to=` | student | | `{ items }` (default: today and the next 13 days) |
+| `POST /plan` | student | | the regenerated plan |
+| `PATCH /plan/{id}` | student | `{ done: boolean }` | `{ ok }` |
+| `GET /progress` | student | | state and evidence of every topic |
+| `GET /diagnostic` | student | | `{ questions }` of the initial check |
+| `POST /diagnostic` | student | `{ answers: [{ questionId, response }] }`, response `mcq`/`clinical` (`optionId`), `true_false` (`value`), `completion` (`text`) or `skip` | the starting topic states |
+
+### Professor and documents
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `POST /professor` | student, rate-limited | `{ message (≤4000), task?, strategy?, context?: { environment, topicId?, selection? }, history?: [{ role, text }] (≤40), state?: { pending? }, useDocuments? (default true) }` | `TutorReply`: `{ text, citations, actions, uncertainty, followUp, state, provider, notice?, refused?, evaluation? }`; `429` with `retryAfter` when rate-limited |
+| `GET /documents` | student | | `{ documents, quota: { used, limit, maxPages } }` |
+| `POST /documents` | student | `multipart/form-data` with `file`: PDF, `.txt` or `.md`, ≤20 MB | `201 { id }`; `413` if too large, quota and format errors with their status |
+| `GET /documents/{id}` | student | | the document with its stored analysis (syllabus links, suggested cards) |
+| `DELETE /documents/{id}` | student | | `{ ok }` |
+| `GET /documents/{id}/pages/{page}` | student | | `{ title, pageNumber, pageCount, text }` |
+| `POST /documents/{id}/cards` | student | `{ indices: number[] \| null }` (null = all suggestions) | `{ created }` |
+
+### Practice
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `POST /quiz` | student | `{ mode: 'practice' \| 'exam' \| 'check', topicIds?, count (1–40), examId? }` | `201` with the quiz; `404` if no question matches |
+| `POST /quiz/{id}/answer` | student | `{ questionId, response, timeMs? }`, response `mcq`, `clinical`, `true_false`, `completion` or `open` | feedback with the correct answer, explanation and sources |
+| `POST /quiz/{id}/finish` | student | | the summary |
+| `GET /flashcards` | student | `?view=all` for the deck | `{ queue }` of due cards, or `{ cards }` |
+| `POST /flashcards` | student | `{ cards: [{ front, back, topicId? }] (1–20), origin: 'manual' \| 'professor' }` | `201 { created }`; `409` on a duplicate front |
+| `PATCH /flashcards/{id}` | student | any of `front`, `back`, `suspended` | `{ ok }` |
+| `DELETE /flashcards/{id}` | student | | `{ ok }` |
+| `POST /flashcards/{id}/review` | student | `{ rating: 1–4, durationMs? }` | `{ due, state }` from FSRS |
+| `GET /oral` | student | | `{ rubrics, recent }` |
+| `POST /oral` | student | `{ rubricId }` | `201` with the first question |
+| `GET /oral/{id}` | student | | the session |
+| `POST /oral/{id}/answer` | student | `{ text (≤4000) }` | the next question or follow-up |
+| `POST /oral/{id}/finish` | student | | the report: covered and missing points |
+
+### Environments
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `POST /anatomy` | student | `{ structureId, found: boolean, attempts (1–5) }` | `{ outcome }`: first try counts as correct, later tries as partial |
+| `POST /biolab` | student | `{ experimentId, prediction, value }` | `{ correct, expected, limit }`; the model's limit is always returned with the result |
+| `GET /sim` | student | | `{ scenarios, recent }` (public scenario data only) |
+| `POST /sim` | student | `{ scenarioId }` | `201` with the session and the public state |
+| `GET /sim/{id}` | student | | the session, with the debrief once it has ended |
+| `POST /sim/{id}/act` | student | `{ action }`: `ask { text }`, `examine { itemId }`, `order { investigationId }`, `treat { treatmentId }`, `diagnose { diagnosisId }`, `differential { diagnosisIds (1–6) }`, `wait { minutes (1–30) }` or `end` | `{ state, events, debrief, extras }`; `debrief` and `extras` are `null` until the case ends (D-017) |
+
+## Module contracts
+
+| Package | Exposes |
+|---|---|
+| `@medstudy/content` | Topics and edges, knowledge cards, questions, diagnostic set, oral rubrics, anatomy structures, sources, curriculum seeds, `CONTENT_VERSION` |
+| `@medstudy/physio` | `CardioSimulation` (0D time-varying elastance + Windkessel, fixed-step RK4), `runToSteadyState`, default parameters and reference ranges, `PATHOLOGIES` presets, `EXPERIMENTS` with expected results and stated limits, synthetic lead II ECG |
+| `@medstudy/sim` | Scenario schema, the pure engine `act(scenario, state, action) → { state, events }`, the debrief, 12-lead ECG generator |
+| `@medstudy/learning` | Topic states from learning events, FSRS scheduling, grading, oral evaluation by rubric, planner, recommendations, analytics |
+| `@medstudy/ai` | `AiGateway`, local professor, Anthropic adapter (off without key and budget), plans and quotas, pricing, safety rules, document analysis |
+| `@medstudy/db` | Drizzle schema, generated migrations, PGlite client with migrate and seed |

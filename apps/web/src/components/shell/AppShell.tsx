@@ -9,6 +9,7 @@ import { daysUntilIso, inDays } from '@/lib/format';
 import { Dock } from './Dock';
 import { CommandPalette, PaletteButton } from './CommandPalette';
 import { UserMenu } from './UserMenu';
+import { Logo } from './Logo';
 
 /**
  * The frame around every environment: the dock on the left (tab bar on
@@ -66,17 +67,5 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
   );
 }
 
-export function Logo({ className = 'size-6' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="lg-logo" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#58d5e8" />
-          <stop offset="1" stopColor="#9d8cff" />
-        </linearGradient>
-      </defs>
-      <rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="none" stroke="url(#lg-logo)" strokeOpacity="0.55" />
-      <path d="M5 17h5l2.2-6 3.6 12 2.6-9 1.6 3H27" fill="none" stroke="url(#lg-logo)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+/** The logo lives in its own module so client components (error pages) can use it without the shell's server imports. */
+export { Logo };

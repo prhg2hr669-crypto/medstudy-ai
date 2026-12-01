@@ -2,47 +2,79 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-11-30 — initial documentation import.
+Last update: 2026-12-01 — every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
 
 ## Current phase
 
-Foundations (build order D-007). Repository created; documentation imported from the Phase 0 Discovery.
+Build order D-007, steps 1 to 9 done (architecture → design system → core study features → AI and documents → adaptive learning → 3D/HeartLab → simulations → BioLab and Knowledge Universe → mobile as an installable web app). Step 10 (VR) is planned.
+
+- PR #1 (foundations, study features, AI professor, documents, adaptive learning) is merged into `main`.
+- PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is open for review.
+
+Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
+
+## How it is verified
+
+| Check | Result on 2026-12-01 | Command |
+|---|---|---|
+| Unit tests | 148 passing: physio 42, ai 47, learning 22, sim 17, content 14, db 6 | `pnpm test` |
+| End-to-end | 23 passing in Chromium against the production build: 6 public, 13 on desktop 1440×900, 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
+| CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
+| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors | |
+
+The end-to-end suite fails a test on any browser console error or uncaught page error, so a scenario that "works" while logging errors does not pass.
 
 ## Environments and modules
 
-| Area | Status | Notes |
-|---|---|---|
-| Documentation (section-17 files) | implemented | Imported from Phase 0; kept current from here |
-| Monorepo, CI | planned | |
-| Design system (Lumen) | planned | |
-| Authentication, profile | planned | Local auth (D-011) |
-| Curriculum configuration | planned | |
-| Medical AI Core (gateway, router, quotas, kill switch) | planned | Local provider by default (D-012) |
-| AI Professor | planned | |
-| Document Intelligence | planned | |
-| Quiz engine | planned | |
-| Smart flashcards (FSRS) | planned | |
-| Oral exam simulator | planned | |
-| Adaptive learning engine | planned | |
-| Study planner | planned | |
-| Learning analytics | planned | |
-| HeartLab / Anatomy Universe | planned | HRA heart approved (D-008) |
-| Virtual Hospital | planned | |
-| BioLab | planned | |
-| Knowledge Universe | planned | |
-| Subscription architecture | planned | No payment provider without approval |
-| Mobile experience | planned | Responsive web + PWA first |
-| VR architecture | planned | WebXR on the same scenes |
+| Area | Status | What exists today | Main gaps |
+|---|---|---|---|
+| Documentation (section-17 files) | verified | Kept current with the code; *Implementation notes* in each file | |
+| Monorepo, CI | verified | pnpm + Turborepo, 6 packages (`ai`, `content`, `db`, `learning`, `physio`, `sim`) and `apps/web`; CI on GitHub Actions (free on a public repository) | No worker app yet (jobs run in the request) |
+| Design system (Lumen) | verified | Tailwind 4 tokens, Instrument Serif + Geist, AI output in violet, status pages, draft badges on unreviewed content | Not a separate `packages/ui` yet |
+| Authentication, profile | verified | Email + password (scrypt), hashed session tokens in an HttpOnly cookie, login and sign-up rate limits, onboarding (university, year, strategy, daily minutes), AI-processing consent, GDPR export and account deletion | Password reset needs an email provider and Google sign-in an OAuth client (both need approval) |
+| Curriculum configuration | verified | 43 Italian universities, 2 degree programmes, 15 subjects, exams with date and format that drive the plan | Programme-specific syllabi |
+| Medical AI Core | verified | One gateway: rate limit, real-patient refusal, deterministic grading, kill switch, plan quotas, per-user and global monthly budget checked against the worst-case cost, answer cache, fallback to the local professor; usage ledger and admin page | Paid provider off until Antonio approves a key and a cap |
+| AI Professor | verified | Offline professor grounded in 47 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
+| Document Intelligence | verified | PDF (pdf.js, no OCR), text and Markdown up to 20 MB; pages, Italian full-text search, links to the syllabus, suggested flashcards | No OCR, no vector search (D-023) |
+| Quiz engine | verified | 74 questions (multiple choice, true/false, completion, clinical, open), practice, exam and check modes, explanations with sources | Bank covers the cardiovascular core only |
+| Smart flashcards (FSRS) | verified | 47 curated cards plus the student's own, FSRS scheduling (ts-fsrs, MIT), review queue, search | |
+| Oral exam simulator | verified | 5 rubrics, spoken or typed answers, follow-ups, report of covered and missing points | Evaluation by the paid model is off (rubric matching only) |
+| Adaptive learning engine | verified | Append-only learning events from every environment, 7 topic states with the evidence behind each | |
+| Study planner | verified | Daily plan from exams, available minutes and topic states; "Oggi" explains why each item is there | |
+| Learning analytics | verified | Progress page: state and evidence of every topic | Cohort analytics |
+| HeartLab | verified | HRA heart (CC BY 4.0) with labelled schematics, driven by the 0D model: Wiggers diagram, PV loop, synthetic lead II, S1/S2, flow particles, speeds 0.1× to 1×, 7 pathology presets | Section planes, inside view |
+| Anatomy Universe | verified | 31 structures (14 from the HRA mesh, 17 labelled schematics) with Italian, English and Latin names, layers, isolate, transparency, 6 standard views, search, "find the structure" quiz | 45-structure target, anatomist review |
+| Virtual Hospital | verified | Anterior STEMI case: bedside monitor, patient dialogue from the fact sheet, examination, orders, synthetic 12-lead ECG on paper, timed events, debrief against the rubric | One scenario; clinician review |
+| BioLab | verified | 4 experiments (Frank–Starling, afterload, contractility, heart rate): predict, run, compare, explain; 7 pathology presets to explore | |
+| Knowledge Universe | verified | 89 topics and 85 links as a 3D sky lit by the student's states, search, prerequisite path, filters, deep links, list fallback without WebGL | |
+| Subscription architecture | verified | Free, Premium and Pro plans with quotas enforced by the gateway; plan page shows usage | No payment provider (needs approval); plan switch only for admin and development |
+| Mobile experience | verified | Responsive at 390 px, installable web app (manifest, icons, service worker), offline page | Native app (Expo) planned |
+| VR architecture | planned | `xr-spatial-tracking=(self)` already allowed; scenes and entity IDs are reusable | No WebXR session or VR UI yet |
+
+## Content status
+
+All medical content (topics, cards, questions, rubrics, anatomy descriptions, the case, the experiments) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off. Sources are listed per item (17 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
+
+## Known limits
+
+- One clinical scenario (anterior STEMI) and the cardiovascular syllabus only.
+- The physiology model has no neural or hormonal regulation; each limit is stated next to the experiment.
+- Scanned PDFs are not read (no OCR); search is keyword-based, not semantic.
+- No content security policy header yet (the other security headers are set).
+- In-memory rate limits reset on restart and are per process.
 
 ## Blocked on Antonio / external
 
 | Item | Why it matters | Cost |
 |---|---|---|
-| AI API key with a hard monthly cap | Real LLM answers; until then the local provider runs | Usage-based, capped (needs approval) |
-| Supabase / Cloudflare / Vercel free accounts | Cloud database, storage, hosting | Free tiers |
-| Physician and anatomist reviewers | Medical sign-off before students see content | Paid (needs approval) |
+| AI API key with a hard monthly cap | Free-form answers, oral evaluation and debrief by the paid model; until then the offline professor runs | Usage-based, capped (needs approval) |
+| Physician, clinician and anatomist reviewers | Medical sign-off before students see content as final | Paid (needs approval) |
+| PTB-XL real ECG traces | Real tracings in the case and an ECG lab (CC BY 4.0, attribution) | Free, licensing decision |
+| Hosting, cloud database and email (Vercel, Supabase, an email provider) | Public beta, password reset, Google sign-in | Free tiers first (needs approval to publish) |
+| Payment provider (Stripe) | Paid plans | Per-transaction fees (needs approval) |
 | 20 interviews + survey (≥150 students) | Validate H1–H5 | Antonio's time |
 
 ## Next step
 
-Scaffold the monorepo (pnpm + Turborepo, TypeScript 5.9, Vitest), then `packages/physio`.
+After PR #2 is reviewed and merged: a second clinical scenario and the section planes in HeartLab (no cost), then whatever Antonio unblocks first (AI key with a cap, reviewers, or a public beta).

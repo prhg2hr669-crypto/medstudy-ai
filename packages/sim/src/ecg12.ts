@@ -148,9 +148,15 @@ export interface TraceOptions {
   startAt?: number;
 }
 
-interface Beat {
+export interface Beat {
+  /** QRS onset, s. */
   at: number;
   pvc: boolean;
+}
+
+/** The beats `ecgTrace` draws for these options (the bedside monitor syncs its pulse wave and beep to them). */
+export function beatSchedule(opts: TraceOptions): Beat[] {
+  return beats(opts, beatTiming(opts.hr));
 }
 
 function beats(opts: TraceOptions, tm: BeatTiming): Beat[] {
