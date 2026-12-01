@@ -99,6 +99,18 @@ describe('engine', () => {
     expect(r.events.some((e) => e.kind === 'result' && e.text.includes('85 ng/L'))).toBe(true);
   });
 
+  it('remembers the heart rate and rhythm each tracing was recorded in', () => {
+    const early = replay(S, [{ type: 'order', investigationId: 'ecg12' }]);
+    expect(early.resultVitals?.ecg12).toEqual({ hr: S.initial.vitals.hr, rhythm: S.initial.rhythm });
+    // A repeat ECG after the ectopic beats appear is recorded in the new rhythm.
+    const later = act(S, replay(S, [{ type: 'order', investigationId: 'ecg12' }, { type: 'wait', minutes: 20 }]), {
+      type: 'order',
+      investigationId: 'ecg12',
+    }).state;
+    expect(later.resultVitals?.ecg12?.rhythm).toBe('sinus_tachycardia_pvc');
+    expect(later.results.ecg12).toBeGreaterThan(20);
+  });
+
   it('fires authored events on delay and skips them when the action was done in time', () => {
     const late = replay(S, [{ type: 'wait', minutes: 11 }]);
     expect(late.firedEvents).toContain('pain_worse');

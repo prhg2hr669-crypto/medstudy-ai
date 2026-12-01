@@ -1,6 +1,8 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
+import { TOPIC_BY_ID } from '@medstudy/content';
 import { SCENARIOS, SCENARIO_BY_ID, act, debrief, startSession, type Debrief, type Scenario, type SimState } from '@medstudy/sim';
+import { slugOfScenario } from './catalog';
 import { getDb, schema as s } from './db';
 import { recordEvents } from './learning';
 
@@ -52,7 +54,18 @@ export function publicState(sc: Scenario, st: SimState) {
     done: Object.keys(st.done),
     results: Object.entries(st.results).map(([id, at]) => {
       const inv = sc.investigations.find((i) => i.id === id)!;
-      return { id, label: inv.label, kind: inv.kind, at, result: inv.result, values: inv.values, ecgProfile: inv.ecgProfile ?? null };
+      const rec = st.resultVitals?.[id] ?? { hr: st.vitals.hr, rhythm: st.rhythm };
+      return {
+        id,
+        label: inv.label,
+        kind: inv.kind,
+        at,
+        result: inv.result,
+        values: inv.values,
+        ecgProfile: inv.ecgProfile ?? null,
+        hr: rec.hr,
+        rhythm: rec.rhythm,
+      };
     }),
     history: sc.facts.filter((f) => st.done[`ask:${f.id}`] !== undefined).map((f) => ({ id: f.id, label: f.label, answer: f.answer })),
     findings: sc.exam.filter((e) => st.done[`examine:${e.id}`] !== undefined).map((e) => ({ id: e.id, label: e.label, finding: e.finding })),
@@ -61,8 +74,35 @@ export function publicState(sc: Scenario, st: SimState) {
 export type PublicSimState = ReturnType<typeof publicState>;
 
 export function listScenarios() {
-  return SCENARIOS.map((sc) => ({ id: sc.id, title: sc.title, subtitle: sc.subtitle, setting: sc.setting, status: sc.status, timeLimit: sc.timeLimit, topicIds: sc.topicIds }));
+  return SCENARIOS.map((sc) => ({
+    id: sc.id,
+    slug: slugOfScenario(sc.id),
+    title: sc.title,
+    subtitle: sc.subtitle,
+    setting: sc.setting,
+    status: sc.status,
+    timeLimit: sc.timeLimit,
+    topicIds: sc.topicIds,
+  }));
 }
+
+/**
+ * What the debrief reveals beyond the rubric: where to go next and the titles
+ * of the topics it links to. Sent only once the case is over, because both
+ * name the diagnosis.
+ */
+export function debriefExtras(sc: Scenario, d: Debrief) {
+  const ids = new Set([...d.items.flatMap((i) => i.topicIds), ...sc.next.map((n) => n.topicId)]);
+  return {
+    next: sc.next,
+    topics: Object.fromEntries([...ids].map((id) => [id, TOPIC_BY_ID.get(id)?.titleIt ?? id])),
+    /** The case's tracings, so the debrief can show them next to their report even if never ordered. */
+    ecgs: sc.investigations
+      .filter((i) => i.kind === 'ecg' && i.ecgProfile)
+      .map((i) => ({ id: i.id, label: i.label, profile: i.ecgProfile!, hr: sc.initial.vitals.hr, rhythm: sc.initial.rhythm })),
+  };
+}
+export type DebriefExtras = ReturnType<typeof debriefExtras>;
 
 export async function startSim(userId: string, scenarioId: string) {
   const sc = SCENARIO_BY_ID.get(scenarioId);
@@ -90,12 +130,26 @@ export async function getSim(userId: string, sessionId: string) {
   if (!row) return null;
   const sc = SCENARIO_BY_ID.get(row.scenarioId);
   if (!sc) return null;
+  const d = (row.debrief as Debrief | null) ?? null;
   return {
     sessionId: row.id,
     scenario: publicScenario(sc),
     state: publicState(sc, row.state as SimState),
-    debrief: (row.debrief as Debrief | null) ?? null,
+    debrief: d,
+    extras: d ? debriefExtras(sc, d) : null,
   };
+}
+
+/** The student's unfinished session of a scenario, if any (to resume it). */
+export async function openSim(userId: string, scenarioId: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ id: s.simSessions.id })
+    .from(s.simSessions)
+    .where(and(eq(s.simSessions.userId, userId), eq(s.simSessions.scenarioId, scenarioId), isNull(s.simSessions.finishedAt)))
+    .orderBy(desc(s.simSessions.startedAt))
+    .limit(1);
+  return row?.id ?? null;
 }
 
 async function finalize(userId: string, sessionId: string, sc: Scenario, state: SimState): Promise<Debrief> {
@@ -120,7 +174,7 @@ export async function actSim(userId: string, sessionId: string, action: z.infer<
   let d: Debrief | null = null;
   if (state.status === 'ended') d = await finalize(userId, sessionId, sc, state);
   else await db.update(s.simSessions).set({ state }).where(eq(s.simSessions.id, sessionId));
-  return { state: publicState(sc, state), events, debrief: d };
+  return { state: publicState(sc, state), events, debrief: d, extras: d ? debriefExtras(sc, d) : null };
 }
 
 export async function recentSims(userId: string, limit = 10) {
@@ -136,6 +190,7 @@ export async function recentSims(userId: string, limit = 10) {
     return {
       id: r.id,
       scenarioId: r.scenarioId,
+      slug: slugOfScenario(r.scenarioId),
       title: SCENARIO_BY_ID.get(r.scenarioId)?.title ?? r.scenarioId,
       startedAt: r.startedAt,
       finishedAt: r.finishedAt,

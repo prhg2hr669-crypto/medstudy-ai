@@ -38,6 +38,11 @@ export interface SimState {
   pending: PendingResult[];
   /** Investigations whose results are available, with the minute they arrived. */
   results: Record<string, number>;
+  /**
+   * Heart rate and rhythm when each result arrived, so a tracing is always
+   * redrawn as it was acquired (optional: sessions saved before 0.2 lack it).
+   */
+  resultVitals?: Record<string, { hr: number; rhythm: Rhythm }>;
   diagnosis: string | null;
   differential: string[];
   firedEvents: string[];
@@ -116,6 +121,7 @@ export function startSession(scenario: Scenario): SimState {
     done: {},
     pending: [],
     results: {},
+    resultVitals: {},
     diagnosis: null,
     differential: [],
     firedEvents: [],
@@ -123,6 +129,12 @@ export function startSession(scenario: Scenario): SimState {
     status: 'running',
     endReason: null,
   };
+}
+
+/** A result becomes available now: remember when, and the rhythm it was recorded in. */
+function deliver(state: SimState, investigationId: string) {
+  state.results[investigationId] = state.minute;
+  (state.resultVitals ??= {})[investigationId] = { hr: state.vitals.hr, rhythm: state.rhythm };
 }
 
 function mark(state: SimState, key: string, minute: number) {
@@ -142,7 +154,7 @@ function advance(scenario: Scenario, state: SimState, to: number, out: SimEvent[
       state.minute = Math.max(state.minute, nextResult.readyAt);
       state.pending = state.pending.filter((p) => p !== nextResult);
       const inv = scenario.investigations.find((i) => i.id === nextResult.investigationId)!;
-      state.results[inv.id] = state.minute;
+      deliver(state, inv.id);
       push(state, out, {
         minute: state.minute,
         kind: 'result',
@@ -231,7 +243,7 @@ export function act(scenario: Scenario, input: SimState, action: SimAction): Act
       if (state.status !== 'running') break;
       mark(state, `order:${inv.id}`, state.minute);
       if (inv.resultAfter === 0) {
-        state.results[inv.id] = state.minute;
+        deliver(state, inv.id);
         push(state, out, {
           minute: state.minute,
           kind: 'result',
