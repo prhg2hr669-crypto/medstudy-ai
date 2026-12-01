@@ -1,0 +1,118 @@
+import type { Source } from './schema';
+
+/**
+ * Bibliography. Only real, published works. Chapter locators in the content
+ * are indicative and must be checked by the medical reviewer against the
+ * edition cited here before content is marked "reviewed".
+ */
+export const SOURCES: Source[] = [
+  {
+    id: 'src.guyton14',
+    kind: 'textbook',
+    citation:
+      'Hall JE, Hall ME. Guyton and Hall Textbook of Medical Physiology. 14th ed. Philadelphia: Elsevier; 2021.',
+  },
+  {
+    id: 'src.boron3',
+    kind: 'textbook',
+    citation: 'Boron WF, Boulpaep EL. Medical Physiology. 3rd ed. Philadelphia: Elsevier; 2017.',
+  },
+  {
+    id: 'src.grays_students4',
+    kind: 'textbook',
+    citation: "Drake RL, Vogl AW, Mitchell AWM. Gray's Anatomy for Students. 4th ed. Philadelphia: Elsevier; 2020.",
+  },
+  {
+    id: 'src.ta2',
+    kind: 'terminology',
+    citation:
+      'Federative International Programme for Anatomical Terminology (FIPAT). Terminologia Anatomica. 2nd ed. 2019.',
+    url: 'https://fipat.library.dal.ca/ta2/',
+  },
+  {
+    id: 'src.junqueira16',
+    kind: 'textbook',
+    citation: "Mescher AL. Junqueira's Basic Histology: Text and Atlas. 16th ed. New York: McGraw Hill; 2021.",
+  },
+  {
+    id: 'src.robbins10',
+    kind: 'textbook',
+    citation:
+      'Kumar V, Abbas AK, Aster JC. Robbins and Cotran Pathologic Basis of Disease. 10th ed. Philadelphia: Elsevier; 2020.',
+  },
+  {
+    id: 'src.katzung15',
+    kind: 'textbook',
+    citation: 'Katzung BG, Vanderah TW. Basic and Clinical Pharmacology. 15th ed. New York: McGraw Hill; 2021.',
+  },
+  {
+    id: 'src.bates13',
+    kind: 'textbook',
+    citation:
+      "Bickley LS, Szilagyi PG, Hoffman RM, Soriano RP. Bates' Guide to Physical Examination and History Taking. 13th ed. Philadelphia: Wolters Kluwer; 2021.",
+  },
+  {
+    id: 'src.esc_acs_2023',
+    kind: 'guideline',
+    citation:
+      'Byrne RA, Rossello X, Coughlan JJ, et al. 2023 ESC Guidelines for the management of acute coronary syndromes. Eur Heart J. 2023;44(38):3720–3826.',
+    url: 'https://doi.org/10.1093/eurheartj/ehad191',
+  },
+  {
+    id: 'src.udmi4',
+    kind: 'guideline',
+    citation:
+      'Thygesen K, Alpert JS, Jaffe AS, et al. Fourth Universal Definition of Myocardial Infarction (2018). Eur Heart J. 2019;40(3):237–269.',
+    url: 'https://doi.org/10.1093/eurheartj/ehy462',
+  },
+  {
+    id: 'src.esc_hf_2021',
+    kind: 'guideline',
+    citation:
+      'McDonagh TA, Metra M, Adamo M, et al. 2021 ESC Guidelines for the diagnosis and treatment of acute and chronic heart failure. Eur Heart J. 2021;42(36):3599–3726.',
+    url: 'https://doi.org/10.1093/eurheartj/ehab368',
+  },
+  {
+    id: 'src.esc_valve_2021',
+    kind: 'guideline',
+    citation:
+      'Vahanian A, Beyersdorf F, Praz F, et al. 2021 ESC/EACTS Guidelines for the management of valvular heart disease. Eur Heart J. 2022;43(7):561–632.',
+    url: 'https://doi.org/10.1093/eurheartj/ehab395',
+  },
+  {
+    id: 'src.esc_pe_2019',
+    kind: 'guideline',
+    citation:
+      'Konstantinides SV, Meyer G, Becattini C, et al. 2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism. Eur Heart J. 2020;41(4):543–603.',
+    url: 'https://doi.org/10.1093/eurheartj/ehz405',
+  },
+  {
+    id: 'src.esc_pericardial_2015',
+    kind: 'guideline',
+    citation:
+      'Adler Y, Charron P, Imazio M, et al. 2015 ESC Guidelines for the diagnosis and management of pericardial diseases. Eur Heart J. 2015;36(42):2921–2964. (Superseded by the 2025 ESC myocarditis and pericarditis guidelines: reviewer to update.)',
+    url: 'https://doi.org/10.1093/eurheartj/ehv318',
+  },
+  {
+    id: 'src.hra_heart',
+    kind: 'model',
+    citation:
+      'HuBMAP Human Reference Atlas, CCF 3D Reference Object Library: VH_M_Heart (male heart, Visible Human Project data), CCF release v1.3.',
+    url: 'https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html',
+    licence: 'CC BY 4.0',
+  },
+  {
+    id: 'src.mcsharry2003',
+    kind: 'paper',
+    citation:
+      'McSharry PE, Clifford GD, Tarassenko L, Smith LA. A dynamical model for generating synthetic electrocardiogram signals. IEEE Trans Biomed Eng. 2003;50(3):289–294.',
+  },
+  {
+    id: 'src.stergiopulos1996',
+    kind: 'paper',
+    citation:
+      'Stergiopulos N, Meister JJ, Westerhof N. Determinants of stroke volume and systolic and diastolic aortic pressure. Am J Physiol. 1996;270(6 Pt 2):H2050–H2059.',
+  },
+];
+
+export const SOURCE_BY_ID = new Map(SOURCES.map((s) => [s.id, s]));

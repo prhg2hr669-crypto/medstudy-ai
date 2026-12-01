@@ -1,0 +1,14 @@
+{
+  "name": "@medstudy/physio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lumped-parameter (0D) cardiovascular teaching model: time-varying elastance chambers, diode valves, Windkessel circulations.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

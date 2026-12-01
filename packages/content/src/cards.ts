@@ -1,0 +1,839 @@
+import type { KnowledgeCard, SourceRef } from './schema';
+
+const G = (locator: string): SourceRef => ({ sourceId: 'src.guyton14', locator });
+const GRAY = (locator: string): SourceRef => ({ sourceId: 'src.grays_students4', locator });
+const TA: SourceRef = { sourceId: 'src.ta2' };
+const ESC_ACS: SourceRef = { sourceId: 'src.esc_acs_2023' };
+const UDMI: SourceRef = { sourceId: 'src.udmi4' };
+
+type CardInput = Omit<KnowledgeCard, 'status' | 'misconceptions'> & {
+  misconceptions?: KnowledgeCard['misconceptions'];
+};
+const card = (c: CardInput): KnowledgeCard => ({ status: 'draft', misconceptions: [], ...c });
+
+/**
+ * Knowledge cards: the reviewed-knowledge layer the professor is grounded
+ * in. Written in Italian for Italian students. Status "draft" until the
+ * physician reviewer signs off (DECISION_LOG, HEARTLAB_SPEC).
+ */
+export const CARDS: KnowledgeCard[] = [
+  /* ─────────────── Anatomy ─────────────── */
+  card({
+    id: 'card.heart',
+    topicId: 'cv.heart',
+    title: 'Il cuore: posizione e organizzazione',
+    summary:
+      'Il cuore è una pompa muscolare a quattro camere nel mediastino medio, con asse orientato in avanti, in basso e a sinistra.',
+    keyPoints: [
+      'Si trova nel mediastino medio, avvolto dal pericardio, con circa due terzi della massa a sinistra della linea mediana.',
+      'Due pompe in serie: il cuore destro spinge il sangue nella circolazione polmonare, il sinistro in quella sistemica.',
+      'La base (posteriore) è formata soprattutto dall’atrio sinistro; l’apice (anteriore, in basso a sinistra) dal ventricolo sinistro.',
+      'La faccia anteriore (sternocostale) è formata soprattutto dal ventricolo destro; la faccia inferiore (diaframmatica) dai ventricoli.',
+    ],
+    body: [
+      'Il cuore ha quattro camere: due atri che ricevono il sangue e due ventricoli che lo spingono nelle arterie. Le valvole atrioventricolari (tricuspide a destra, mitrale a sinistra) separano atri e ventricoli; le valvole semilunari (polmonare e aortica) separano i ventricoli dalle grandi arterie.',
+      'I solchi esterni indicano i confini interni: il solco coronario (atrioventricolare) separa atri e ventricoli e contiene la coronaria destra e la circonflessa; i solchi interventricolari anteriore e posteriore contengono la discendente anteriore e la discendente posteriore.',
+    ],
+    clinical:
+      'La proiezione dell’apice sul torace (normalmente al V spazio intercostale sinistro sulla linea emiclaveare) è il punto in cui si palpa l’itto della punta.',
+    sources: [GRAY('cap. 3, Torace: cuore'), TA],
+  }),
+  card({
+    id: 'card.left_ventricle',
+    topicId: 'cv.heart.left_ventricle',
+    title: 'Ventricolo sinistro',
+    summary: 'Camera ad alta pressione con parete spessa che genera la pressione sistemica e forma l’apice del cuore.',
+    keyPoints: [
+      'La parete è circa tre volte più spessa di quella del ventricolo destro, perché lavora contro pressioni sistemiche (circa 120 mmHg in sistole).',
+      'Riceve sangue dall’atrio sinistro attraverso la mitrale e lo espelle in aorta attraverso la valvola aortica.',
+      'Contiene due muscoli papillari, anterolaterale e posteromediale, collegati alla mitrale dalle corde tendinee.',
+      'La parete interna presenta trabecole carnee fini; il tratto di efflusso sotto la valvola aortica (vestibolo aortico) ha parete liscia.',
+    ],
+    body: [
+      'In sistole il ventricolo sinistro si contrae dall’apice verso la base con una combinazione di accorciamento longitudinale, ispessimento radiale e torsione. A riposo espelle circa 70 mL per battito da un volume telediastolico di circa 120 mL.',
+      'Il muscolo papillare anterolaterale ha spesso una doppia irrorazione (discendente anteriore e circonflessa), mentre il posteromediale dipende di solito da un solo vaso: per questo è più esposto a rottura negli infarti inferiori.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Il ventricolo sinistro contiene più sangue del destro perché è più spesso.',
+        right:
+          'I due ventricoli espellono in media la stessa gittata sistolica; lo spessore riflette la pressione da generare, non il volume.',
+      },
+    ],
+    clinical:
+      'L’ipertrofia ventricolare sinistra è la risposta all’aumento cronico del postcarico (ipertensione, stenosi aortica).',
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 9')],
+  }),
+  card({
+    id: 'card.right_ventricle',
+    topicId: 'cv.heart.right_ventricle',
+    title: 'Ventricolo destro',
+    summary:
+      'Pompa a bassa pressione verso il circolo polmonare; forma la maggior parte della faccia anteriore del cuore.',
+    keyPoints: [
+      'Genera pressioni sistoliche di circa 25 mmHg perché le resistenze polmonari sono basse.',
+      'Ha la forma di una mezzaluna avvolta attorno al ventricolo sinistro.',
+      'La trabecola settomarginale (banda moderatrice) porta la branca destra al muscolo papillare anteriore.',
+      'Il tratto di efflusso liscio (infundibolo o cono arterioso) conduce alla valvola polmonare.',
+    ],
+    body: [
+      'Il ventricolo destro riceve sangue dall’atrio destro attraverso la tricuspide e lo spinge nel tronco polmonare. La sua parete sottile lo rende sensibile agli aumenti acuti del postcarico, come nell’embolia polmonare massiva.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 9')],
+  }),
+  card({
+    id: 'card.left_atrium',
+    topicId: 'cv.heart.left_atrium',
+    title: 'Atrio sinistro',
+    summary: 'Riceve sangue ossigenato dalle vene polmonari; è la camera più posteriore, in rapporto con l’esofago.',
+    keyPoints: [
+      'Di norma riceve quattro vene polmonari, due per lato.',
+      'Forma la maggior parte della base del cuore.',
+      'Posteriormente è in rapporto con l’esofago: per questo l’ecocardiografia transesofagea lo visualizza molto bene.',
+      'L’auricola sinistra è la sede tipica dei trombi nella fibrillazione atriale.',
+    ],
+    body: [
+      'In diastole l’atrio sinistro funziona prima come condotto (riempimento rapido passivo) e poi come pompa (sistole atriale), che a riposo aggiunge una quota minore del riempimento ventricolare ma diventa importante quando la frequenza aumenta o il ventricolo è rigido.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 9')],
+  }),
+  card({
+    id: 'card.right_atrium',
+    topicId: 'cv.heart.right_atrium',
+    title: 'Atrio destro',
+    summary: 'Riceve il sangue venoso sistemico e contiene il nodo senoatriale e il nodo atrioventricolare.',
+    keyPoints: [
+      'Vi sboccano la vena cava superiore, la vena cava inferiore e il seno coronarico.',
+      'La cresta terminale separa la parte con muscoli pettinati da quella a parete liscia (seno delle vene cave).',
+      'Il nodo senoatriale si trova presso lo sbocco della vena cava superiore, all’estremità superiore della cresta terminale.',
+      'Il nodo atrioventricolare si trova nel triangolo di Koch, vicino all’orifizio del seno coronarico.',
+    ],
+    body: [
+      'Sul setto interatriale, lato destro, si riconosce la fossa ovale, residuo del forame ovale fetale. La pressione media nell’atrio destro (circa 0–5 mmHg) corrisponde in pratica alla pressione venosa centrale.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), TA],
+  }),
+  card({
+    id: 'card.mitral_valve',
+    topicId: 'cv.heart.mitral_valve',
+    title: 'Valvola mitrale',
+    summary:
+      'Valvola atrioventricolare sinistra a due lembi; si apre in diastole e si chiude all’inizio della sistole ventricolare.',
+    keyPoints: [
+      'Ha un lembo anteriore (in continuità fibrosa con la valvola aortica) e un lembo posteriore.',
+      'Le corde tendinee collegano i lembi ai muscoli papillari anterolaterale e posteromediale.',
+      'Si chiude quando la pressione ventricolare supera quella atriale: la chiusura contribuisce al primo tono (S1).',
+      'Si apre alla fine del rilasciamento isovolumetrico, quando la pressione ventricolare scende sotto quella atriale.',
+    ],
+    body: [
+      'Le valvole cardiache sono passive: si muovono per differenza di pressione. I muscoli papillari non aprono la valvola; contraendosi in sistole tengono tese le corde tendinee ed evitano che i lembi si rovescino (prolasso) nell’atrio.',
+      'Il focolaio di auscultazione mitralico corrisponde all’apice cardiaco.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'I muscoli papillari si contraggono per chiudere la mitrale.',
+        right:
+          'La mitrale si chiude per l’inversione del gradiente pressorio; i papillari impediscono il prolasso dei lembi.',
+      },
+    ],
+    clinical:
+      'L’insufficienza mitralica acuta da rottura di muscolo papillare è una complicanza meccanica dell’infarto e causa edema polmonare improvviso.',
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 9'), { sourceId: 'src.esc_valve_2021' }],
+  }),
+  card({
+    id: 'card.tricuspid_valve',
+    topicId: 'cv.heart.tricuspid_valve',
+    title: 'Valvola tricuspide',
+    summary: 'Valvola atrioventricolare destra con tre lembi: anteriore, posteriore e settale.',
+    keyPoints: [
+      'È la valvola atrioventricolare destra, tra atrio e ventricolo destro.',
+      'I lembi sono ancorati ai muscoli papillari anteriore, posteriore e settale.',
+      'Si chiude insieme alla mitrale all’inizio della sistole (componente del primo tono).',
+    ],
+    body: [
+      'Il lembo settale è in rapporto con la porzione membranacea del setto e con il percorso del fascio di His; per questo la chirurgia e gli interventi percutanei sulla tricuspide possono interferire con la conduzione.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), TA],
+  }),
+  card({
+    id: 'card.aortic_valve',
+    topicId: 'cv.heart.aortic_valve',
+    title: 'Valvola aortica',
+    summary:
+      'Valvola semilunare a tre cuspidi; si apre quando la pressione ventricolare supera quella aortica e si chiude alla fine dell’eiezione.',
+    keyPoints: [
+      'Ha tre cuspidi: coronarica destra, coronarica sinistra e non coronarica.',
+      'Dai seni aortici destro e sinistro originano le arterie coronarie.',
+      'Si apre alla fine della contrazione isovolumetrica e si chiude all’inizio del rilasciamento isovolumetrico.',
+      'La sua chiusura produce la componente aortica del secondo tono (A2) e l’incisura dicrota della curva aortica.',
+    ],
+    body: [
+      'Alla fine dell’eiezione il flusso rallenta e si inverte per un istante: un piccolo volume torna verso il ventricolo e chiude le cuspidi. L’arresto brusco di questo reflusso e il rimbalzo elastico della parete aortica producono l’incisura dicrota.',
+      'Il focolaio aortico si ausculta al II spazio intercostale destro, lungo il margine sternale.',
+    ],
+    clinical:
+      'Nella stenosi aortica il ventricolo deve generare una pressione molto più alta di quella aortica: compare un gradiente sistolico ventricolo-aorta e, nel tempo, ipertrofia concentrica.',
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 9'), G('cap. 23')],
+  }),
+  card({
+    id: 'card.pulmonary_valve',
+    topicId: 'cv.heart.pulmonary_valve',
+    title: 'Valvola polmonare',
+    summary: 'Valvola semilunare a tre cuspidi all’uscita del ventricolo destro.',
+    keyPoints: [
+      'Separa l’infundibolo del ventricolo destro dal tronco polmonare.',
+      'Si chiude poco dopo la valvola aortica: la componente P2 del secondo tono segue A2.',
+      'In inspirazione lo sdoppiamento fisiologico di S2 aumenta perché P2 si ritarda.',
+    ],
+    body: [
+      'Il focolaio polmonare si ausculta al II spazio intercostale sinistro. Lo sdoppiamento fisiologico del secondo tono è il riferimento per riconoscere gli sdoppiamenti patologici (fisso, paradosso).',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 23')],
+  }),
+  card({
+    id: 'card.papillary_muscles',
+    topicId: 'cv.heart.papillary_muscles',
+    title: 'Muscoli papillari',
+    summary: 'Proiezioni muscolari dei ventricoli che tendono le corde tendinee in sistole.',
+    keyPoints: [
+      'Nel ventricolo sinistro: anterolaterale e posteromediale.',
+      'Nel ventricolo destro: anteriore, posteriore e settale.',
+      'Si contraggono con il ventricolo e impediscono il prolasso dei lembi atrioventricolari.',
+    ],
+    body: [
+      'Il muscolo papillare posteromediale riceve di solito sangue da un solo vaso (la discendente posteriore), mentre l’anterolaterale ha spesso una doppia irrorazione: la differenza spiega perché la rottura papillare è più frequente negli infarti inferiori.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), { sourceId: 'src.hra_heart' }],
+  }),
+  card({
+    id: 'card.interventricular_septum',
+    topicId: 'cv.heart.interventricular_septum',
+    title: 'Setto interventricolare',
+    summary: 'Parete muscolare (con una piccola porzione membranacea in alto) tra i due ventricoli.',
+    keyPoints: [
+      'La porzione muscolare costituisce la maggior parte del setto; la membranacea è sottile e vicina alle valvole aortica e tricuspide.',
+      'Contiene il fascio di His e l’origine delle branche destra e sinistra.',
+      'I due terzi anteriori sono irrorati dai rami settali della discendente anteriore; il terzo posteriore dalla discendente posteriore.',
+    ],
+    body: [
+      'Funzionalmente il setto appartiene soprattutto al ventricolo sinistro e partecipa attivamente alla sua contrazione. I difetti del setto interventricolare sono le cardiopatie congenite più comuni.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore')],
+  }),
+  card({
+    id: 'card.coronary',
+    topicId: 'cv.coronary',
+    title: 'Circolazione coronarica',
+    summary:
+      'Due coronarie originano dai seni aortici e decorrono nei solchi del cuore; le vene drenano nel seno coronarico.',
+    keyPoints: [
+      'Coronaria sinistra (tronco comune) → discendente anteriore e circonflessa.',
+      'Coronaria destra → rami per atrio e ventricolo destro, marginale acuto e, nella dominanza destra, discendente posteriore.',
+      'La dominanza è definita dall’arteria che dà origine alla discendente posteriore: destra nella maggioranza delle persone.',
+      'Il flusso nel ventricolo sinistro avviene soprattutto in diastole, perché in sistole i vasi intramurali sono compressi.',
+    ],
+    body: [
+      'Ogni territorio coronarico corrisponde a un gruppo di derivazioni ECG: discendente anteriore ↔ V1–V4 (parete anteriore e setto), circonflessa ↔ I, aVL, V5–V6 (parete laterale), coronaria destra ↔ II, III, aVF (parete inferiore) nella dominanza destra.',
+    ],
+    clinical:
+      'Questa corrispondenza permette di localizzare l’arteria colpita in uno STEMI partendo dalle derivazioni con sopraslivellamento del tratto ST.',
+    sources: [GRAY('cap. 3, Torace: cuore'), G('cap. 21'), ESC_ACS],
+  }),
+  card({
+    id: 'card.lad',
+    topicId: 'cv.coronary.lad',
+    title: 'Arteria discendente anteriore',
+    summary: 'Ramo del tronco comune sinistro che decorre nel solco interventricolare anteriore verso l’apice.',
+    keyPoints: [
+      'Dà rami diagonali per la parete anterolaterale e rami settali per i due terzi anteriori del setto.',
+      'Irrora la parete anteriore del ventricolo sinistro e spesso l’apice.',
+      'La sua occlusione prossimale mette a rischio una grande quantità di miocardio.',
+      'Lo STEMI anteriore si manifesta con sopraslivellamento ST nelle derivazioni V1–V4.',
+    ],
+    body: [
+      'Poiché i rami settali irrorano anche il fascio di His e le branche, un infarto anteriore esteso può complicarsi con blocchi di branca o blocchi atrioventricolari infranodali.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), ESC_ACS],
+  }),
+  card({
+    id: 'card.rca',
+    topicId: 'cv.coronary.rca',
+    title: 'Arteria coronaria destra',
+    summary: 'Origina dal seno aortico destro e decorre nel solco atrioventricolare destro.',
+    keyPoints: [
+      'Dà l’arteria del nodo senoatriale nella maggioranza dei casi e, nella dominanza destra, l’arteria del nodo atrioventricolare.',
+      'Il ramo marginale acuto irrora la parete libera del ventricolo destro.',
+      'Nella dominanza destra continua come discendente posteriore nel solco interventricolare posteriore.',
+    ],
+    body: [
+      'Un’occlusione della coronaria destra provoca tipicamente un infarto inferiore (ST sopraslivellato in II, III, aVF) e può causare bradicardia o blocco atrioventricolare per ischemia del nodo AV, oltre a infarto del ventricolo destro.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), ESC_ACS],
+  }),
+  card({
+    id: 'card.lcx',
+    topicId: 'cv.coronary.lcx',
+    title: 'Arteria circonflessa',
+    summary:
+      'Ramo del tronco comune sinistro che decorre nel solco atrioventricolare sinistro verso la faccia posteriore.',
+    keyPoints: [
+      'Dà rami marginali ottusi per la parete laterale del ventricolo sinistro.',
+      'Nella dominanza sinistra dà origine alla discendente posteriore.',
+      'Le occlusioni della circonflessa possono dare alterazioni ECG poco evidenti nelle derivazioni standard.',
+    ],
+    body: [
+      'Gli infarti posteriori da circonflessa si vedono spesso come sottoslivellamento ST in V1–V3 (immagine speculare): le derivazioni posteriori V7–V9 aiutano a riconoscerli.',
+    ],
+    sources: [GRAY('cap. 3, Torace: cuore'), ESC_ACS],
+  }),
+  card({
+    id: 'card.conduction',
+    topicId: 'cv.conduction',
+    title: 'Sistema di conduzione',
+    summary:
+      'L’impulso nasce nel nodo senoatriale, rallenta nel nodo atrioventricolare e si distribuisce rapidamente ai ventricoli tramite His, branche e Purkinje.',
+    keyPoints: [
+      'Nodo SA: segnapassi fisiologico (circa 60–100 impulsi al minuto a riposo).',
+      'Nodo AV: ritardo di circa un decimo di secondo che permette alla sistole atriale di completare il riempimento.',
+      'Il fascio di His è l’unica via normale attraverso lo scheletro fibroso isolante.',
+      'Le fibre di Purkinje conducono a 1,5–4 m/s e attivano i ventricoli quasi simultaneamente, dall’endocardio all’epicardio e dall’apice alla base.',
+    ],
+    body: [
+      'Ogni tessuto del sistema di conduzione ha una frequenza intrinseca decrescente: nodo SA più veloce, poi nodo AV (40–60/min) e Purkinje (15–40/min). Il ritmo è imposto dal segnapassi più rapido; se il nodo SA si ferma, prende il comando un segnapassi a valle.',
+      'L’attivazione elettrica precede sempre quella meccanica: l’onda P precede la sistole atriale, il complesso QRS precede la contrazione ventricolare.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Il ritardo nel nodo AV è un difetto della conduzione.',
+        right: 'È fisiologico e necessario: lascia il tempo agli atri di contrarsi prima dei ventricoli.',
+      },
+    ],
+    sources: [G('cap. 10'), GRAY('cap. 3, Torace: cuore')],
+  }),
+  card({
+    id: 'card.sa_node',
+    topicId: 'cv.conduction.sa_node',
+    title: 'Nodo senoatriale',
+    summary:
+      'Gruppo di cellule specializzate nella parete dell’atrio destro, presso lo sbocco della vena cava superiore.',
+    keyPoints: [
+      'Le sue cellule non hanno un potenziale di riposo stabile: si depolarizzano spontaneamente in diastole.',
+      'Il simpatico aumenta la pendenza della depolarizzazione diastolica (frequenza più alta); il vago la riduce.',
+      'È irrorato dall’arteria del nodo senoatriale, ramo della coronaria destra nella maggioranza dei casi.',
+    ],
+    body: [
+      'Il nodo SA genera il ritmo sinusale. Sull’ECG la sua attività non si vede direttamente: si vede l’onda P, cioè la depolarizzazione atriale che ne deriva.',
+    ],
+    sources: [G('cap. 10'), GRAY('cap. 3, Torace: cuore')],
+  }),
+  card({
+    id: 'card.av_node',
+    topicId: 'cv.conduction.av_node',
+    title: 'Nodo atrioventricolare',
+    summary: 'Struttura nel triangolo di Koch che rallenta l’impulso tra atri e ventricoli.',
+    keyPoints: [
+      'Il triangolo di Koch è delimitato dal tendine di Todaro, dall’inserzione del lembo settale della tricuspide e dall’orifizio del seno coronarico.',
+      'La conduzione lenta nel nodo AV è la componente principale dell’intervallo PR.',
+      'Protegge i ventricoli da frequenze atriali molto elevate (per esempio nella fibrillazione atriale).',
+    ],
+    body: [
+      'Un intervallo PR superiore a 0,20 secondi indica un blocco atrioventricolare di primo grado: ogni impulso passa, ma con ritardo.',
+    ],
+    sources: [G('cap. 10'), G('cap. 13')],
+  }),
+
+  /* ─────────────── Physiology ─────────────── */
+  card({
+    id: 'card.cardiac_cycle',
+    topicId: 'cv.physio.cardiac_cycle',
+    title: 'Il ciclo cardiaco in sette fasi',
+    summary:
+      'Ogni battito alterna sistole e diastole; le fasi si riconoscono dallo stato delle valvole atrioventricolari e semilunari.',
+    keyPoints: [
+      'Contrazione isovolumetrica: valvole AV chiuse (S1) e semilunari chiuse; la pressione sale a volume costante.',
+      'Eiezione rapida ed eiezione ridotta: semilunari aperte, AV chiuse; il volume ventricolare scende.',
+      'Rilasciamento isovolumetrico: tutte le valvole chiuse (S2 all’inizio); la pressione scende a volume costante.',
+      'Riempimento rapido, diastasi e sistole atriale: AV aperte, semilunari chiuse; il ventricolo si riempie.',
+      'Quando la frequenza aumenta si accorcia soprattutto la diastole, e per prima la diastasi.',
+    ],
+    body: [
+      'Le valvole si aprono e si chiudono solo per differenze di pressione. La mitrale si chiude quando la pressione ventricolare supera quella atriale; l’aortica si apre quando la pressione ventricolare supera quella aortica (circa 80 mmHg a riposo) e si chiude quando, alla fine dell’eiezione, il flusso si inverte brevemente.',
+      'A 72 battiti al minuto un ciclo dura circa 0,83 secondi: la sistole ventricolare circa un terzo, la diastole circa due terzi. A riposo il ventricolo si riempie soprattutto nel riempimento rapido; la sistole atriale aggiunge una quota minore, più importante ad alta frequenza o con un ventricolo rigido.',
+      'In HeartLab il ciclo è calcolato da un modello fisiologico: puoi fermarlo in ogni fase e vedere insieme valvole, pressioni, volume ed ECG.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Durante la contrazione isovolumetrica il sangue esce già dal ventricolo.',
+        right:
+          'Tutte le valvole sono chiuse: la pressione sale ma il volume resta costante finché non si apre la valvola aortica.',
+      },
+      {
+        wrong: 'La sistole atriale è la fase principale del riempimento ventricolare.',
+        right:
+          'A riposo la maggior parte del riempimento avviene nella fase di riempimento rapido, prima della sistole atriale.',
+      },
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.boron3', locator: 'cap. 21' }],
+  }),
+  card({
+    id: 'card.wiggers',
+    topicId: 'cv.physio.wiggers',
+    title: 'Diagramma di Wiggers',
+    summary:
+      'Mette sullo stesso asse dei tempi pressioni (aorta, ventricolo, atrio), volume ventricolare, ECG e toni cardiaci.',
+    keyPoints: [
+      'Gli incroci tra le curve di pressione segnano l’apertura e la chiusura delle valvole.',
+      'L’onda a della pressione atriale corrisponde alla sistole atriale; l’onda c al rigonfiamento della valvola AV nella contrazione isovolumetrica; l’onda v al riempimento atriale durante la sistole ventricolare.',
+      'L’incisura dicrota della pressione aortica coincide con la chiusura della valvola aortica e con S2.',
+      'Il complesso QRS precede la contrazione ventricolare; l’onda T precede la fine dell’eiezione.',
+    ],
+    body: [
+      'Il modo più efficace di studiarlo è seguire una linea verticale alla volta: in ogni istante chiediti quali valvole sono aperte, dove sta andando il sangue e quale evento elettrico è appena avvenuto.',
+    ],
+    sources: [G('cap. 9')],
+  }),
+  card({
+    id: 'card.pv_loop',
+    topicId: 'cv.physio.pv_loop',
+    title: 'Loop pressione-volume',
+    summary:
+      'Il ventricolo sinistro percorre in ogni battito un ciclo antiorario nel piano pressione-volume; l’area racchiusa è il lavoro sistolico.',
+    keyPoints: [
+      'Lato destro verticale: contrazione isovolumetrica, al volume telediastolico.',
+      'Lato superiore: eiezione; lato sinistro verticale: rilasciamento isovolumetrico, al volume telesistolico.',
+      'Lato inferiore: riempimento lungo la curva telediastolica passiva.',
+      'La larghezza del loop è la gittata sistolica; la pendenza della relazione telesistolica (Emax) indica la contrattilità.',
+    ],
+    body: [
+      'Aumentare il precarico allarga il loop verso destra; aumentare il postcarico lo rende più alto e più stretto (volume telesistolico maggiore); aumentare la contrattilità sposta il punto telesistolico verso sinistra lungo una relazione più ripida.',
+      'Nell’insufficienza mitralica il loop perde il lato isovolumetrico destro, perché il sangue torna in atrio già all’inizio della sistole.',
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.boron3', locator: 'cap. 22' }],
+  }),
+  card({
+    id: 'card.heart_sounds',
+    topicId: 'cv.physio.heart_sounds',
+    title: 'Toni cardiaci',
+    summary:
+      'S1 segna l’inizio della sistole (chiusura delle AV), S2 la fine dell’eiezione (chiusura delle semilunari).',
+    keyPoints: [
+      'S1: chiusura di mitrale e tricuspide, all’inizio della contrazione isovolumetrica.',
+      'S2: chiusura di aortica (A2) e polmonare (P2), all’inizio del rilasciamento isovolumetrico.',
+      'S3: nel riempimento rapido; può essere normale nei giovani, patologico nell’adulto con scompenso.',
+      'S4: durante la sistole atriale contro un ventricolo rigido.',
+    ],
+    body: [
+      'I toni non sono il rumore dei lembi che sbattono: nascono dalle vibrazioni di valvole, sangue e pareti quando il flusso viene arrestato bruscamente.',
+    ],
+    sources: [G('cap. 23'), { sourceId: 'src.bates13', locator: 'cap. 9' }],
+  }),
+  card({
+    id: 'card.stroke_volume',
+    topicId: 'cv.physio.stroke_volume',
+    title: 'Gittata sistolica e frazione di eiezione',
+    summary:
+      'La gittata sistolica è il volume espulso per battito; la frazione di eiezione è la quota del volume telediastolico che viene espulsa.',
+    keyPoints: [
+      'Gittata sistolica = volume telediastolico − volume telesistolico (circa 120 − 50 = 70 mL a riposo).',
+      'Frazione di eiezione = gittata sistolica / volume telediastolico (normale circa 55–70%).',
+      'Determinanti: precarico, postcarico e contrattilità.',
+    ],
+    body: [
+      'La frazione di eiezione classifica lo scompenso secondo le linee guida ESC: ridotta (≤40%), lievemente ridotta (41–49%), conservata (≥50%).',
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.esc_hf_2021' }],
+  }),
+  card({
+    id: 'card.cardiac_output',
+    topicId: 'cv.physio.cardiac_output',
+    title: 'Gittata cardiaca',
+    summary: 'Volume di sangue pompato da ciascun ventricolo in un minuto: frequenza × gittata sistolica.',
+    keyPoints: [
+      'A riposo nell’adulto è di circa 5 L/min (per esempio 70 battiti × 70 mL).',
+      'Nel lungo periodo è uguale al ritorno venoso: il cuore pompa ciò che riceve.',
+      'L’indice cardiaco la normalizza per la superficie corporea.',
+    ],
+    body: [
+      'Aumentare la frequenza aumenta la gittata cardiaca solo finché il riempimento non si riduce troppo: a frequenze molto alte la diastole si accorcia e la gittata sistolica cade.',
+    ],
+    sources: [G('cap. 20')],
+  }),
+  card({
+    id: 'card.preload',
+    topicId: 'cv.physio.preload',
+    title: 'Precarico',
+    summary: 'Lo stiramento delle fibre ventricolari a fine diastole, stimato in pratica dal volume telediastolico.',
+    keyPoints: [
+      'Dipende soprattutto dal ritorno venoso e dalla durata della diastole.',
+      'Aumenta con l’infusione di liquidi e il decubito supino; diminuisce con emorragia, disidratazione, venodilatazione.',
+      'Attraverso il meccanismo di Frank–Starling un precarico maggiore produce una gittata maggiore.',
+    ],
+    body: [
+      'Pressione e volume telediastolici non sono la stessa cosa: un ventricolo rigido può avere pressione alta con volume normale. Per questo la pressione di riempimento è solo un indice indiretto del precarico.',
+    ],
+    sources: [G('cap. 9'), G('cap. 20')],
+  }),
+  card({
+    id: 'card.afterload',
+    topicId: 'cv.physio.afterload',
+    title: 'Postcarico',
+    summary: 'Il carico che il ventricolo deve vincere per espellere il sangue.',
+    keyPoints: [
+      'Per il ventricolo sinistro dipende da pressione aortica, resistenze periferiche, rigidità arteriosa e da un’eventuale stenosi aortica.',
+      'Un postcarico maggiore aumenta il volume telesistolico e riduce la gittata sistolica, a parità di contrattilità.',
+      'Nel tempo, un postcarico elevato provoca ipertrofia concentrica.',
+    ],
+    body: [
+      'Secondo la legge di Laplace la tensione di parete è proporzionale a pressione × raggio / spessore: l’ipertrofia aumenta lo spessore e riduce la tensione per unità di parete.',
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.boron3', locator: 'cap. 22' }],
+  }),
+  card({
+    id: 'card.contractility',
+    topicId: 'cv.physio.contractility',
+    title: 'Contrattilità',
+    summary: 'La capacità intrinseca del miocardio di generare forza, indipendente da precarico e postcarico.',
+    keyPoints: [
+      'Aumenta con la stimolazione simpatica (recettori β1) e con farmaci inotropi positivi.',
+      'Diminuisce con ischemia, perdita di miocardio, farmaci inotropi negativi.',
+      'Nel loop pressione-volume corrisponde alla pendenza della relazione telesistolica (Emax).',
+    ],
+    body: [
+      'Il meccanismo cellulare passa per il calcio: più calcio disponibile per la troponina C (per esempio per fosforilazione dei canali di tipo L e del fosfolambano) significa più ponti actina-miosina attivi.',
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.katzung15', locator: 'cap. 13' }],
+  }),
+  card({
+    id: 'card.frank_starling',
+    topicId: 'cv.physio.frank_starling',
+    title: 'Meccanismo di Frank–Starling',
+    summary: 'Entro limiti fisiologici, se il ventricolo si riempie di più si contrae con più forza ed espelle di più.',
+    keyPoints: [
+      'È un meccanismo intrinseco del cuore: funziona anche nel cuore denervato.',
+      'La base cellulare è l’aumento della sensibilità al calcio dei miofilamenti quando il sarcomero è stirato.',
+      'Mantiene uguali le gittate dei due ventricoli battito dopo battito.',
+    ],
+    body: [
+      'La curva di Frank–Starling mette in relazione il riempimento (volume o pressione telediastolica) con la gittata o il lavoro sistolico. Inotropi positivi spostano la curva verso l’alto; lo scompenso sistolico la abbassa e la appiattisce.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Il meccanismo di Frank–Starling funziona solo grazie al sistema nervoso simpatico.',
+        right: 'È intrinseco al miocardio; il simpatico agisce soprattutto sulla contrattilità, spostando la curva.',
+      },
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.boron3', locator: 'cap. 22' }],
+  }),
+  card({
+    id: 'card.windkessel',
+    topicId: 'cv.physio.windkessel',
+    title: 'Compliance arteriosa ed effetto Windkessel',
+    summary:
+      'L’aorta elastica si distende in sistole e restituisce sangue in diastole, rendendo continuo il flusso periferico.',
+    keyPoints: [
+      'La compliance è la variazione di volume per variazione di pressione (ΔV/ΔP).',
+      'Con l’età la rigidità aortica aumenta: la pressione sistolica e la differenziale crescono.',
+      'Senza compliance il flusso periferico sarebbe intermittente come l’eiezione.',
+    ],
+    body: [
+      'Il modello di HeartLab rappresenta questo comportamento con compliance arteriose, una resistenza periferica e l’inerzia della colonna di sangue: abbastanza per riprodurre le curve principali, non i fenomeni d’onda dettagliati.',
+    ],
+    sources: [G('cap. 15'), { sourceId: 'src.stergiopulos1996' }],
+  }),
+  card({
+    id: 'card.blood_pressure',
+    topicId: 'cv.physio.blood_pressure',
+    title: 'Pressione arteriosa',
+    summary: 'La pressione arteriosa media è il prodotto di gittata cardiaca e resistenze periferiche totali.',
+    keyPoints: [
+      'Pressione media ≈ diastolica + un terzo della differenziale, a frequenze normali.',
+      'La differenziale (sistolica − diastolica) dipende soprattutto da gittata sistolica e compliance arteriosa.',
+      'Il controllo rapido è nervoso (baroriflesso); quello a lungo termine è renale e ormonale.',
+    ],
+    body: [
+      'Pressione media = gittata cardiaca × resistenze periferiche totali (più la pressione venosa centrale, piccola). Per questo farmaci e condizioni che modificano gittata o resistenze cambiano la pressione in modo prevedibile.',
+    ],
+    sources: [G('cap. 14'), G('cap. 18')],
+  }),
+  card({
+    id: 'card.coronary_flow',
+    topicId: 'cv.physio.coronary_flow',
+    title: 'Flusso coronarico',
+    summary: 'Il miocardio estrae già moltissimo ossigeno a riposo: per aumentare l’apporto deve aumentare il flusso.',
+    keyPoints: [
+      'A riposo il flusso coronarico è circa il 4–5% della gittata cardiaca.',
+      'Nel ventricolo sinistro il flusso avviene soprattutto in diastole; il subendocardio è lo strato più vulnerabile.',
+      'La regolazione è prevalentemente metabolica (adenosina e altri metaboliti, ossido nitrico).',
+      'La tachicardia accorcia la diastole e quindi il tempo di perfusione.',
+    ],
+    body: [
+      'Il consumo miocardico di ossigeno cresce con frequenza, tensione di parete e contrattilità: sono i bersagli dei farmaci antianginosi (beta-bloccanti, nitrati).',
+    ],
+    sources: [G('cap. 21')],
+  }),
+  card({
+    id: 'card.excitation_contraction',
+    topicId: 'cv.cell.excitation_contraction',
+    title: 'Accoppiamento eccitazione-contrazione',
+    summary:
+      'Il potenziale d’azione apre i canali del calcio di tipo L; il calcio entrato libera altro calcio dal reticolo sarcoplasmatico.',
+    keyPoints: [
+      'Rilascio di calcio indotto dal calcio: canali di tipo L → recettori rianodinici (RyR2).',
+      'Il calcio si lega alla troponina C e libera i siti di legame dell’actina per la miosina.',
+      'Il rilasciamento richiede la ricaptazione del calcio (SERCA2a, regolata dal fosfolambano) e la sua espulsione (scambiatore Na+/Ca2+).',
+    ],
+    body: [
+      'Il rilasciamento è un processo attivo che consuma ATP: per questo l’ischemia altera precocemente anche la diastole, non solo la contrazione.',
+    ],
+    sources: [G('cap. 9'), { sourceId: 'src.boron3', locator: 'cap. 22' }],
+  }),
+  card({
+    id: 'card.ventricular_ap',
+    topicId: 'cv.ep.ventricular_ap',
+    title: 'Potenziale d’azione ventricolare',
+    summary: 'Un potenziale d’azione lungo, con plateau, che impedisce la tetanizzazione del cuore.',
+    keyPoints: [
+      'Fase 0: depolarizzazione rapida per ingresso di sodio.',
+      'Fase 1: ripolarizzazione iniziale (corrente transitoria di potassio).',
+      'Fase 2: plateau, equilibrio tra ingresso di calcio (tipo L) e uscita di potassio.',
+      'Fase 3: ripolarizzazione rapida per uscita di potassio; fase 4: riposo intorno a −90 mV.',
+    ],
+    body: [
+      'Il lungo periodo refrattario, che dura quasi quanto la contrazione, impedisce che un nuovo stimolo produca una contrazione tetanica: il cuore deve rilasciarsi per riempirsi.',
+    ],
+    sources: [G('cap. 10')],
+  }),
+  card({
+    id: 'card.pacemaker_ap',
+    topicId: 'cv.ep.pacemaker_ap',
+    title: 'Potenziale pacemaker',
+    summary:
+      'Le cellule del nodo SA si depolarizzano lentamente in diastole fino alla soglia, senza potenziale di riposo stabile.',
+    keyPoints: [
+      'La depolarizzazione diastolica è sostenuta dalla corrente "funny" (If, canali HCN) e da correnti del calcio.',
+      'La fase di salita è dovuta soprattutto al calcio (non al sodio rapido).',
+      'Simpatico e vago modificano la pendenza della fase 4 e quindi la frequenza.',
+    ],
+    body: [
+      'L’ivabradina, che inibisce la corrente If, riduce la frequenza senza ridurre la contrattilità: un esempio di come il meccanismo cellulare diventa un bersaglio farmacologico.',
+    ],
+    sources: [G('cap. 10'), { sourceId: 'src.katzung15', locator: 'cap. 13' }],
+  }),
+  card({
+    id: 'card.ecg_basics',
+    topicId: 'cv.ep.ecg_basics',
+    title: 'ECG: onde e intervalli',
+    summary: 'L’ECG registra in superficie la somma dei fenomeni elettrici del cuore.',
+    keyPoints: [
+      'Onda P: depolarizzazione atriale. Complesso QRS: depolarizzazione ventricolare. Onda T: ripolarizzazione ventricolare.',
+      'Intervallo PR normale: 0,12–0,20 s. Durata del QRS normale: meno di 0,12 s.',
+      'Il QT dipende dalla frequenza e va corretto (QTc).',
+      'A 25 mm/s un quadratino da 1 mm vale 0,04 s; a 10 mm/mV, 1 mm vale 0,1 mV.',
+    ],
+    body: [
+      'La ripolarizzazione atriale cade durante il QRS e di solito non si vede. Il segmento ST corrisponde al plateau ventricolare, quando tutti i cardiomiociti sono depolarizzati: per questo le sue deviazioni segnalano ischemia o lesione.',
+    ],
+    sources: [G('cap. 11'), G('cap. 12')],
+  }),
+  card({
+    id: 'card.ecg_leads',
+    topicId: 'cv.ep.ecg_leads',
+    title: 'Derivazioni ECG e territori',
+    summary: 'Dodici derivazioni guardano il cuore da punti di vista diversi sul piano frontale e orizzontale.',
+    keyPoints: [
+      'Periferiche (piano frontale): I, II, III, aVR, aVL, aVF.',
+      'Precordiali (piano orizzontale): V1–V6.',
+      'Contigue: inferiori II, III, aVF; laterali I, aVL, V5, V6; anteriori/settali V1–V4.',
+    ],
+    body: [
+      'Un vettore di depolarizzazione che si avvicina a un elettrodo positivo dà una deflessione positiva. Le derivazioni "contigue" sono quelle che guardano la stessa regione: i criteri di STEMI richiedono alterazioni in almeno due di esse.',
+    ],
+    sources: [G('cap. 11'), UDMI],
+  }),
+
+  /* ─────────────── Pathology and clinic ─────────────── */
+  card({
+    id: 'card.acs',
+    topicId: 'cv.path.acs',
+    title: 'Sindrome coronarica acuta',
+    summary:
+      'Spettro di quadri dovuti a ischemia miocardica acuta, di solito da rottura o erosione di placca con trombosi.',
+    keyPoints: [
+      'Comprende angina instabile, NSTEMI e STEMI.',
+      'La distinzione iniziale si basa sull’ECG (sopraslivellamento ST persistente o no) e poi sulla troponina.',
+      'Il primo ECG va eseguito e interpretato entro 10 minuti dal primo contatto medico.',
+    ],
+    body: [
+      'Il meccanismo tipico (infarto di tipo 1) è la rottura o l’erosione di una placca aterosclerotica con trombosi sovrapposta. L’occlusione completa e persistente si associa di solito allo STEMI.',
+    ],
+    sources: [ESC_ACS, UDMI, { sourceId: 'src.robbins10', locator: 'cap. 12' }],
+  }),
+  card({
+    id: 'card.myocardial_infarction',
+    topicId: 'cv.path.myocardial_infarction',
+    title: 'Infarto miocardico: definizione universale',
+    summary: 'Danno miocardico acuto documentato dalla troponina, in presenza di evidenza clinica di ischemia.',
+    keyPoints: [
+      'Danno miocardico: almeno un valore di troponina sopra il 99° percentile del limite superiore di riferimento.',
+      'Danno acuto: aumento e/o calo dei valori nel tempo.',
+      'Serve evidenza di ischemia: sintomi, nuove alterazioni ischemiche all’ECG, onde Q patologiche, imaging, trombo all’angiografia.',
+      'Tipo 1: aterotrombotico; tipo 2: squilibrio tra apporto e richiesta di ossigeno.',
+    ],
+    body: [
+      'Una troponina elevata non equivale a infarto: anche miocarditi, embolia polmonare, scompenso, insufficienza renale possono dare danno miocardico. Il contesto clinico e la dinamica dei valori fanno la diagnosi.',
+    ],
+    sources: [UDMI],
+  }),
+  card({
+    id: 'card.stemi',
+    topicId: 'cv.path.stemi',
+    title: 'STEMI: riconoscimento',
+    summary:
+      'Infarto con sopraslivellamento persistente del tratto ST, espressione tipica di occlusione coronarica acuta.',
+    keyPoints: [
+      'Criterio ECG: nuovo sopraslivellamento ST al punto J in almeno due derivazioni contigue.',
+      'Soglie: ≥1 mm in tutte le derivazioni tranne V2–V3; in V2–V3 ≥2 mm negli uomini ≥40 anni, ≥2,5 mm negli uomini <40 anni, ≥1,5 mm nelle donne.',
+      'La sede del sopraslivellamento suggerisce l’arteria colpita (per esempio V1–V4: discendente anteriore).',
+      'Le alterazioni speculari (sottoslivellamento nelle derivazioni opposte) rafforzano la diagnosi.',
+    ],
+    body: [
+      'Lo STEMI è un’emergenza tempo-dipendente: ogni minuto di ritardo nella riperfusione aumenta il miocardio perduto. Nel caso clinico del simulatore le decisioni sono valutate anche sui tempi.',
+      'Il dolore toracico con sopraslivellamento ST impone comunque di considerare le alternative pericolose, in particolare la dissezione aortica, prima di farmaci antitrombotici aggressivi quando il quadro è sospetto.',
+    ],
+    sources: [UDMI, ESC_ACS],
+  }),
+  card({
+    id: 'card.reperfusion',
+    topicId: 'cv.clin.reperfusion',
+    title: 'Riperfusione nello STEMI',
+    summary:
+      'L’angioplastica primaria è la strategia preferita se eseguibile in tempi brevi; altrimenti si valuta la fibrinolisi.',
+    keyPoints: [
+      'Angioplastica primaria (PCI) preferita se il passaggio della guida è previsto entro 120 minuti dalla diagnosi.',
+      'Se la PCI non è tempestiva e non ci sono controindicazioni, fibrinolisi entro 10 minuti dalla diagnosi, poi trasferimento in un centro con emodinamica.',
+      'Terapia antitrombotica: aspirina e, secondo il contesto, un inibitore P2Y12; anticoagulante parenterale durante la PCI.',
+      'L’ossigeno è indicato solo se la saturazione è inferiore al 90%.',
+    ],
+    body: [
+      'Questi punti riassumono a scopo didattico le linee guida ESC 2023 sulle sindromi coronariche acute. Non sono indicazioni per pazienti reali: dosi, controindicazioni e tempi vanno sempre verificati sulle linee guida originali.',
+    ],
+    sources: [ESC_ACS],
+  }),
+  card({
+    id: 'card.troponin',
+    topicId: 'cv.clin.troponin',
+    title: 'Troponina cardiaca',
+    summary: 'Le troponine I e T ad alta sensibilità sono i marcatori di riferimento del danno miocardico.',
+    keyPoints: [
+      'Sono proteine del complesso regolatore del sarcomero, specifiche del miocardio.',
+      'Si usano algoritmi rapidi con prelievi ripetuti (per esempio a 0 e 1 ora) per includere o escludere l’infarto senza sopraslivellamento ST.',
+      'Nello STEMI la riperfusione non deve attendere il risultato della troponina.',
+    ],
+    body: [
+      'La diagnosi di STEMI è elettrocardiografica e clinica: aspettare la troponina ritarda la riperfusione. La troponina resta utile per la stima dell’estensione del danno e per la diagnosi negli altri quadri.',
+    ],
+    sources: [UDMI, ESC_ACS],
+  }),
+  card({
+    id: 'card.chest_pain',
+    topicId: 'cv.clin.chest_pain',
+    title: 'Dolore toracico: approccio iniziale',
+    summary: 'La priorità è riconoscere subito le cause che mettono in pericolo la vita.',
+    keyPoints: [
+      'ECG a 12 derivazioni entro 10 minuti dal primo contatto medico.',
+      'Cause da escludere attivamente: sindrome coronarica acuta, dissezione aortica, embolia polmonare, pneumotorace iperteso, tamponamento cardiaco, rottura esofagea.',
+      'Anamnesi mirata: caratteristiche del dolore, irradiazione, sintomi associati, fattori di rischio.',
+      'Esame obiettivo: parametri vitali, pressione ai due arti superiori, polsi, toni e soffi, segni di scompenso.',
+    ],
+    body: [
+      'Un dolore trafittivo irradiato al dorso, una differenza di pressione tra le braccia o un nuovo soffio diastolico aortico devono far pensare alla dissezione aortica, che cambia completamente la gestione.',
+    ],
+    sources: [ESC_ACS, { sourceId: 'src.bates13', locator: 'cap. 9' }],
+  }),
+  card({
+    id: 'card.aortic_dissection',
+    topicId: 'cv.path.aortic_dissection',
+    title: 'Dissezione aortica',
+    summary: 'Lacerazione dell’intima con passaggio di sangue nella tonaca media e formazione di un falso lume.',
+    keyPoints: [
+      'Dolore improvviso, molto intenso, spesso descritto come lacerante e irradiato al dorso.',
+      'Possibili segni: differenza di pressione o di polso tra gli arti, soffio di insufficienza aortica, deficit neurologici.',
+      'Classificazione di Stanford: tipo A coinvolge l’aorta ascendente (in genere chirurgica), tipo B no.',
+      'L’angio-TC è l’esame di riferimento nel paziente stabile.',
+    ],
+    body: [
+      'Una dissezione di tipo A può coinvolgere l’ostio della coronaria destra e simulare uno STEMI inferiore: per questo il sospetto clinico conta prima di fibrinolisi o anticoagulazione.',
+    ],
+    sources: [{ sourceId: 'src.robbins10', locator: 'cap. 11' }],
+  }),
+  card({
+    id: 'card.aortic_stenosis',
+    topicId: 'cv.path.aortic_stenosis',
+    title: 'Stenosi aortica',
+    summary: 'Restringimento dell’orifizio valvolare aortico che aumenta il postcarico del ventricolo sinistro.',
+    keyPoints: [
+      'Causa più frequente nell’anziano: calcificazione degenerativa della valvola.',
+      'Sintomi tipici: dispnea da sforzo, angina, sincope da sforzo.',
+      'Soffio sistolico eiettivo crescendo-decrescendo al focolaio aortico, irradiato ai vasi del collo; polso piccolo e tardivo.',
+      'Criteri ecocardiografici di severità: velocità massima ≥4 m/s, gradiente medio ≥40 mmHg, area valvolare <1,0 cm².',
+    ],
+    body: [
+      'Il ventricolo deve generare una pressione sistolica molto superiore a quella aortica: compare un gradiente transvalvolare. Nel tempo si sviluppa ipertrofia concentrica, con aumento del consumo di ossigeno e riduzione della riserva coronarica.',
+    ],
+    sources: [{ sourceId: 'src.esc_valve_2021' }, G('cap. 23')],
+  }),
+  card({
+    id: 'card.mitral_regurgitation',
+    topicId: 'cv.path.mitral_regurgitation',
+    title: 'Insufficienza mitralica',
+    summary: 'Reflusso di sangue dal ventricolo all’atrio sinistro durante la sistole.',
+    keyPoints: [
+      'Soffio olosistolico all’apice irradiato all’ascella.',
+      'Forma acuta (per esempio rottura di corde o di muscolo papillare): edema polmonare improvviso.',
+      'Forma cronica: dilatazione di atrio e ventricolo sinistro per sovraccarico di volume.',
+    ],
+    body: [
+      'Nel loop pressione-volume scompare la contrazione isovolumetrica vera: il ventricolo inizia a svuotarsi in atrio prima ancora di aprire la valvola aortica, e la gittata anterograda è minore di quella totale.',
+    ],
+    sources: [{ sourceId: 'src.esc_valve_2021' }, G('cap. 23')],
+  }),
+  card({
+    id: 'card.heart_failure',
+    topicId: 'cv.path.heart_failure',
+    title: 'Scompenso cardiaco',
+    summary:
+      'Sindrome clinica con sintomi e segni causati da un’anomalia del cuore che porta a pressioni intracardiache elevate o gittata inadeguata.',
+    keyPoints: [
+      'Classificazione ESC per frazione di eiezione: ridotta (≤40%), lievemente ridotta (41–49%), conservata (≥50%).',
+      'Sintomi: dispnea, ortopnea, dispnea parossistica notturna, astenia; segni: edemi, turgore giugulare, rantoli, terzo tono.',
+      'I peptidi natriuretici (BNP, NT-proBNP) aiutano la diagnosi.',
+      'Attivazione neuro-ormonale (simpatico, RAAS) inizialmente compensatoria, poi dannosa.',
+    ],
+    body: [
+      'Sulla curva di Frank–Starling lo scompenso sistolico corrisponde a una curva più bassa e più piatta: per mantenere la gittata servono pressioni di riempimento più alte, che causano congestione.',
+    ],
+    sources: [{ sourceId: 'src.esc_hf_2021' }, G('cap. 22')],
+  }),
+  card({
+    id: 'card.antiplatelets',
+    topicId: 'cv.pharm.antiplatelets',
+    title: 'Antiaggreganti piastrinici',
+    summary: 'Riducono l’aggregazione piastrinica: fondamentali nelle sindromi coronariche acute.',
+    keyPoints: [
+      'Aspirina: acetila in modo irreversibile la COX-1 piastrinica e riduce la sintesi di trombossano A2.',
+      'Inibitori P2Y12: clopidogrel e prasugrel (profarmaci, legame irreversibile), ticagrelor (azione diretta, reversibile).',
+      'La doppia antiaggregazione aumenta il rischio emorragico: il bilancio va valutato caso per caso.',
+    ],
+    body: [
+      'Poiché le piastrine non hanno nucleo e non sintetizzano nuova COX-1, l’effetto dell’aspirina dura per la vita della piastrina (circa 7–10 giorni).',
+    ],
+    sources: [{ sourceId: 'src.katzung15', locator: 'cap. 34' }, ESC_ACS],
+  }),
+];
+
+export const CARD_BY_TOPIC = new Map<string, KnowledgeCard[]>();
+for (const c of CARDS) {
+  const list = CARD_BY_TOPIC.get(c.topicId) ?? [];
+  list.push(c);
+  CARD_BY_TOPIC.set(c.topicId, list);
+}
