@@ -12,7 +12,7 @@ const ESC_AORTA = { sourceId: 'src.esc_acs_2023', locator: 'diagnosi differenzia
  */
 const DATA: ScenarioInput = {
   id: 'ed.chest_pain.stemi_anterior',
-  version: '0.2.0',
+  version: '0.3.0',
   title: 'Dolore toracico in pronto soccorso',
   subtitle: 'Uomo di 58 anni con dolore toracico oppressivo da 40 minuti',
   setting:
@@ -818,6 +818,36 @@ const DATA: ScenarioInput = {
       sources: [ESC('diagnosi di STEMI'), { sourceId: 'src.udmi4' }],
     },
   ],
+
+  milestones: [
+    {
+      id: 'door_to_ecg',
+      label: 'Primo contatto → ECG',
+      to: ['order:ecg12'],
+      target: 10,
+      hint: 'Obiettivo: entro 10 minuti (ESC 2023)',
+      missing: 'non fatto',
+    },
+    {
+      id: 'ecg_to_reperfusion',
+      label: 'ECG → riperfusione',
+      from: ['order:ecg12'],
+      to: ['treat:activate_cath_lab', 'treat:fibrinolysis'],
+      hint: 'Dalla diagnosi ECG alla PCI primaria o alla fibrinolisi',
+      missing: 'non avviata',
+    },
+  ],
+  outcomes: {
+    'treat:activate_cath_lab': {
+      title: 'Il paziente è in sala di emodinamica.',
+      text: 'Hai chiuso il caso con una strategia di riperfusione.',
+    },
+    // Sessions saved before 0.3 do not record which action ended them; the only transfer in this case is the cath lab.
+    transferred: {
+      title: 'Il paziente è in sala di emodinamica.',
+      text: 'Hai chiuso il caso con una strategia di riperfusione.',
+    },
+  },
 
   topicIds: [
     'cv.clin.chest_pain',

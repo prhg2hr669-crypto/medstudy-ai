@@ -2,26 +2,27 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-01 — every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
+Last update: 2026-12-02 — second clinical case (acute pulmonary oedema) with delayed treatment effects, deterioration, case physiology on the 0D model, and heart-failure content aligned with the 2026 ESC guidelines. Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
 
 ## Current phase
 
 Build order D-007, steps 1 to 9 done (architecture → design system → core study features → AI and documents → adaptive learning → 3D/HeartLab → simulations → BioLab and Knowledge Universe → mobile as an installable web app). Step 10 (VR) is planned.
 
 - PR #1 (foundations, study features, AI professor, documents, adaptive learning) is merged into `main`.
-- PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is open for review.
+- PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is merged into `main` (1 Dec 2026).
+- PR #3 (second clinical case, engine extensions D-028 to D-031, 2026 ESC heart-failure update) is open for review.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
 
 ## How it is verified
 
-| Check | Result on 2026-12-01 | Command |
+| Check | Result on 2026-12-02 | Command |
 |---|---|---|
-| Unit tests | 148 passing: physio 42, ai 47, learning 22, sim 17, content 14, db 6 | `pnpm test` |
-| End-to-end | 23 passing in Chromium against the production build: 6 public, 13 on desktop 1440×900, 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 155 passing: physio 42, ai 47, learning 22, sim 24, content 14, db 6 | `pnpm test` |
+| End-to-end | 24 passing in Chromium against the production build: 6 public, 14 on desktop 1440×900, 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
-| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors | |
+| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the new case and its debrief on 2 Dec 2026 | |
 
 The end-to-end suite fails a test on any browser console error or uncaught page error, so a scenario that "works" while logging errors does not pass.
 
@@ -35,30 +36,31 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 | Authentication, profile | verified | Email + password (scrypt), hashed session tokens in an HttpOnly cookie, login and sign-up rate limits, onboarding (university, year, strategy, daily minutes), AI-processing consent, GDPR export and account deletion | Password reset needs an email provider and Google sign-in an OAuth client (both need approval) |
 | Curriculum configuration | verified | 43 Italian universities, 2 degree programmes, 15 subjects, exams with date and format that drive the plan | Programme-specific syllabi |
 | Medical AI Core | verified | One gateway: rate limit, real-patient refusal, deterministic grading, kill switch, plan quotas, per-user and global monthly budget checked against the worst-case cost, answer cache, fallback to the local professor; usage ledger and admin page | Paid provider off until Antonio approves a key and a cap |
-| AI Professor | verified | Offline professor grounded in 47 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
+| AI Professor | verified | Offline professor grounded in 51 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
 | Document Intelligence | verified | PDF (pdf.js, no OCR), text and Markdown up to 20 MB; pages, Italian full-text search, links to the syllabus, suggested flashcards | No OCR, no vector search (D-023) |
-| Quiz engine | verified | 74 questions (multiple choice, true/false, completion, clinical, open), practice, exam and check modes, explanations with sources | Bank covers the cardiovascular core only |
-| Smart flashcards (FSRS) | verified | 47 curated cards plus the student's own, FSRS scheduling (ts-fsrs, MIT), review queue, search | |
+| Quiz engine | verified | 81 questions (multiple choice, true/false, completion, clinical, open), practice, exam and check modes, explanations with sources | Bank covers the cardiovascular core only |
+| Smart flashcards (FSRS) | verified | 51 curated cards plus the student's own, FSRS scheduling (ts-fsrs, MIT), review queue, search | |
 | Oral exam simulator | verified | 5 rubrics, spoken or typed answers, follow-ups, report of covered and missing points | Evaluation by the paid model is off (rubric matching only) |
 | Adaptive learning engine | verified | Append-only learning events from every environment, 7 topic states with the evidence behind each | |
 | Study planner | verified | Daily plan from exams, available minutes and topic states; "Oggi" explains why each item is there | |
 | Learning analytics | verified | Progress page: state and evidence of every topic | Cohort analytics |
 | HeartLab | verified | HRA heart (CC BY 4.0) with labelled schematics, driven by the 0D model: Wiggers diagram, PV loop, synthetic lead II, S1/S2, flow particles, speeds 0.1× to 1×, 7 pathology presets | Section planes, inside view |
 | Anatomy Universe | verified | 31 structures (14 from the HRA mesh, 17 labelled schematics) with Italian, English and Latin names, layers, isolate, transparency, 6 standard views, search, "find the structure" quiz | 45-structure target, anatomist review |
-| Virtual Hospital | verified | Anterior STEMI case: bedside monitor, patient dialogue from the fact sheet, examination, orders, synthetic 12-lead ECG on paper, timed events, debrief against the rubric | One scenario; clinician review |
+| Virtual Hospital | verified | Two cases: anterior STEMI and acute pulmonary oedema from hypertensive heart failure. Bedside monitor, patient dialogue from the fact sheet, examination, orders, synthetic 12-lead ECG on paper (normal, STEMI, left ventricular hypertrophy with strain), treatments whose effect arrives later on the case clock, deterioration that can end the case, debrief against the rubric with case time targets drawn on the timeline and, for the oedema case, the treatment explained on the 0D model (pressure–volume loops before and after nitrates) | Two scenarios; clinician review |
 | BioLab | verified | 4 experiments (Frank–Starling, afterload, contractility, heart rate): predict, run, compare, explain; 7 pathology presets to explore | |
-| Knowledge Universe | verified | 89 topics and 85 links as a 3D sky lit by the student's states, search, prerequisite path, filters, deep links, list fallback without WebGL | |
+| Knowledge Universe | verified | 93 topics and 96 links as a 3D sky lit by the student's states, search, prerequisite path, filters, deep links, list fallback without WebGL | |
 | Subscription architecture | verified | Free, Premium and Pro plans with quotas enforced by the gateway; plan page shows usage | No payment provider (needs approval); plan switch only for admin and development |
 | Mobile experience | verified | Responsive at 390 px, installable web app (manifest, icons, service worker), offline page | Native app (Expo) planned |
 | VR architecture | planned | `xr-spatial-tracking=(self)` already allowed; scenes and entity IDs are reusable | No WebXR session or VR UI yet |
 
 ## Content status
 
-All medical content (topics, cards, questions, rubrics, anatomy descriptions, the case, the experiments) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off. Sources are listed per item (17 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
+All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off. Sources are listed per item (19 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
 
 ## Known limits
 
-- One clinical scenario (anterior STEMI) and the cardiovascular syllabus only.
+- Two clinical scenarios (anterior STEMI, acute pulmonary oedema) and the cardiovascular syllabus only.
+- The acute heart-failure treatment recommendations in the oedema case cite the 2021 ESC guidelines, superseded by the 2026 edition (published 28 Aug 2026): the classification (HFrEF < 50%, HFpEF ≥ 50%) already follows 2026, and the reviewer checks each acute recommendation against it (D-030).
 - The physiology model has no neural or hormonal regulation; each limit is stated next to the experiment.
 - Scanned PDFs are not read (no OCR); search is keyword-based, not semantic.
 - No content security policy header yet (the other security headers are set).
@@ -77,4 +79,4 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 
 ## Next step
 
-After PR #2 is reviewed and merged: a second clinical scenario and the section planes in HeartLab (no cost), then whatever Antonio unblocks first (AI key with a cap, reviewers, or a public beta).
+After PR #3 is reviewed and merged: the section planes in HeartLab and a third case reusing the new engine features (no cost), then whatever Antonio unblocks first (AI key with a cap, reviewers, or a public beta).

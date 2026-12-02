@@ -56,7 +56,18 @@ const Intent = z.array(z.string().min(2)).min(1);
 
 export const Fact = z.object({
   id: z.string(),
-  category: z.enum(['presenting', 'pain', 'associated', 'history', 'risk', 'medications', 'social', 'negatives']),
+  /** "symptom" describes the main complaint when it is not pain (e.g. dyspnoea). */
+  category: z.enum([
+    'presenting',
+    'pain',
+    'symptom',
+    'associated',
+    'history',
+    'risk',
+    'medications',
+    'social',
+    'negatives',
+  ]),
   /** Short label for the history panel and the debrief. */
   label: z.string(),
   intents: z.array(Intent).min(1),
@@ -118,6 +129,12 @@ export const Treatment = z.object({
   effect: Effect,
   /** Effect used instead when the systolic pressure is below this value (e.g. nitrates). */
   lowPressure: z.object({ belowSbp: z.number(), effect: Effect }).optional(),
+  /**
+   * A second effect that arrives later on the case clock (e.g. the diuresis
+   * after a loop diuretic, the titration of an infusion). Not scheduled when
+   * the low-pressure effect was used instead.
+   */
+  later: z.object({ afterMinutes: z.number().positive(), effect: Effect }).optional(),
   /** The case ends after this action (e.g. transfer to the cath lab). */
   ends: z.boolean().default(false),
   topicIds: z.array(TopicId).default([]),
@@ -137,6 +154,7 @@ export const TimedEvent = z.object({
   /** The event does not fire if any of these action keys was done before it. */
   unless: z.array(z.string()).default([]),
   effect: Effect,
+  /** The patient deteriorates and the case ends here (end reason "deteriorated"). */
   ends: z.boolean().default(false),
 });
 export type TimedEvent = z.infer<typeof TimedEvent>;
@@ -144,19 +162,22 @@ export type TimedEvent = z.infer<typeof TimedEvent>;
 export const Criterion = z.discriminatedUnion('kind', [
   /** The action was done within `minutes` of arrival. */
   z.object({ kind: z.literal('done_within'), key: z.string(), minutes: z.number() }),
+  /** Any of the actions was done within `minutes` of arrival. */
+  z.object({ kind: z.literal('any_within'), any: z.array(z.string()).min(1), minutes: z.number() }),
   /** Any of the actions was done. */
   z.object({ kind: z.literal('done'), any: z.array(z.string()).min(1) }),
   /** None of the actions was done. */
   z.object({ kind: z.literal('not_done'), any: z.array(z.string()).min(1) }),
   /**
    * One of `first` happened before the first of `then`. When none of `then`
-   * happened: "first_done" → met if any of `first` was done; "na" → not applicable.
+   * happened: "first_done" → met if any of `first` was done; "na" → not
+   * applicable; "met" → met (for "never do `then` before `first`").
    */
   z.object({
     kind: z.literal('before'),
     first: z.array(z.string()).min(1),
     then: z.array(z.string()).min(1),
-    otherwise: z.enum(['first_done', 'na']),
+    otherwise: z.enum(['first_done', 'na', 'met']),
   }),
   /** `to` was done within `minutes` after `from` (missed if `to` never happened). */
   z.object({ kind: z.literal('gap_within'), from: z.string(), to: z.string(), minutes: z.number() }),
@@ -175,6 +196,53 @@ export const RubricItem = z.object({
   sources: z.array(SourceRef).min(1),
 });
 export type RubricItem = z.infer<typeof RubricItem>;
+
+/**
+ * A time interval the debrief measures and draws, e.g. "first contact → ECG".
+ * The target is the case's teaching objective; `hint` says where it comes from.
+ */
+export const Milestone = z.object({
+  id: z.string(),
+  label: z.string(),
+  /** Start: arrival when omitted, otherwise the first of these action keys. */
+  from: z.array(z.string()).min(1).optional(),
+  /** End: the first of these action keys. */
+  to: z.array(z.string()).min(1),
+  /** Target in minutes from the start. */
+  target: z.number().positive().optional(),
+  hint: z.string(),
+  /** Shown when the end action never happened. */
+  missing: z.string(),
+});
+export type Milestone = z.infer<typeof Milestone>;
+
+/** How the debrief opens: a title and one sentence. */
+export const Outcome = z.object({ title: z.string().min(5), text: z.string() });
+export type Outcome = z.infer<typeof Outcome>;
+
+/** Changes to the teaching model's parameters (a @medstudy/physio CardioParamsPatch, checked by the sim tests). */
+const ModelPatch = z.record(z.string(), z.union([z.number(), z.record(z.string(), z.number())]));
+
+/**
+ * "Why the treatment works", computed: two states of the 0D cardiovascular
+ * model that the debrief draws as pressure–volume loops. Only the parameters
+ * the treatment changes differ between the two states.
+ */
+export const CasePhysiology = z.object({
+  title: z.string(),
+  text: z.array(z.string().min(30)).min(1),
+  before: z.object({ label: z.string(), patch: ModelPatch }),
+  after: z.object({ label: z.string(), patch: ModelPatch }),
+  /** Model metrics to compare (keys of BeatMetrics). */
+  watch: z.array(z.string()).min(1),
+  /** What the model leaves out, shown next to the result. */
+  limit: z.string().min(20),
+  /** Where to explore it further (BioLab, HeartLab). */
+  links: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
+  topicIds: z.array(TopicId).min(1),
+  sources: z.array(SourceRef).min(1),
+});
+export type CasePhysiology = z.infer<typeof CasePhysiology>;
 
 export const Scenario = z.object({
   id: z.string(),
@@ -197,6 +265,8 @@ export const Scenario = z.object({
   /** Minutes the clock moves for each question to the patient. */
   minutesPerQuestion: z.number().positive(),
   timeLimit: z.number().positive(),
+  /** What the patient says to a question outside the fact sheet (with a hint fitting this case). */
+  unknownReply: z.string().min(10).optional(),
   facts: z.array(Fact).min(1),
   exam: z.array(ExamItem).min(1),
   investigations: z.array(Investigation).min(1),
@@ -205,6 +275,15 @@ export const Scenario = z.object({
   correctDiagnosis: z.string(),
   events: z.array(TimedEvent),
   rubric: z.array(RubricItem).min(1),
+  /** Time intervals the debrief measures (at most four tiles). */
+  milestones: z.array(Milestone).max(4).default([]),
+  /**
+   * How the debrief opens, by what ended the case: an action key
+   * ("treat:admit_ccu"), an event id, or an end reason ("timeout",
+   * "stopped", "transferred", "deteriorated"). The first match wins.
+   */
+  outcomes: z.record(z.string(), Outcome).default({}),
+  physiology: CasePhysiology.optional(),
   topicIds: z.array(TopicId).min(1),
   /** Where the debrief sends the student next (another lens of the same topic). */
   next: z.array(z.object({ label: z.string(), href: z.string(), topicId: TopicId })),

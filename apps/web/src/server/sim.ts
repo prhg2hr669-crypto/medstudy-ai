@@ -1,7 +1,18 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { TOPIC_BY_ID } from '@medstudy/content';
-import { SCENARIOS, SCENARIO_BY_ID, act, debrief, startSession, type Debrief, type Scenario, type SimState } from '@medstudy/sim';
+import {
+  SCENARIOS,
+  SCENARIO_BY_ID,
+  act,
+  debrief,
+  milestonesOf,
+  outcomeOf,
+  startSession,
+  type Debrief,
+  type Scenario,
+  type SimState,
+} from '@medstudy/sim';
 import { slugOfScenario } from './catalog';
 import { getDb, schema as s } from './db';
 import { recordEvents } from './learning';
@@ -92,14 +103,28 @@ export function listScenarios() {
  * name the diagnosis.
  */
 export function debriefExtras(sc: Scenario, d: Debrief) {
-  const ids = new Set([...d.items.flatMap((i) => i.topicIds), ...sc.next.map((n) => n.topicId)]);
+  const ids = new Set([...d.items.flatMap((i) => i.topicIds), ...sc.next.map((n) => n.topicId), ...(sc.physiology?.topicIds ?? [])]);
   return {
+    /** How the debrief opens for this case and this ending (null: the generic text for the end reason). */
+    outcome: outcomeOf(sc, d),
     next: sc.next,
     topics: Object.fromEntries([...ids].map((id) => [id, TOPIC_BY_ID.get(id)?.titleIt ?? id])),
     /** The case's tracings, so the debrief can show them next to their report even if never ordered. */
     ecgs: sc.investigations
       .filter((i) => i.kind === 'ecg' && i.ecgProfile)
       .map((i) => ({ id: i.id, label: i.label, profile: i.ecgProfile!, hr: sc.initial.vitals.hr, rhythm: sc.initial.rhythm })),
+    /** "Why the treatment works": two states of the cardiovascular model, computed and drawn in the browser. */
+    physiology: sc.physiology ?? null,
+  };
+}
+
+/** Debriefs stored before version 0.3 of the engine lack milestones and the action that ended the case. */
+function completeDebrief(sc: Scenario, d: Debrief, state: SimState): Debrief {
+  const stored = d as Partial<Debrief>;
+  return {
+    ...d,
+    endedBy: stored.endedBy ?? state.endedBy ?? null,
+    milestones: stored.milestones ?? milestonesOf(sc, state.done),
   };
 }
 export type DebriefExtras = ReturnType<typeof debriefExtras>;
@@ -130,7 +155,7 @@ export async function getSim(userId: string, sessionId: string) {
   if (!row) return null;
   const sc = SCENARIO_BY_ID.get(row.scenarioId);
   if (!sc) return null;
-  const d = (row.debrief as Debrief | null) ?? null;
+  const d = row.debrief ? completeDebrief(sc, row.debrief as Debrief, row.state as SimState) : null;
   return {
     sessionId: row.id,
     scenario: publicScenario(sc),
