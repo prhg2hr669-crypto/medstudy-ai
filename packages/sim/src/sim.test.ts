@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SOURCE_BY_ID, TOPIC_BY_ID } from '@medstudy/content';
+import { runToSteadyState, type BeatMetrics, type CardioParamsPatch } from '@medstudy/physio';
 import { ECG_PROFILES, LEADS, beatTiming, ecgTrace, stShift } from './ecg12';
-import { UNKNOWN_QUESTION_REPLY, act, debrief, matchFacts, replay, startSession, type SimAction } from './engine';
-import { SCENARIOS, STEMI_ANTERIOR as S } from './index';
+import { UNKNOWN_QUESTION_REPLY, act, debrief, matchFacts, outcomeOf, replay, startSession, type SimAction } from './engine';
+import { APO_HYPERTENSIVE as A, SCENARIOS, STEMI_ANTERIOR as S } from './index';
 
 const ask = (text: string): SimAction => ({ type: 'ask', text });
 
@@ -25,8 +26,9 @@ describe('scenario files', () => {
         ...sc.rubric.flatMap((r) => r.topicIds),
         ...sc.next.map((n) => n.topicId),
       ];
+      if (sc.physiology) topics.push(...sc.physiology.topicIds);
       for (const t of topics) expect(TOPIC_BY_ID.has(t), t).toBe(true);
-      for (const s of [...sc.sources, ...sc.rubric.flatMap((r) => r.sources)])
+      for (const s of [...sc.sources, ...sc.rubric.flatMap((r) => r.sources), ...(sc.physiology?.sources ?? [])])
         expect(SOURCE_BY_ID.has(s.sourceId), s.sourceId).toBe(true);
       for (const i of sc.investigations) if (i.kind === 'ecg') expect(ECG_PROFILES[i.ecgProfile ?? '']).toBeDefined();
       const used = [
@@ -44,8 +46,13 @@ describe('scenario files', () => {
         }),
       ];
       for (const k of used) expect(keys.has(k), k).toBe(true);
+      for (const m of sc.milestones) for (const k of [...(m.from ?? []), ...m.to]) expect(keys.has(k), k).toBe(true);
+      // Outcomes are keyed by an action key, an event id or an end reason.
+      const ends = new Set([...keys, ...sc.events.map((e) => e.id), 'timeout', 'stopped', 'transferred', 'deteriorated']);
+      for (const k of Object.keys(sc.outcomes)) expect(ends.has(k), k).toBe(true);
       expect(sc.diagnoses.some((d) => d.id === sc.correctDiagnosis)).toBe(true);
       expect(new Set(sc.facts.map((f) => f.id)).size).toBe(sc.facts.length);
+      expect(new Set(SCENARIOS.map((x) => x.id)).size).toBe(SCENARIOS.length);
     }
   });
 });
@@ -172,8 +179,12 @@ describe('debrief', () => {
     expect(d.counts.criticalMet).toBe(d.counts.critical);
     expect(d.counts.errors).toBe(0);
     expect(d.diagnosis.right).toBe(true);
-    expect(d.timings.doorToEcg).toBe(2);
-    expect(d.timings.ecgToReperfusion).toBeLessThanOrEqual(10);
+    const ms = Object.fromEntries(d.milestones.map((m) => [m.id, m]));
+    expect(ms.door_to_ecg).toMatchObject({ minutes: 2, at: 2, met: true, fromAction: false });
+    expect(ms.ecg_to_reperfusion!.minutes).toBeLessThanOrEqual(10);
+    expect(ms.ecg_to_reperfusion!.fromAction).toBe(true);
+    expect(d.endedBy).toBe('treat:activate_cath_lab');
+    expect(outcomeOf(S, d)?.title).toMatch(/emodinamica/);
     expect(d.items.find((i) => i.id === 'pde5_before_nitrates')!.status).toBe('na');
     expect(d.summary).toMatch(/non un voto/);
     expect(d.learningEvents.every((e) => TOPIC_BY_ID.has(e.topicId))).toBe(true);
@@ -219,6 +230,180 @@ describe('debrief', () => {
   });
 });
 
+describe('acute pulmonary oedema case', () => {
+  it('answers from its own fact sheet, with a hint fitting the case', () => {
+    const cases: [string, string][] = [
+      ['Da quanto tempo ha l’affanno?', 'onset'],
+      ['Si è svegliata di notte senza fiato?', 'onset'],
+      ['Riesce a stare sdraiata?', 'orthopnoea'],
+      ['Quanti cuscini usa per dormire?', 'orthopnoea'],
+      ['Come stava nei giorni precedenti?', 'weeks'],
+      ['Ha le caviglie gonfie?', 'weeks'],
+      ['Ha tosse o espettorato?', 'sputum'],
+      ['Ha dolore al petto?', 'chest_pain'],
+      ['Ha la febbre?', 'fever'],
+      ['Prende farmaci?', 'medications'],
+      ['Li prende regolarmente?', 'medications'],
+      ['Prende antinfiammatori o altri farmaci da banco?', 'nsaid'],
+      ['Ha mai avuto asma o bronchite? Fuma?', 'lungs'],
+      ['Ha subito interventi di recente o viaggi lunghi?', 'pe_risk'],
+      ['Soffre di pressione alta?', 'hypertension'],
+      ['È allergica a qualcosa?', 'allergies'],
+    ];
+    for (const [q, id] of cases)
+      expect(
+        matchFacts(A, q).map((f) => f.id),
+        q,
+      ).toContain(id);
+    const r = act(A, startSession(A), ask('Che squadra tifa?'));
+    expect(r.events.at(-1)!.text).toBe(A.unknownReply);
+    expect(A.unknownReply).not.toBe(UNKNOWN_QUESTION_REPLY);
+  });
+
+  const good: SimAction[] = [
+    { type: 'treat', treatmentId: 'oxygen' },
+    ask('Da quanto tempo ha l’affanno? Riesce a stare sdraiata?'),
+    { type: 'examine', itemId: 'lungs' },
+    { type: 'examine', itemId: 'heart' },
+    { type: 'examine', itemId: 'perfusion' },
+    { type: 'treat', treatmentId: 'niv' },
+    ask('Prende farmaci regolarmente? Anche antinfiammatori o farmaci da banco?'),
+    { type: 'treat', treatmentId: 'nitrates_iv' },
+    { type: 'order', investigationId: 'ecg12' },
+    { type: 'treat', treatmentId: 'furosemide' },
+    { type: 'order', investigationId: 'lung_us' },
+    { type: 'order', investigationId: 'ntprobnp' },
+    ask('Ha la febbre? Ha avuto interventi o viaggi lunghi?'),
+    { type: 'diagnose', diagnosisId: 'apo_hypertensive' },
+    { type: 'differential', diagnosisIds: ['pneumonia', 'pe', 'acs_hf'] },
+    { type: 'order', investigationId: 'echo' },
+    { type: 'wait', minutes: 10 },
+    { type: 'treat', treatmentId: 'admit_ccu' },
+  ];
+
+  it('recognises a good management, with delayed effects arriving on the case clock', () => {
+    const s = replay(A, good);
+    expect(s.endReason).toBe('transferred');
+    expect(s.endedBy).toBe('treat:admit_ccu');
+    // Nitrates titrated 10 minutes after the start (minute 8.5 → 18.5), diuresis 20 minutes after furosemide (12.5 → 32.5).
+    expect(s.log.find((e) => e.ref === 'later:nitrates_iv')?.minute).toBe(18.5);
+    expect(s.log.find((e) => e.ref === 'later:furosemide')?.minute).toBe(32.5);
+    // None of the deterioration events reached the patient.
+    for (const id of ['hypoxia_worse', 'tiring', 'exhausted']) expect(s.log.some((e) => e.ref === id), id).toBe(false);
+    expect(s.vitals.sbp).toBeLessThan(150);
+    expect(s.vitals.spo2).toBeGreaterThanOrEqual(95);
+    expect(s.vitals.rr).toBeLessThan(22);
+
+    const d = debrief(A, s);
+    expect(d.counts.criticalMet).toBe(d.counts.critical);
+    expect(d.counts.importantMet).toBe(d.counts.important);
+    expect(d.counts.errors).toBe(0);
+    expect(d.diagnosis.right).toBe(true);
+    expect(outcomeOf(A, d)?.title).toMatch(/UTIC/);
+    const ms = Object.fromEntries(d.milestones.map((m) => [m.id, m]));
+    expect(ms.oxygen).toMatchObject({ minutes: 0, met: true });
+    expect(ms.vasodilator).toMatchObject({ minutes: 8.5, met: true });
+    expect(ms.diuretic).toMatchObject({ minutes: 12.5, met: null, target: null });
+    // Never intubated: the "never before NIV" item is met, not "not applicable".
+    expect(d.items.find((i) => i.id === 'niv_before_intubation')!.status).toBe('met');
+    expect(d.learningEvents.every((e) => TOPIC_BY_ID.has(e.topicId))).toBe(true);
+  });
+
+  it('lets the patient tire and end the case when neither ventilation nor vasodilators arrive', () => {
+    const s = replay(A, [
+      { type: 'treat', treatmentId: 'oxygen' },
+      { type: 'wait', minutes: 30 },
+    ]);
+    expect(s.firedEvents).toEqual(expect.arrayContaining(['hypoxia_worse', 'tiring', 'exhausted']));
+    expect(s.log.some((e) => e.ref === 'hypoxia_worse')).toBe(false); // oxygen came first
+    expect(s.log.some((e) => e.ref === 'tiring')).toBe(true);
+    expect(s.status).toBe('ended');
+    expect(s.endReason).toBe('deteriorated');
+    expect(s.endedBy).toBe('exhausted');
+    expect(s.minute).toBe(25);
+    const d = debrief(A, s);
+    expect(d.outcome).toBe('deteriorated');
+    expect(outcomeOf(A, d)?.title).toMatch(/esaurita/);
+    expect(d.items.find((i) => i.id === 'niv')!.status).toBe('missed');
+    expect(d.items.find((i) => i.id === 'o2_10')!.status).toBe('met');
+  });
+
+  it('skips the delayed effect when the low-pressure effect was used, and drops it when the case ends', () => {
+    let s = startSession(A);
+    s = { ...s, vitals: { ...s.vitals, sbp: 100 } };
+    const r = act(A, s, { type: 'treat', treatmentId: 'nitrates_iv' });
+    expect(r.state.vitals.sbp).toBe(75);
+    expect(r.state.scheduled).toEqual([]);
+    expect(r.events.some((e) => /110 mmHg/.test(e.text))).toBe(true);
+
+    const ended = replay(A, [
+      { type: 'order', investigationId: 'ecg12' },
+      { type: 'treat', treatmentId: 'furosemide' },
+      { type: 'treat', treatmentId: 'admit_ccu' },
+    ]);
+    expect(ended.status).toBe('ended');
+    expect(ended.scheduled).toEqual([]);
+    expect(ended.log.some((e) => e.ref === 'later:furosemide')).toBe(false);
+  });
+
+  it('explains a poor management line by line', () => {
+    const s = replay(A, [
+      { type: 'order', investigationId: 'cxr' },
+      { type: 'treat', treatmentId: 'fluids' },
+      { type: 'treat', treatmentId: 'morphine' },
+      { type: 'treat', treatmentId: 'oxygen' },
+      { type: 'treat', treatmentId: 'beta_iv' },
+      { type: 'diagnose', diagnosisId: 'pneumonia' },
+      { type: 'treat', treatmentId: 'intubation' },
+    ]);
+    expect(s.log.some((e) => e.ref === 'hypoxia_worse')).toBe(true);
+    expect(s.log.some((e) => e.ref === 'tiring')).toBe(true);
+    expect(s.endedBy).toBe('treat:intubation');
+    const d = debrief(A, s);
+    const status = Object.fromEntries(d.items.map((i) => [i.id, i.status]));
+    expect(status).toMatchObject({
+      o2_10: 'missed',
+      niv: 'missed',
+      vasodilator: 'missed',
+      dx_apo: 'missed',
+      nitrate_safety: 'na',
+      no_fluids: 'missed',
+      no_routine_opioids: 'missed',
+      no_iv_beta: 'missed',
+      niv_before_intubation: 'missed',
+    });
+    expect(d.items.find((i) => i.id === 'o2_10')!.minute).toBe(13);
+    expect(d.counts.errors).toBe(4);
+    expect(outcomeOf(A, d)?.title).toMatch(/intubata/);
+    expect(d.milestones.find((m) => m.id === 'vasodilator')).toMatchObject({ minutes: null, met: false });
+    expect(d.missedFacts.map((f) => f.id)).toEqual(expect.arrayContaining(['medications', 'nsaid', 'orthopnoea']));
+  });
+
+  it('describes the nitrate effect with two states of the cardiovascular model', () => {
+    const ph = A.physiology!;
+    const before = runToSteadyState(ph.before.patch as CardioParamsPatch).metrics;
+    const after = runToSteadyState(ph.after.patch as CardioParamsPatch).metrics;
+    for (const k of ph.watch) expect(typeof before[k as keyof BeatMetrics], k).toBe('number');
+    // Only resistance and stressed volume change between the two states.
+    const flat = (p: object, pre = ''): Record<string, unknown> =>
+      Object.fromEntries(
+        Object.entries(p).flatMap(([k, v]) => (typeof v === 'object' ? Object.entries(flat(v, `${pre}${k}.`)) : [[`${pre}${k}`, v]])),
+      );
+    const a = flat(ph.before.patch);
+    const b = flat(ph.after.patch);
+    expect(Object.keys(a).filter((k) => a[k] !== b[k]).sort()).toEqual(['stressedVolume', 'systemic.rSys']);
+    // The crisis looks like the patient on arrival; nitrates bring the pressure under 140 mmHg (ESC/ESH target).
+    expect(before.aorticSystolic).toBeGreaterThan(180);
+    expect(after.aorticSystolic).toBeLessThan(140);
+    // Left atrial pressure (the index of pulmonary capillary pressure) and filling pressure fall.
+    expect(after.laMean).toBeLessThan(before.laMean - 3);
+    expect(after.lvedp).toBeLessThan(before.lvedp - 3);
+    expect(after.edv).toBeLessThan(before.edv);
+    // Lower afterload: the ventricle empties better.
+    expect(after.ef).toBeGreaterThan(before.ef);
+  });
+});
+
 describe('synthetic 12-lead ECG', () => {
   const opts = { hr: 75, seconds: 2.4, sampleRate: 500 };
 
@@ -243,6 +428,26 @@ describe('synthetic 12-lead ECG', () => {
     const v2 = ecgTrace('V2', { ...opts, profile: 'stemi_anterior', startAt: 0.4 });
     const at = (s: number) => v2[Math.round(s * 500)]!;
     expect(at(0.4 + 0.15) - at(0.4 - tm.pr + 0.12)).toBeGreaterThan(0.25);
+  });
+
+  it('draws left ventricular hypertrophy with strain, measured on the trace', () => {
+    const fs = 500;
+    const beat = { hr: 75, seconds: 1.2, sampleRate: fs, startAt: 0.4, profile: 'lvh_strain' };
+    // QRS window of the first beat: 0.37–0.50 s.
+    const qrs = (lead: (typeof LEADS)[number]) => Array.from(ecgTrace(lead, beat).slice(Math.round(0.37 * fs), Math.round(0.5 * fs)));
+    const sV1 = -Math.min(...qrs('V1'));
+    const rV5 = Math.max(...qrs('V5'));
+    const rAVL = Math.max(...qrs('aVL'));
+    const sV3 = -Math.min(...qrs('V3'));
+    expect(sV1 + rV5, 'Sokolow-Lyon ≥ 3.5 mV').toBeGreaterThan(3.5);
+    expect(rAVL + sV3, 'Cornell (women) > 2.0 mV').toBeGreaterThan(2.0);
+    // Strain: lateral ST depression; the discordant elevation in V1–V2 stays below the STEMI threshold.
+    for (const lead of ['I', 'aVL', 'V5', 'V6'] as const) expect(stShift(lead, 'lvh_strain'), lead).toBeLessThan(-0.05);
+    for (const lead of ['V2', 'V3'] as const) expect(stShift(lead, 'lvh_strain'), lead).toBeLessThan(0.15);
+    // Normal voltages stay below the criterion.
+    const normal = { ...beat, profile: 'normal' };
+    const n = (lead: (typeof LEADS)[number], f: (a: number[]) => number) => f(Array.from(ecgTrace(lead, normal).slice(Math.round(0.37 * fs), Math.round(0.5 * fs))));
+    expect(-n('V1', (a) => Math.min(...a)) + n('V5', (a) => Math.max(...a))).toBeLessThan(3.5);
   });
 
   it('has a normal-looking lead II: R wave about 1 mV, rate as requested', () => {

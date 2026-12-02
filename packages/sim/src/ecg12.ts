@@ -67,6 +67,22 @@ export const ECG_PROFILES: Record<string, EcgProfile> = {
       V5: { st: 0.1, t: 0.08 },
     },
   },
+  lvh_strain: {
+    id: 'lvh_strain',
+    label: 'Ipertrofia ventricolare sinistra con sovraccarico («strain»)',
+    description:
+      'Voltaggi aumentati: onde R alte in I, aVL, V5–V6 e onde S profonde in V1–V3 (indice di Sokolow-Lyon SV1 + RV5 circa 39 mm; Cornell RaVL + SV3 circa 21 mm). Sottoslivellamento del tratto ST con onde T negative asimmetriche in I, aVL, V5–V6; lieve sopraslivellamento discordante del tratto ST in V1–V2 (circa 1 mm), atteso con onde S profonde.',
+    delta: {
+      I: { r: 0.6, st: -0.07, t: -0.36 },
+      II: { r: -0.15, st: -0.02, t: -0.1 },
+      V1: { s: -0.85, st: 0.06, t: 0.1 },
+      V2: { s: -0.8, st: 0.1, t: 0.15 },
+      V3: { s: -0.5, st: 0.05 },
+      V4: { r: 0.4, st: -0.04, t: -0.2 },
+      V5: { r: 0.85, st: -0.12, t: -0.55 },
+      V6: { r: 0.75, st: -0.1, t: -0.45 },
+    },
+  },
 };
 
 function template(profile: EcgProfile, lead: TemplateLead): LeadTemplate {

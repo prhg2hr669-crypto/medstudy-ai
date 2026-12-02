@@ -1,5 +1,5 @@
 import { normalizeText } from '@medstudy/content';
-import type { Criterion, Effect, Fact, Rhythm, RubricItem, Scenario, Vitals } from './schema';
+import type { Criterion, Effect, Fact, Outcome, Rhythm, RubricItem, Scenario, Vitals } from './schema';
 
 /* ──────────────────────────────── Types ──────────────────────────────── */
 
@@ -27,6 +27,12 @@ export interface PendingResult {
   readyAt: number;
 }
 
+/** The delayed effect of a treatment, due at `at` on the case clock. */
+export interface ScheduledEffect {
+  treatmentId: string;
+  at: number;
+}
+
 export interface SimState {
   scenarioId: string;
   version: string;
@@ -46,9 +52,13 @@ export interface SimState {
   diagnosis: string | null;
   differential: string[];
   firedEvents: string[];
+  /** Delayed treatment effects still to come (optional: sessions saved before 0.3 lack it). */
+  scheduled?: ScheduledEffect[];
   log: SimEvent[];
   status: 'running' | 'ended';
-  endReason: 'transferred' | 'timeout' | 'stopped' | null;
+  endReason: 'transferred' | 'timeout' | 'stopped' | 'deteriorated' | null;
+  /** The action key or event id that ended the case (optional: sessions saved before 0.3 lack it). */
+  endedBy?: string | null;
 }
 
 export interface ActResult {
@@ -125,9 +135,11 @@ export function startSession(scenario: Scenario): SimState {
     diagnosis: null,
     differential: [],
     firedEvents: [],
+    scheduled: [],
     log: [{ minute: 0, kind: 'info', text: scenario.patient.arrival }],
     status: 'running',
     endReason: null,
+    endedBy: null,
   };
 }
 
@@ -141,16 +153,39 @@ function mark(state: SimState, key: string, minute: number) {
   if (state.done[key] === undefined) state.done[key] = minute;
 }
 
-/** Move the clock forward, delivering results and firing authored events in time order. */
+/**
+ * Move the clock forward, delivering results, delayed treatment effects and
+ * authored events in time order (at the same minute: results, then effects,
+ * then events).
+ */
 function advance(scenario: Scenario, state: SimState, to: number, out: SimEvent[]) {
   const target = Math.min(to, scenario.timeLimit);
   for (;;) {
     const nextResult = state.pending.filter((p) => p.readyAt <= target).sort((a, b) => a.readyAt - b.readyAt)[0];
+    const nextEffect = (state.scheduled ?? []).filter((s) => s.at <= target).sort((a, b) => a.at - b.at)[0];
     const nextEvent = scenario.events
       .filter((e) => !state.firedEvents.includes(e.id) && e.atMinute <= target && e.atMinute >= 0)
       .sort((a, b) => a.atMinute - b.atMinute)[0];
-    if (!nextResult && !nextEvent) break;
-    if (nextResult && (!nextEvent || nextResult.readyAt <= nextEvent.atMinute)) {
+    if (!nextResult && !nextEffect && !nextEvent) break;
+    const resultAt = nextResult?.readyAt ?? Infinity;
+    const effectAt = nextEffect?.at ?? Infinity;
+    const eventAt = nextEvent?.atMinute ?? Infinity;
+    if (nextEffect && effectAt < resultAt && effectAt <= eventAt) {
+      state.minute = Math.max(state.minute, effectAt);
+      state.scheduled = (state.scheduled ?? []).filter((s) => s !== nextEffect);
+      const tr = scenario.treatments.find((t) => t.id === nextEffect.treatmentId);
+      if (tr?.later) {
+        applyEffect(state, tr.later.effect);
+        push(state, out, {
+          minute: state.minute,
+          kind: 'treatment',
+          text: tr.later.effect.message,
+          ref: `later:${tr.id}`,
+        });
+      }
+      continue;
+    }
+    if (nextResult && resultAt <= eventAt) {
       state.minute = Math.max(state.minute, nextResult.readyAt);
       state.pending = state.pending.filter((p) => p !== nextResult);
       const inv = scenario.investigations.find((i) => i.id === nextResult.investigationId)!;
@@ -171,7 +206,7 @@ function advance(scenario: Scenario, state: SimState, to: number, out: SimEvent[
     applyEffect(state, ev.effect);
     push(state, out, { minute: state.minute, kind: ev.ends ? 'end' : 'monitor', text: ev.effect.message, ref: ev.id });
     if (ev.ends) {
-      end(state, out, 'timeout');
+      end(state, out, 'deteriorated', ev.id);
       return;
     }
   }
@@ -192,9 +227,11 @@ function push(state: SimState, out: SimEvent[], e: SimEvent) {
   out.push(ev);
 }
 
-function end(state: SimState, _out: SimEvent[], reason: NonNullable<SimState['endReason']>) {
+function end(state: SimState, _out: SimEvent[], reason: NonNullable<SimState['endReason']>, by: string | null = null) {
   state.status = 'ended';
   state.endReason = reason;
+  state.endedBy = by;
+  state.scheduled = [];
 }
 
 /**
@@ -213,7 +250,8 @@ export function act(scenario: Scenario, input: SimState, action: SimAction): Act
       if (!text) break;
       push(state, out, { minute: now, kind: 'student', text });
       const facts = matchFacts(scenario, text);
-      if (!facts.length) push(state, out, { minute: now, kind: 'patient', text: UNKNOWN_QUESTION_REPLY });
+      if (!facts.length)
+        push(state, out, { minute: now, kind: 'patient', text: scenario.unknownReply ?? UNKNOWN_QUESTION_REPLY });
       for (const f of facts) {
         mark(state, `ask:${f.id}`, now);
         push(state, out, { minute: now, kind: 'patient', text: f.answer, ref: `ask:${f.id}` });
@@ -273,16 +311,19 @@ export function act(scenario: Scenario, input: SimState, action: SimAction): Act
         break;
       }
       push(state, out, { minute: now, kind: 'student', text: tr.label });
-      const effect = tr.lowPressure && state.vitals.sbp < tr.lowPressure.belowSbp ? tr.lowPressure.effect : tr.effect;
+      const hypotensive = !!tr.lowPressure && state.vitals.sbp < tr.lowPressure.belowSbp;
+      const effect = hypotensive ? tr.lowPressure!.effect : tr.effect;
       mark(state, `treat:${tr.id}`, now);
       applyEffect(state, effect);
       push(state, out, { minute: now, kind: 'treatment', text: effect.message, ref: `treat:${tr.id}` });
       if (tr.ends) {
         state.minute = now + tr.minutes;
-        end(state, out, 'transferred');
+        end(state, out, 'transferred', `treat:${tr.id}`);
         push(state, out, { minute: state.minute, kind: 'end', text: 'Il caso si chiude: passa al debriefing.' });
         break;
       }
+      if (tr.later && !hypotensive)
+        (state.scheduled ??= []).push({ treatmentId: tr.id, at: now + tr.later.afterMinutes });
       advance(scenario, state, now + tr.minutes, out);
       break;
     }
@@ -344,10 +385,28 @@ export interface DebriefItem {
   sources: RubricItem['sources'];
 }
 
+export interface DebriefMilestone {
+  id: string;
+  label: string;
+  hint: string;
+  missing: string;
+  /** Minutes from the start of the interval to its end; null when it did not happen. */
+  minutes: number | null;
+  /** Minute of the case clock at which the interval ended (null when it did not). */
+  at: number | null;
+  /** True when the interval starts at an action rather than at arrival. */
+  fromAction: boolean;
+  target: number | null;
+  /** Whether the target was met; null without a target. */
+  met: boolean | null;
+}
+
 export interface Debrief {
   outcome: NonNullable<SimState['endReason']> | 'running';
+  /** The action key or event id that ended the case, when known. */
+  endedBy: string | null;
   minutes: number;
-  timings: { doorToEcg: number | null; ecgToReperfusion: number | null; doorToReperfusion: number | null };
+  milestones: DebriefMilestone[];
   items: DebriefItem[];
   counts: { criticalMet: number; critical: number; importantMet: number; important: number; errors: number };
   missedFacts: { id: string; label: string }[];
@@ -358,30 +417,37 @@ export interface Debrief {
   summary: string;
 }
 
+/** First minute any of the keys was done. */
+function firstOf(done: Record<string, number>, keys: string[]): number | undefined {
+  const times = keys.map((k) => done[k]).filter((x): x is number => x !== undefined);
+  return times.length ? Math.min(...times) : undefined;
+}
+
 function evaluate(c: Criterion, done: Record<string, number>): { status: 'met' | 'missed' | 'na'; minute?: number } {
   const at = (k: string) => done[k];
-  const firstOf = (keys: string[]) => {
-    const times = keys.map(at).filter((x): x is number => x !== undefined);
-    return times.length ? Math.min(...times) : undefined;
-  };
   switch (c.kind) {
     case 'done_within': {
       const m = at(c.key);
       return m !== undefined && m <= c.minutes ? { status: 'met', minute: m } : { status: 'missed', minute: m };
     }
+    case 'any_within': {
+      const m = firstOf(done, c.any);
+      return m !== undefined && m <= c.minutes ? { status: 'met', minute: m } : { status: 'missed', minute: m };
+    }
     case 'done': {
-      const m = firstOf(c.any);
+      const m = firstOf(done, c.any);
       return m !== undefined ? { status: 'met', minute: m } : { status: 'missed' };
     }
     case 'not_done': {
-      const m = firstOf(c.any);
+      const m = firstOf(done, c.any);
       return m === undefined ? { status: 'met' } : { status: 'missed', minute: m };
     }
     case 'before': {
-      const first = firstOf(c.first);
-      const then = firstOf(c.then);
+      const first = firstOf(done, c.first);
+      const then = firstOf(done, c.then);
       if (then === undefined) {
         if (c.otherwise === 'na') return { status: 'na' };
+        if (c.otherwise === 'met') return { status: 'met' };
         return first !== undefined ? { status: 'met', minute: first } : { status: 'missed' };
       }
       return first !== undefined && first <= then
@@ -398,6 +464,31 @@ function evaluate(c: Criterion, done: Record<string, number>): { status: 'met' |
 }
 
 const round = (x: number | undefined | null) => (x === undefined || x === null ? null : Math.round(x * 10) / 10);
+
+/** The scenario's time intervals measured on a run (also used to complete debriefs stored before 0.3). */
+export function milestonesOf(scenario: Scenario, done: Record<string, number>): DebriefMilestone[] {
+  return scenario.milestones.map((m) => {
+    const start = m.from ? firstOf(done, m.from) : 0;
+    const stop = firstOf(done, m.to);
+    const minutes = start !== undefined && stop !== undefined && stop >= start ? round(stop - start) : null;
+    return {
+      id: m.id,
+      label: m.label,
+      hint: m.hint,
+      missing: m.missing,
+      minutes,
+      at: stop !== undefined ? round(stop) : null,
+      fromAction: !!m.from,
+      target: m.target ?? null,
+      met: m.target === undefined ? null : minutes !== null && minutes <= m.target,
+    };
+  });
+}
+
+/** How the debrief opens: by the action or event that ended the case, then by the end reason. */
+export function outcomeOf(scenario: Scenario, d: Pick<Debrief, 'endedBy' | 'outcome'>): Outcome | null {
+  return (d.endedBy ? scenario.outcomes[d.endedBy] : undefined) ?? scenario.outcomes[d.outcome] ?? null;
+}
 
 /**
  * Rubric-based debrief: every item says what was expected, whether and when
@@ -426,12 +517,6 @@ export function debrief(scenario: Scenario, state: SimState): Debrief {
     important: by('important').length,
     errors: by('avoid').filter((i) => i.status === 'missed').length,
   };
-  const ecg = state.done['order:ecg12'];
-  const reperfusion = Math.min(
-    state.done['treat:activate_cath_lab'] ?? Infinity,
-    state.done['treat:fibrinolysis'] ?? Infinity,
-  );
-  const rep = Number.isFinite(reperfusion) ? reperfusion : undefined;
   const learningEvents = items
     .filter((i) => i.status !== 'na')
     .flatMap((i) =>
@@ -452,12 +537,9 @@ export function debrief(scenario: Scenario, state: SimState): Debrief {
     '. È un riscontro sulla simulazione, non un voto.';
   return {
     outcome,
+    endedBy: state.endedBy ?? null,
     minutes: Math.round(state.minute * 10) / 10,
-    timings: {
-      doorToEcg: round(ecg),
-      ecgToReperfusion: ecg !== undefined && rep !== undefined ? round(rep - ecg) : null,
-      doorToReperfusion: round(rep),
-    },
+    milestones: milestonesOf(scenario, state.done),
     items,
     counts,
     missedFacts: scenario.facts
