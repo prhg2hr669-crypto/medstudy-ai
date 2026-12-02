@@ -45,3 +45,38 @@ test('Virtual hospital: history, a 12-lead ECG on paper and the debrief', async 
   await page.getByRole('button', { name: 'Sì, vai al debriefing' }).click();
   await expect(page.getByText(/Debriefing · /)).toBeVisible();
 });
+
+test('Virtual hospital: pulmonary oedema, therapy that acts over time and the model behind it', async ({ page }) => {
+  await page.goto('/ospedale');
+  await expect(page.getByText('Pronto soccorso · caso 2')).toBeVisible();
+  await page.goto('/ospedale/edema-polmonare');
+  await page.getByRole('button', { name: 'Entra in sala' }).click();
+  await expect(page.getByText('Diario clinico')).toBeVisible();
+
+  await page.getByLabel('Domanda al paziente').fill('Riesce a stare sdraiata?');
+  await page.getByRole('button', { name: 'Invia la domanda' }).click();
+  await expect(page.getByText(/soffoco/).first()).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Terapia', exact: true }).click();
+  for (const name of [/^Ossigeno ad alto flusso/, /^Ventilazione non invasiva/, /^Nitroglicerina e\.v\./]) {
+    await page.getByRole('button', { name }).click();
+    await page.getByRole('button', { name: 'Conferma' }).click();
+    await expect(page.getByRole('button', { name })).toBeDisabled();
+  }
+  // The titration of the infusion arrives ten minutes later on the case clock.
+  await page.getByRole('button', { name: '10′' }).click();
+  await expect(page.getByText(/Nitroglicerina titolata/).first()).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Esami', exact: true }).click();
+  await page.getByRole('button', { name: /^ECG a 12 derivazioni/ }).click();
+  await expect(page.getByRole('button', { name: /^Ripeti: ECG a 12 derivazioni/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Terapia', exact: true }).click();
+  await page.getByRole('button', { name: /^Ricovero in UTIC/ }).click();
+  await page.getByRole('button', { name: 'Conferma' }).click();
+
+  await expect(page.getByRole('heading', { name: 'La paziente è ricoverata in UTIC.' })).toBeVisible();
+  await expect(page.getByText('Arrivo → supporto respiratorio', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Calcola i due stati sul modello' }).click();
+  await expect(page.getByRole('table', { name: /Grandezze del ciclo/ })).toBeVisible();
+  await expect(page.getByText('Pressione media atrio sinistro')).toBeVisible();
+});

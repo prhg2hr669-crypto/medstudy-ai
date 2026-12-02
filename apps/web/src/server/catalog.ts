@@ -20,7 +20,10 @@ export function topicOptions(): { id: string; title: string; area: string }[] {
 /* ───────────── Links from a topic to the environments that teach it ───────────── */
 
 /** Friendly URL slugs of the clinical cases. */
-export const SCENARIO_SLUGS: Record<string, string> = { stemi: 'ed.chest_pain.stemi_anterior' };
+export const SCENARIO_SLUGS: Record<string, string> = {
+  stemi: 'ed.chest_pain.stemi_anterior',
+  'edema-polmonare': 'ed.dyspnoea.acute_pulmonary_oedema',
+};
 export const slugOfScenario = (id: string) => Object.entries(SCENARIO_SLUGS).find(([, v]) => v === id)?.[0] ?? null;
 
 export interface TopicLink {
