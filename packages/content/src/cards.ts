@@ -5,6 +5,9 @@ const GRAY = (locator: string): SourceRef => ({ sourceId: 'src.grays_students4',
 const TA: SourceRef = { sourceId: 'src.ta2' };
 const ESC_ACS: SourceRef = { sourceId: 'src.esc_acs_2023' };
 const UDMI: SourceRef = { sourceId: 'src.udmi4' };
+const KATZ = (locator: string): SourceRef => ({ sourceId: 'src.katzung15', locator });
+const HF21 = (locator: string): SourceRef => ({ sourceId: 'src.esc_hf_2021', locator });
+const HF26: SourceRef = { sourceId: 'src.esc_hf_2026' };
 
 type CardInput = Omit<KnowledgeCard, 'status' | 'misconceptions'> & {
   misconceptions?: KnowledgeCard['misconceptions'];
@@ -439,9 +442,9 @@ export const CARDS: KnowledgeCard[] = [
       'Determinanti: precarico, postcarico e contrattilità.',
     ],
     body: [
-      'La frazione di eiezione classifica lo scompenso secondo le linee guida ESC: ridotta (≤40%), lievemente ridotta (41–49%), conservata (≥50%).',
+      'La frazione di eiezione classifica lo scompenso secondo le linee guida ESC 2026: ridotta (< 50%) o conservata (≥ 50%). La fascia «lievemente ridotta» (41–49%) delle linee guida 2021 è stata abolita.',
     ],
-    sources: [G('cap. 9'), { sourceId: 'src.esc_hf_2021' }],
+    sources: [G('cap. 9'), HF26],
   }),
   card({
     id: 'card.cardiac_output',
@@ -804,15 +807,101 @@ export const CARDS: KnowledgeCard[] = [
     summary:
       'Sindrome clinica con sintomi e segni causati da un’anomalia del cuore che porta a pressioni intracardiache elevate o gittata inadeguata.',
     keyPoints: [
-      'Classificazione ESC per frazione di eiezione: ridotta (≤40%), lievemente ridotta (41–49%), conservata (≥50%).',
+      'Classificazione ESC 2026 per frazione di eiezione: ridotta (< 50%) o conservata (≥ 50%). La fascia «lievemente ridotta» (41–49%) delle linee guida 2021 non esiste più: quei pazienti somigliano per biologia e risposta alla terapia a quelli con frazione ridotta.',
       'Sintomi: dispnea, ortopnea, dispnea parossistica notturna, astenia; segni: edemi, turgore giugulare, rantoli, terzo tono.',
       'I peptidi natriuretici (BNP, NT-proBNP) aiutano la diagnosi.',
       'Attivazione neuro-ormonale (simpatico, RAAS) inizialmente compensatoria, poi dannosa.',
+      'Le linee guida 2026 descrivono la malattia in stadi, dal paziente a rischio (stadio A) allo scompenso avanzato (stadio D), e chiamano «decompensated» lo scompenso che prima si diceva «acuto».',
     ],
     body: [
       'Sulla curva di Frank–Starling lo scompenso sistolico corrisponde a una curva più bassa e più piatta: per mantenere la gittata servono pressioni di riempimento più alte, che causano congestione.',
     ],
-    sources: [{ sourceId: 'src.esc_hf_2021' }, G('cap. 22')],
+    sources: [HF26, G('cap. 22')],
+  }),
+  card({
+    id: 'card.pulmonary_oedema',
+    topicId: 'cv.path.pulmonary_oedema',
+    title: 'Edema polmonare acuto cardiogeno',
+    summary:
+      'Quando la pressione nei capillari polmonari supera le forze che trattengono il liquido nei vasi, il liquido passa nell’interstizio e poi negli alveoli: lo scambio dei gas peggiora e compare una dispnea grave.',
+    keyPoints: [
+      'Forze di Starling: la pressione idrostatica capillare spinge il liquido fuori dal vaso, la pressione oncotica del plasma lo trattiene, i linfatici drenano l’eccesso.',
+      'La pressione capillare polmonare normale è di circa 7 mmHg e la pressione oncotica del plasma di circa 28 mmHg: in acuto l’edema compare quando la pressione capillare supera questo margine di sicurezza.',
+      'Nella forma cardiogena la pressione capillare sale perché sale la pressione atriale sinistra: ventricolo rigido o che si svuota male, postcarico molto alto, sovraccarico di volume, valvulopatie.',
+      'Quadro clinico: dispnea grave a esordio rapido, ortopnea, tachipnea, rantoli crepitanti bilaterali, a volte sibili, espettorato schiumoso rosato, ipossiemia.',
+      'Terapia iniziale (ESC 2021): ossigeno se SpO₂ < 90%, ventilazione non invasiva se c’è distress respiratorio, diuretico dell’ansa per la congestione, vasodilatatori e.v. se la pressione sistolica supera 110 mmHg.',
+    ],
+    body: [
+      'Nell’edema polmonare «ipertensivo» un ventricolo sinistro spesso ipertrofico e rigido si trova di colpo davanti a un postcarico molto alto, mentre l’attivazione simpatica contrae le vene e sposta sangue verso il torace. La pressione di riempimento sale in pochi minuti anche senza un grande aumento del liquido totale: per questo vasodilatatori e ventilazione a pressione positiva agiscono in fretta, mentre il diuretico lavora più lentamente.',
+      'La ventilazione a pressione positiva (CPAP o NIV) riapre gli alveoli allagati, migliora l’ossigenazione e riduce il lavoro respiratorio; aumentando la pressione intratoracica riduce anche il ritorno venoso e il postcarico del ventricolo sinistro.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Edema polmonare cardiogeno vuol dire sempre un cuore che pompa poco.',
+        right:
+          'Può comparire con frazione di eiezione conservata: in un ventricolo rigido basta un aumento acuto del postcarico o del volume per far salire molto la pressione di riempimento.',
+      },
+      {
+        wrong: 'I sibili escludono una causa cardiaca della dispnea.',
+        right:
+          'L’edema delle pareti bronchiali può dare sibili («asma cardiaco»): contesto clinico, ecografia polmonare e peptidi natriuretici aiutano a distinguere.',
+      },
+    ],
+    clinical:
+      'Le linee guida ESC 2026 chiamano «decompensated» lo scompenso un tempo detto «acuto». Le raccomandazioni di terapia riportate qui vengono dalle linee guida 2021: il revisore medico le verificherà sul testo 2026.',
+    sources: [G('cap. 39, edema polmonare'), HF21('scompenso acuto: presentazioni cliniche e terapia iniziale'), HF26],
+  }),
+  card({
+    id: 'card.loop_diuretics',
+    topicId: 'cv.pharm.diuretics',
+    title: 'Diuretici dell’ansa',
+    summary:
+      'Furosemide, torasemide e bumetanide bloccano il riassorbimento di sodio e cloro nel tratto ascendente spesso dell’ansa di Henle: sono i diuretici più potenti e la base della terapia della congestione.',
+    keyPoints: [
+      'Bersaglio: il cotrasportatore Na⁺-K⁺-2Cl⁻ (NKCC2) sulla membrana luminale del tratto ascendente spesso, che riassorbe circa un quarto del sodio filtrato.',
+      'Effetti indesiderati: ipokaliemia e ipomagnesiemia, alcalosi metabolica, ipovolemia con peggioramento della funzione renale, ototossicità ad alte dosi.',
+      'Nello scompenso acuto con segni di sovraccarico la dose iniziale e.v. di furosemide è 20–40 mg se il paziente non assumeva diuretici, oppure 1–2 volte la dose orale abituale (ESC 2021).',
+      'La risposta si valuta nelle prime ore: sodio urinario dopo 2 ore superiore a 50–70 mEq/L e/o diuresi superiore a 100–150 mL/h nelle prime 6 ore (ESC 2021).',
+      'I FANS riducono l’effetto dei diuretici dell’ansa e favoriscono la ritenzione di sodio.',
+    ],
+    body: [
+      'Per agire il farmaco deve raggiungere il lume del tubulo, dove arriva per secrezione nel tubulo prossimale: quando la funzione renale si riduce ne arriva meno e servono dosi più alte.',
+    ],
+    sources: [KATZ('cap. 15, diuretici'), HF21('scompenso acuto: diuretici')],
+  }),
+  card({
+    id: 'card.natriuretic_peptides',
+    topicId: 'cv.clin.natriuretic_peptides',
+    title: 'Peptidi natriuretici: BNP e NT-proBNP',
+    summary:
+      'Il miocardio sottoposto a stiramento libera pro-BNP, che si scinde in BNP (attivo) e NT-proBNP (inattivo). Nella dispnea acuta valori bassi rendono improbabile lo scompenso.',
+    keyPoints: [
+      'Il BNP favorisce l’eliminazione di sodio e acqua e la vasodilatazione, contrastando il sistema renina-angiotensina-aldosterone.',
+      'Nella dispnea acuta lo scompenso è improbabile con BNP < 100 pg/mL o NT-proBNP < 300 pg/mL (ESC 2021).',
+      'I valori aumentano anche con l’età, l’insufficienza renale, la fibrillazione atriale, l’embolia polmonare e la sepsi; l’obesità li abbassa.',
+      'Aiutano la diagnosi, ma quando il quadro clinico è evidente la terapia non deve aspettare il risultato.',
+    ],
+    body: [
+      'Il valore predittivo negativo è alto: un valore sotto soglia orienta verso una causa non cardiaca della dispnea. Un valore elevato rende probabile lo scompenso ma va letto insieme a clinica, ecografia ed ECG, perché molte condizioni lo aumentano.',
+    ],
+    sources: [HF21('peptidi natriuretici nella diagnosi dello scompenso acuto'), G('peptidi natriuretici')],
+  }),
+  card({
+    id: 'card.acute_dyspnoea',
+    topicId: 'cv.clin.acute_dyspnoea',
+    title: 'Dispnea acuta: come ragionare',
+    summary:
+      'Prima si valutano e si trattano ossigenazione, lavoro respiratorio e stato di coscienza; poi si cerca la causa tra cuore, polmoni, embolia polmonare e altre condizioni.',
+    keyPoints: [
+      'Segni di gravità: frequenza respiratoria elevata, SpO₂ bassa, uso dei muscoli accessori, frasi spezzate, sudorazione, agitazione o sopore.',
+      'Cause cardiache: scompenso con edema polmonare, sindrome coronarica acuta, aritmie, tamponamento.',
+      'Cause polmonari: polmonite, riacutizzazione di BPCO o di asma, pneumotorace; e l’embolia polmonare.',
+      'Esami iniziali utili: ECG, emogasanalisi, radiografia ed ecografia del torace, peptidi natriuretici; l’ecocardiografia valuta la funzione del cuore e le cause meccaniche.',
+    ],
+    body: [
+      'Anamnesi ed esame obiettivo restano decisivi: ortopnea, dispnea parossistica notturna, edemi, turgore giugulare e rantoli bilaterali orientano verso il cuore; febbre, espettorato purulento e reperti focali verso la polmonite; un esordio improvviso con fattori di rischio tromboembolico verso l’embolia polmonare.',
+    ],
+    sources: [{ sourceId: 'src.bates13', locator: 'cap. 8, torace e polmoni' }, HF21('diagnosi dello scompenso acuto')],
   }),
   card({
     id: 'card.antiplatelets',
