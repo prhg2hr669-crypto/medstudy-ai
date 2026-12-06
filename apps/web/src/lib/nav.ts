@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   Box,
+  ClipboardCheck,
   CalendarDays,
   Compass,
   CreditCard,
@@ -73,7 +74,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export const ADMIN_ITEM: NavItem = { href: '/admin', label: 'Admin', icon: Shield, hint: 'AI, budget, kill switch' };
+export const ADMIN_ITEM: NavItem = { href: '/admin', label: 'Admin', icon: Shield, hint: 'AI, budget, kill switch, revisori' };
+export const REVIEW_ITEM: NavItem = { href: '/revisione', label: 'Revisione', icon: ClipboardCheck, hint: 'Revisione medica dei contenuti' };
+
+/** The extra dock group for staff: reviewers see the review console, admins also the admin page. */
+export function staffItems(role: 'student' | 'reviewer' | 'admin'): NavItem[] {
+  return role === 'admin' ? [REVIEW_ITEM, ADMIN_ITEM] : role === 'reviewer' ? [REVIEW_ITEM] : [];
+}
 
 export const MOBILE_TABS = ['/oggi', '/professore', '/heartlab', '/quiz'];
 

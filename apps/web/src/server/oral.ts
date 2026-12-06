@@ -3,9 +3,10 @@ import { ORAL_RUBRICS, ORAL_RUBRIC_BY_ID, TOPIC_BY_ID } from '@medstudy/content'
 import { buildOralReport, evaluateOralAnswer, type OralAnswerEvaluation, type OralReport } from '@medstudy/learning';
 import { getDb, schema as s } from './db';
 import { recordEvents } from './learning';
+import { reviewMarks } from './review';
 
 /**
- * Oral exam simulator, evaluated locally against reviewed rubrics: the
+ * Oral exam simulator, evaluated locally against the curated rubrics: the
  * examiner asks, follows up once on the most important missing point,
  * corrects known misconceptions and closes with a formative report.
  * Free and unlimited on every plan; the plan quota applies only to orals
@@ -30,7 +31,8 @@ export interface OralState {
 
 const COVERAGE_OK = 0.8;
 
-export function listRubrics() {
+export async function listRubrics() {
+  const marks = await reviewMarks('rubric');
   return ORAL_RUBRICS.map((r) => ({
     id: r.id,
     title: r.title,
@@ -39,6 +41,7 @@ export function listRubrics() {
     topicTitle: TOPIC_BY_ID.get(r.topicId)?.titleIt ?? r.topicId,
     questions: r.questions.length,
     status: r.status,
+    review: marks[r.id] ?? null,
   }));
 }
 

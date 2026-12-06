@@ -7,9 +7,10 @@ import { requireStudent } from '@/server/session';
 import { assessmentsFor } from '@/server/learning';
 import { topicLinks, type TopicLink } from '@/server/catalog';
 import { cardTopics } from '@/server/content';
+import { reviewMark, reviewMarks } from '@/server/review';
 import { ProfessorChat } from '@/components/professor/ProfessorChat';
 import { SourceList } from '@/components/SourceList';
-import { Badge, DraftBadge, LinkButton, Panel, StateChip } from '@/components/ui';
+import { Badge, LinkButton, Panel, ReviewBadge, StateChip } from '@/components/ui';
 
 const DISCIPLINES: Record<string, string> = {
   anatomy: 'Anatomia',
@@ -53,11 +54,18 @@ export default async function TopicPage({ params }: { params: Promise<{ topicId:
   const { topicId } = await params;
   const topic = TOPIC_BY_ID.get(topicId);
   if (!topic) notFound();
-  const assessments = await assessmentsFor(user.id);
+  const cards = CARD_BY_TOPIC.get(topicId) ?? [];
+  const [assessments, topicMark, cardMarks] = await Promise.all([
+    assessmentsFor(user.id),
+    reviewMark('topic', topicId),
+    reviewMarks(
+      'card',
+      cards.map((c) => c.id),
+    ),
+  ]);
   const a = assessments.get(topicId);
   const state = a?.state ?? 'not_studied';
   const stateOf = (id: string) => assessments.get(id)?.state ?? 'not_studied';
-  const cards = CARD_BY_TOPIC.get(topicId) ?? [];
   const crumbs = pathTo(GRAPH, topicId).slice(0, -1);
   const prereqs = prerequisitesOf(GRAPH, topicId);
   const deps = dependentsOf(GRAPH, topicId);
@@ -90,7 +98,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topicId:
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <StateChip state={state} />
           <span className="text-xs text-pearl-3">· {RELIABILITY[a?.reliability ?? 'low']}</span>
-          <DraftBadge />
+          <ReviewBadge mark={topicMark} signed />
         </div>
         <p className="max-w-3xl text-sm leading-relaxed text-pearl-2">{a?.explanation ?? 'Non hai ancora svolto attività su questo argomento.'}</p>
       </header>
@@ -108,7 +116,10 @@ export default async function TopicPage({ params }: { params: Promise<{ topicId:
           ) : (
             cards.map((c) => (
               <article key={c.id} className="panel p-6 md:p-8">
-                <h2 className="font-serif text-3xl text-pearl">{c.title}</h2>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h2 className="font-serif text-3xl text-pearl">{c.title}</h2>
+                  <ReviewBadge mark={cardMarks[c.id]} signed className="mt-2" />
+                </div>
                 <p className="mt-3 text-lg leading-relaxed text-pearl">{c.summary}</p>
                 <div className="mt-6">
                   <div className="eyebrow mb-3">Punti chiave</div>

@@ -34,7 +34,7 @@ export default defineConfig({
     { name: 'public', testMatch: /public\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'desktop',
-      testMatch: /(study|environments)\.spec\.ts/,
+      testMatch: /(study|environments|review)\.spec\.ts/,
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: STUDENT_STATE },
     },
@@ -57,6 +57,8 @@ export default defineConfig({
       MEDSTUDY_DATA_DIR: DATA_DIR,
       // Plain http on localhost: the session cookie cannot be Secure here.
       MEDSTUDY_INSECURE_COOKIES: '1',
+      // The review test signs up this admin (e2e/review.spec.ts).
+      MEDSTUDY_ADMIN_EMAILS: 'admin.e2e@medstudy.test',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

@@ -2,7 +2,7 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-06 — security hardening: a nonce-based content security policy on every page and rate limits kept in the database (D-032, D-033). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
+Last update: 2026-12-06 — medical review console: physicians named by an admin sign off curated content version by version, and students see who reviewed what (D-034). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
 
 ## Current phase
 
@@ -11,6 +11,8 @@ Build order D-007, steps 1 to 9 done (architecture → design system → core st
 - PR #1 (foundations, study features, AI professor, documents, adaptive learning) is merged into `main`.
 - PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is merged into `main` (1 Dec 2026).
 - PR #3 (second clinical case, engine extensions D-028 to D-031, 2026 ESC heart-failure update) is merged into `main` (6 Dec 2026).
+- PR #4 (security hardening, D-032 and D-033) is merged into `main` (6 Dec 2026).
+- PR #5: medical review console (D-034), 6 Dec 2026.
 - From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
@@ -19,11 +21,11 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-06 | Command |
 |---|---|---|
-| Unit tests | 165 passing: physio 42, ai 48, learning 22, sim 24, content 14, db 11, web 4 | `pnpm test` |
-| End-to-end | 26 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 14 on desktop 1440×900, 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 179 passing: physio 42, ai 48, learning 22, sim 24, content 14, db 12, web 17 | `pnpm test` |
+| End-to-end | 27 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 15 on desktop 1440×900 (including the review console with an admin, a reviewer and a student), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
-| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the new case and its debrief on 2 Dec 2026 | |
+| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026 | |
 
 The end-to-end suite fails a test on any browser console error or uncaught page error, so a scenario that "works" while logging errors does not pass.
 
@@ -33,8 +35,9 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 |---|---|---|---|
 | Documentation (section-17 files) | verified | Kept current with the code; *Implementation notes* in each file | |
 | Monorepo, CI | verified | pnpm + Turborepo, 6 packages (`ai`, `content`, `db`, `learning`, `physio`, `sim`) and `apps/web`; CI on GitHub Actions (free on a public repository) | No worker app yet (jobs run in the request) |
-| Design system (Lumen) | verified | Tailwind 4 tokens, Instrument Serif + Geist, AI output in violet, status pages, draft badges on unreviewed content | Not a separate `packages/ui` yet |
+| Design system (Lumen) | verified | Tailwind 4 tokens, Instrument Serif + Geist, AI output in violet, status pages, review badges (draft, in correction, reviewed by a named physician) | Not a separate `packages/ui` yet |
 | Authentication, profile | verified | Email + password (scrypt), hashed session tokens in an HttpOnly cookie, sign-in and sign-up rate limits kept in the database (per email and network, per account, per network), a nonce-based content security policy on every page, onboarding (university, year, strategy, daily minutes), AI-processing consent, GDPR export and account deletion | Password reset needs an email provider and Google sign-in an OAuth client (both need approval) |
+| Medical review console | verified | Reviewer role named by an admin among existing accounts; `/revisione` with the queue (items changed since their review first, then those never reviewed), search and filters; every item laid out field by field in Italian with sources shown as citations; a checklist per kind of content; approve or request changes with a note; history; field-by-field differences since the last decision; Markdown to-do list for the content team; append-only decisions with an audit entry. Students see «Rivisto da …» with the date on topics, cards, questions, cases, structures, experiments, rubrics and the model, and «Bozza» otherwise | No reviewer named yet (paid, needs approval) |
 | Curriculum configuration | verified | 43 Italian universities, 2 degree programmes, 15 subjects, exams with date and format that drive the plan | Programme-specific syllabi |
 | Medical AI Core | verified | One gateway: rate limit, real-patient refusal, deterministic grading, kill switch, plan quotas, per-user and global monthly budget checked against the worst-case cost, answer cache, fallback to the local professor; usage ledger and admin page | Paid provider off until Antonio approves a key and a cap |
 | AI Professor | verified | Offline professor grounded in 51 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
@@ -56,7 +59,7 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 
 ## Content status
 
-All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off. Sources are listed per item (19 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
+All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments, the ECG tracings, the physiology model: 278 items) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off in the review console (D-034). A signed item shows the reviewer's name and date, and becomes a draft again as soon as its file changes. No reviewer has been named yet, so today everything is a draft. Sources are listed per item (19 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
 
 ## Known limits
 
@@ -70,7 +73,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 | Item | Why it matters | Cost |
 |---|---|---|
 | AI API key with a hard monthly cap | Free-form answers, oral evaluation and debrief by the paid model; until then the offline professor runs | Usage-based, capped (needs approval) |
-| Physician, clinician and anatomist reviewers | Medical sign-off before students see content as final | Paid (needs approval) |
+| Physician, clinician and anatomist reviewers | Medical sign-off before students see content as final; the review console is ready for them (D-034) | Paid (needs approval) |
 | PTB-XL real ECG traces | Real tracings in the case and an ECG lab (CC BY 4.0, attribution) | Free, licensing decision |
 | Hosting, cloud database and email (Vercel, Supabase, an email provider) | Public beta, password reset, Google sign-in | Free tiers first (needs approval to publish) |
 | Payment provider (Stripe) | Paid plans | Per-transaction fees (needs approval) |
@@ -81,7 +84,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 Blocks in Antonio's priority order (6 Dec 2026), each one tested, documented and merged on green CI, all at no cost:
 
 1. ~~Security: content security policy and rate limits in the database~~ (done, D-032, D-033).
-2. Medical review console: a reviewer role that signs off draft content item by item, with an audit trail.
+2. ~~Medical review console: a reviewer role that signs off draft content item by item, with an audit trail~~ (done, D-034).
 3. Documents: OCR of scanned PDFs in the browser.
 4. HeartLab: an ECG lab (rhythms, blocks, guided reading) on the synthetic 12-lead generator.
 5. HeartLab: echocardiographic section planes.

@@ -2,14 +2,17 @@ import { DIAGNOSTIC_QUESTION_IDS, QUESTION_BY_ID } from '@medstudy/content';
 import { gradeAnswer, type AnswerResponse, type Outcome } from '@medstudy/learning';
 import { publicQuestion } from './quiz';
 import { recordEvents } from './learning';
+import { reviewMarks } from './review';
 
 /**
  * Entry diagnostic: six curated questions across anatomy, physiology,
  * electrophysiology and clinic. It seeds the learner model so the first
  * recommendations are not blind; "non lo so" is recorded as a gap, not a guess.
  */
-export function diagnosticQuestions() {
-  return DIAGNOSTIC_QUESTION_IDS.map((id) => QUESTION_BY_ID.get(id)).flatMap((q) => (q ? [publicQuestion(q)] : []));
+export async function diagnosticQuestions() {
+  const questions = DIAGNOSTIC_QUESTION_IDS.map((id) => QUESTION_BY_ID.get(id)).flatMap((q) => (q ? [q] : []));
+  const marks = await reviewMarks('question', questions.map((q) => q.id));
+  return questions.map((q) => publicQuestion(q, marks));
 }
 
 type DiagnosticResponse =

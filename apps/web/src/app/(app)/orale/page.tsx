@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: 'Interrogazione orale' };
 export default async function OralPage({ searchParams }: { searchParams: Promise<{ rubric?: string; session?: string }> }) {
   const user = await requireStudent();
   const sp = await searchParams;
-  const rubrics = listRubrics();
-  const recent = await recentOrals(user.id);
+  const [rubrics, recent] = await Promise.all([listRubrics(), recentOrals(user.id)]);
   const uuid = /^[0-9a-f-]{36}$/i;
   return (
     <>

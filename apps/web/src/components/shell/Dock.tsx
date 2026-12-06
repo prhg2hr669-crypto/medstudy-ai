@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { ADMIN_ITEM, ALL_NAV, MOBILE_TABS, NAV_GROUPS, type NavItem } from '@/lib/nav';
+import { ALL_NAV, MOBILE_TABS, NAV_GROUPS, staffItems, type NavItem } from '@/lib/nav';
 import { cx } from '@/components/ui';
 
 function isActive(pathname: string, href: string) {
@@ -32,10 +32,11 @@ function DockLink({ item, active, onNavigate }: { item: NavItem; active: boolean
 }
 
 /** Desktop dock (left) and mobile tab bar with a full menu sheet. */
-export function Dock({ isAdmin }: { isAdmin: boolean }) {
+export function Dock({ role }: { role: 'student' | 'reviewer' | 'admin' }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const groups = isAdmin ? [...NAV_GROUPS, { label: 'Gestione', items: [ADMIN_ITEM] }] : NAV_GROUPS;
+  const staff = staffItems(role);
+  const groups = staff.length ? [...NAV_GROUPS, { label: 'Gestione', items: staff }] : NAV_GROUPS;
   return (
     <>
       <nav aria-label="Ambienti" className="scrollbar-thin hidden w-56 shrink-0 flex-col gap-5 overflow-y-auto border-r border-hairline px-3 py-5 lg:flex">

@@ -7,7 +7,8 @@ import { DEFAULT_PARAMS, EXPERIMENTS, PATHOLOGIES, type Experiment, type Patholo
 import { computeBeat, type Beat } from '@/components/heart/beat';
 import { Legend, MetricCompare, PVCompare, PhaseDumbbell } from '@/components/biolab/Compare';
 import { api, errorMessage } from '@/lib/api';
-import { Badge, Button, DraftBadge, EducationalOnly, LinkButton, Notice, cx } from '@/components/ui';
+import type { ReviewMark } from '@/lib/review';
+import { Badge, Button, EducationalOnly, LinkButton, Notice, ReviewBadge, cx } from '@/components/ui';
 
 export type Selection = { kind: 'experiment' | 'pathology'; id: string };
 
@@ -25,7 +26,16 @@ const ALL_METRICS = ['edv', 'esv', 'sv', 'ef', 'co', 'aorticSystolic', 'aorticDi
 
 const fmt = (v: number, step: number) => v.toLocaleString('it-IT', { maximumFractionDigits: step < 1 ? 2 : 0 });
 
-export function BioLab({ initial, topics }: { initial: Selection; topics: Record<string, string> }) {
+export function BioLab({
+  initial,
+  topics,
+  marks,
+}: {
+  initial: Selection;
+  topics: Record<string, string>;
+  /** Medical review of each experiment and pathology preset, keyed `experiment:<id>` / `pathology:<id>`. */
+  marks: Record<string, ReviewMark>;
+}) {
   const [sel, setSel] = useState<Selection>(initial);
   const [scored, setScored] = useState<string[]>([]);
 
@@ -93,11 +103,12 @@ export function BioLab({ initial, topics }: { initial: Selection; topics: Record
           <Notebook
             key={experiment.id}
             exp={experiment}
+            review={marks[`experiment:${experiment.id}`] ?? null}
             topicTitle={topics[experiment.topicId]}
             onScored={() => setScored((s) => (s.includes(experiment.id) ? s : [...s, experiment.id]))}
           />
         ) : pathology ? (
-          <PathologyBench key={pathology.id} preset={pathology} topicTitle={topics[pathology.topicId]} />
+          <PathologyBench key={pathology.id} preset={pathology} review={marks[`pathology:${pathology.id}`] ?? null} topicTitle={topics[pathology.topicId]} />
         ) : null}
         <EducationalOnly className="mt-6" />
       </div>
@@ -130,7 +141,7 @@ function Step({ n, title, state, children }: { n: number; title: string; state: 
   );
 }
 
-function Notebook({ exp, topicTitle, onScored }: { exp: Experiment; topicTitle?: string; onScored: () => void }) {
+function Notebook({ exp, review, topicTitle, onScored }: { exp: Experiment; review: ReviewMark | null; topicTitle?: string; onScored: () => void }) {
   const base = exp.control.get(DEFAULT_PARAMS);
   const [prediction, setPrediction] = useState<string | null>(null);
   const [value, setValue] = useState(exp.suggested);
@@ -175,7 +186,7 @@ function Notebook({ exp, topicTitle, onScored }: { exp: Experiment; topicTitle?:
     <article className="panel p-5 sm:p-7 animate-rise">
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <span className="eyebrow">Esperimento · {exp.title}</span>
-        <DraftBadge />
+        <ReviewBadge mark={review} signed />
       </div>
       <ol className="flex flex-col">
         <Step n={1} title="La domanda" state="done">
@@ -334,7 +345,7 @@ function Chart({ title, children }: { title: string; children: ReactNode }) {
 
 /* ─────────────────────────── Pathology bench ─────────────────────────── */
 
-function PathologyBench({ preset, topicTitle }: { preset: PathologyPreset; topicTitle?: string }) {
+function PathologyBench({ preset, review, topicTitle }: { preset: PathologyPreset; review: ReviewMark | null; topicTitle?: string }) {
   const [beat, setBeat] = useState<Beat | null>(null);
   const [busy, setBusy] = useState(false);
   const show = () => {
@@ -351,7 +362,7 @@ function PathologyBench({ preset, topicTitle }: { preset: PathologyPreset; topic
     <article className="panel p-5 sm:p-7 animate-rise">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="eyebrow">Patologia a confronto</span>
-        <DraftBadge />
+        <ReviewBadge mark={review} signed />
       </div>
       <h2 className="font-serif text-3xl leading-tight text-pearl">{preset.title}</h2>
       <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-pearl-2">{preset.description}</p>

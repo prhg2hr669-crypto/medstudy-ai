@@ -251,8 +251,8 @@ export const Scenario = z.object({
   subtitle: z.string(),
   setting: z.string(),
   disclaimer: z.string(),
+  /** Authoring status only: medical sign-off is recorded per version in the review console (content_reviews). */
   status: z.enum(['draft', 'reviewed']),
-  review: z.object({ clinician: z.string().nullable(), date: z.string().nullable() }),
   sources: z.array(SourceRef).min(1),
   patient: z.object({
     label: z.string(),

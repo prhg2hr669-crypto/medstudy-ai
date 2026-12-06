@@ -8,7 +8,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 
 - JSON in and out, except document upload (`multipart/form-data`) and the data export (a JSON file download).
 - **Errors:** `{ "error": string, ...extra }` with a matching HTTP status. The message is Italian and can be shown to the student as is. Validation errors (`400`) add `issues: [{ path, message }]`; rate limits (`429`) add `retryAfter` in seconds and the same value in the `Retry-After` header. Unexpected errors return `500` with a generic message and are logged on the server only.
-- **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (admins are set with `MEDSTUDY_ADMIN_EMAILS`).
+- **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (admins are set with `MEDSTUDY_ADMIN_EMAILS`); *reviewer* is open to medical reviewers and admins, and *signer* to reviewers only (`403` otherwise, D-034).
 - **Same-origin check:** every `POST`, `PUT`, `PATCH` and `DELETE` must come from the app's own origin (`Origin` header, or `Sec-Fetch-Site` when there is none), otherwise `403`. This sits on top of SameSite cookies.
 - **IDs:** user-owned records use UUIDs (an invalid UUID in the path returns `404`). Curriculum items use stable string IDs from `@medstudy/content`: topics (for example `cv.physio.cardiac_cycle`), questions, structures, experiments, scenarios.
 - **Ownership:** every query on user data is filtered by the session's user; another student's record returns `404`, never `403`.
@@ -38,6 +38,8 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 | `POST /subscription` | student (admin or development only) | `{ plan: 'free' \| 'premium' \| 'pro' }` | `{ ok, plan }`; `403` while payments are not active (D-024) |
 | `GET /admin/ai` | admin | | `{ status, overview }`: AI mode, models, budget, kill switch, usage and cost |
 | `POST /admin/ai` | admin | `{ killSwitch: boolean }` | `{ status }`; with the switch on every answer comes from the local professor |
+| `GET /admin/reviewers` | admin | | `{ reviewers: [{ id, email, displayName, decisions }] }` |
+| `POST /admin/reviewers` | admin | `{ email, reviewer: boolean }` | `{ id, displayName, role }`; names an existing account as medical reviewer or takes the role back (decisions already signed stay); `404` when no account has that email, `409` for an admin account; audited |
 
 ### Curriculum, plan and progress
 
@@ -51,7 +53,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 | `POST /plan` | student | | the regenerated plan |
 | `PATCH /plan/{id}` | student | `{ done: boolean }` | `{ ok }` |
 | `GET /progress` | student | | state and evidence of every topic |
-| `GET /diagnostic` | student | | `{ questions }` of the initial check |
+| `GET /diagnostic` | student | | `{ questions }` of the initial check, each with its `review` mark (see *Medical review*) |
 | `POST /diagnostic` | student | `{ answers: [{ questionId, response }] }`, response `mcq`/`clinical` (`optionId`), `true_false` (`value`), `completion` (`text`) or `skip` | the starting topic states |
 
 ### Professor and documents
@@ -70,7 +72,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 
 | Method and path | Access | Body | Response |
 |---|---|---|---|
-| `POST /quiz` | student | `{ mode: 'practice' \| 'exam' \| 'check', topicIds?, count (1–40), examId? }` | `201` with the quiz; `404` if no question matches |
+| `POST /quiz` | student | `{ mode: 'practice' \| 'exam' \| 'check', topicIds?, count (1–40), examId? }` | `201` with the quiz; every curated question carries its `review` mark, questions drawn from the student's own documents carry `review: null`; `404` if no question matches |
 | `POST /quiz/{id}/answer` | student | `{ questionId, response, timeMs? }`, response `mcq`, `clinical`, `true_false`, `completion` or `open` | feedback with the correct answer, explanation and sources |
 | `POST /quiz/{id}/finish` | student | | the summary |
 | `GET /flashcards` | student | `?view=all` for the deck | `{ queue }` of due cards, or `{ cards }` |
@@ -78,7 +80,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 | `PATCH /flashcards/{id}` | student | any of `front`, `back`, `suspended` | `{ ok }` |
 | `DELETE /flashcards/{id}` | student | | `{ ok }` |
 | `POST /flashcards/{id}/review` | student | `{ rating: 1–4, durationMs? }` | `{ due, state }` from FSRS |
-| `GET /oral` | student | | `{ rubrics, recent }` |
+| `GET /oral` | student | | `{ rubrics, recent }`; each rubric carries its `review` mark or `null` |
 | `POST /oral` | student | `{ rubricId }` | `201` with the first question |
 | `GET /oral/{id}` | student | | the session |
 | `POST /oral/{id}/answer` | student | `{ text (≤4000) }` | the next question or follow-up |
@@ -94,6 +96,17 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 | `POST /sim` | student | `{ scenarioId }` | `201` with the session and the public state |
 | `GET /sim/{id}` | student | | the session; once it has ended, also the debrief and `extras` (a debrief stored before engine 0.3 is completed with its milestones and the action that ended the case when read, D-028) |
 | `POST /sim/{id}/act` | student | `{ action }`: `ask { text }`, `examine { itemId }`, `order { investigationId }`, `treat { treatmentId }`, `diagnose { diagnosisId }`, `differential { diagnosisIds (1–6) }`, `wait { minutes (1–30) }` or `end` | `{ state, events, debrief, extras }`; `debrief` and `extras` are `null` until the case ends (D-017). Events include treatment effects that arrive later on the case clock and deterioration that can end the case. The debrief has `outcome` (`transferred`, `deteriorated`, `timeout` or `stopped`), `endedBy` (the action key or event id that ended the case), `milestones` (minute reached and the case's target), the rubric items and counts; `extras` has the case's own `outcome` title and text, `next` links, topic titles, the case's ECG tracings and, when the case declares it, `physiology`: two parameter sets of the 0D model that the browser computes (D-029) |
+
+### Medical review
+
+Curated content (278 items in 10 kinds: scenarios, cards, questions, topics, oral rubrics, anatomical structures, BioLab experiments, pathology presets, synthetic ECG tracings, the physiology model) is signed off version by version (D-034). An item's version is the SHA-256 of its canonical JSON; its state is `unreviewed`, `approved`, `changes_requested` or `stale` (the file changed after the last decision). Student-facing endpoints and pages show a **review mark** `{ state, reviewerName?, at? }`, with the reviewer's name and date only when the current version is approved.
+
+| Method and path | Access | Body | Response |
+|---|---|---|---|
+| `GET /review` | reviewer | | `{ rows: [{ kind, id, title, topic, state, lastAt, lastBy }], byKind, totals, total }` |
+| `GET /review/{kind}/{id}` | reviewer | | `{ item: { kind, id, title, topicId, hash, data, studentHref }, topic, state, changes, history }`: `changes` lists field by field what changed since the last decision when the item is `stale`; `history` lists every decision with `current` true when it was made on this version; `404` for an unknown kind or id |
+| `POST /review/{kind}/{id}` | signer | `{ hash, decision: 'approved' \| 'changes_requested', checklist: { [checkId]: boolean }, notes? (≤4000) }` | `201 { id, at, state }`; `409` when `hash` is not the current version (the file changed while the reviewer was reading), `400` when an approval misses a check of the item's checklist or a request for changes has no note (≥10 characters); audited as `review.approve` or `review.request_changes` |
+| `GET /review/export` | reviewer | | Markdown file `revisione-da-fare-YYYY-MM-DD.md` for the content team: requested changes with the reviewer's notes, then the items changed since their review |
 
 ## Module contracts
 

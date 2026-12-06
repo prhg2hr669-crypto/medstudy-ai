@@ -156,7 +156,9 @@ describe('conservation and determinism', () => {
     expect(sim.timing.period).toBeCloseTo(0.5, 6);
   });
 
-  it('stays numerically stable across the experiment ranges', () => {
+  // A CPU-bound sweep (15 configurations, up to 40 beats each at a 0.5 ms step): about 3 s alone, longer on a
+  // shared CI runner while the other packages' tests run in parallel, so it gets its own time budget.
+  it('stays numerically stable across the experiment ranges', { timeout: 30_000 }, () => {
     const grid = [
       { hr: 50 },
       { hr: 180 },

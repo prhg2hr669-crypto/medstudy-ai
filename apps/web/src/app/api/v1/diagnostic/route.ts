@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { submitDiagnostic, diagnosticQuestions } from '@/server/diagnostic';
 import { authed, body, ok } from '@/server/api';
 
-export const GET = authed(async () => ok({ questions: diagnosticQuestions() }));
+export const GET = authed(async () => ok({ questions: await diagnosticQuestions() }));
 
 const Input = z.object({
   answers: z

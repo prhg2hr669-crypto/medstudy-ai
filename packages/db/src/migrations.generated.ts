@@ -114,5 +114,15 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       "CREATE TABLE \"rate_limits\" (\n\t\"key\" text PRIMARY KEY NOT NULL,\n\t\"tokens\" double precision NOT NULL,\n\t\"allowed\" boolean NOT NULL,\n\t\"updated_at\" timestamp with time zone NOT NULL\n);",
       "CREATE INDEX \"rate_limits_updated_idx\" ON \"rate_limits\" USING btree (\"updated_at\");"
     ]
+  },
+  {
+    "id": "0003_content_reviews",
+    "statements": [
+      "CREATE TABLE \"content_reviews\" (\n\t\"id\" bigserial PRIMARY KEY NOT NULL,\n\t\"item_kind\" text NOT NULL,\n\t\"item_id\" text NOT NULL,\n\t\"content_hash\" text NOT NULL,\n\t\"decision\" text NOT NULL,\n\t\"checklist\" jsonb NOT NULL,\n\t\"notes\" text,\n\t\"reviewer_id\" uuid,\n\t\"reviewer_name\" text NOT NULL,\n\t\"snapshot\" jsonb NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);",
+      "ALTER TABLE \"content_reviews\" ADD CONSTRAINT \"content_reviews_reviewer_id_users_id_fk\" FOREIGN KEY (\"reviewer_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE set null ON UPDATE no action;",
+      "CREATE INDEX \"content_reviews_item_idx\" ON \"content_reviews\" USING btree (\"item_kind\",\"item_id\",\"created_at\");",
+      "-- Review decisions are append-only: a signed decision is never changed or removed.\n-- The one update allowed is the foreign key going to null when the reviewer's\n-- account is deleted; the signature (reviewer_name) stays.\nCREATE FUNCTION \"content_reviews_append_only\"() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF TG_OP = 'UPDATE' AND NEW.reviewer_id IS NULL AND OLD.reviewer_id IS NOT NULL\n    AND (NEW.id, NEW.item_kind, NEW.item_id, NEW.content_hash, NEW.decision, NEW.checklist, NEW.notes, NEW.reviewer_name, NEW.snapshot, NEW.created_at)\n      IS NOT DISTINCT FROM (OLD.id, OLD.item_kind, OLD.item_id, OLD.content_hash, OLD.decision, OLD.checklist, OLD.notes, OLD.reviewer_name, OLD.snapshot, OLD.created_at)\n  THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'content_reviews is append-only: a signed review decision cannot be changed or deleted';\nEND\n$$;",
+      "CREATE TRIGGER \"content_reviews_append_only\" BEFORE UPDATE OR DELETE ON \"content_reviews\" FOR EACH ROW EXECUTE FUNCTION \"content_reviews_append_only\"();"
+    ]
   }
 ];

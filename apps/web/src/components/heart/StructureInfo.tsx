@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight, X } from 'lucide-react';
 import { LAYER_LABELS, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
+import type { ReviewMark } from '@/lib/review';
 import { SourceList } from '@/components/SourceList';
-import { Badge } from '@/components/ui';
+import { Badge, ReviewBadge } from '@/components/ui';
 
 /** What the student sees about a selected structure, in HeartLab and in Anatomy. */
 export function StructureInfo({
@@ -10,9 +11,12 @@ export function StructureInfo({
   onClose,
   links = true,
   compact,
+  review,
 }: {
   id: string;
   onClose?: () => void;
+  /** The structure's medical review (description, names, relations). */
+  review?: ReviewMark | null;
   /** Show links to the topic card and the other 3D environment. */
   links?: 'anatomy' | 'heartlab' | boolean;
   compact?: boolean;
@@ -45,6 +49,7 @@ export function StructureInfo({
             Segmentata · atlante HRA
           </Badge>
         )}
+        {review !== undefined ? <ReviewBadge mark={review} short /> : null}
       </div>
       <p className="text-sm leading-relaxed text-pearl-2">{s.description}</p>
       {!compact ? (

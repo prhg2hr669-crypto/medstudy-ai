@@ -6,9 +6,10 @@ import { useMemo, useState } from 'react';
 import { Check, Eye, EyeOff, Focus, LoaderCircle, RotateCcw, Search, Tags, Target, Trophy, X } from 'lucide-react';
 import { ANATOMY_STRUCTURES, LAYER_LABELS, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import { api } from '@/lib/api';
+import type { ReviewMark } from '@/lib/review';
 import { StructureInfo } from '@/components/heart/StructureInfo';
 import { VIEW_LABELS, type AnatomyLayer, type SceneFlash, type SceneView, type ViewName } from '@/components/heart/views';
-import { Button, DraftBadge, PageHeader, PrototypeBadge, cx, inputClass } from '@/components/ui';
+import { Button, PageHeader, PrototypeBadge, ReviewSummary, cx, inputClass } from '@/components/ui';
 
 const HeartScene = dynamic(() => import('@/components/heart/HeartScene'), {
   ssr: false,
@@ -40,7 +41,7 @@ interface Quiz {
   results: { id: string; found: boolean; attempts: number }[];
 }
 
-export function AnatomyExplorer({ initialStructure }: { initialStructure: string | null }) {
+export function AnatomyExplorer({ initialStructure, marks }: { initialStructure: string | null; marks: Record<string, ReviewMark> }) {
   const [selected, setSelected] = useState<string | null>(initialStructure);
   const [view, setView] = useState<SceneView | null>(initialStructure ? { focus: initialStructure, nonce: 1 } : null);
   const [hidden, setHidden] = useState<ReadonlySet<AnatomyLayer>>(new Set());
@@ -130,7 +131,7 @@ export function AnatomyExplorer({ initialStructure }: { initialStructure: string
         actions={
           <>
             <PrototypeBadge>Atlante HRA + schemi</PrototypeBadge>
-            <DraftBadge />
+            <ReviewSummary marks={marks} many="strutture" reviewed="riviste" />
           </>
         }
       />
@@ -307,7 +308,7 @@ export function AnatomyExplorer({ initialStructure }: { initialStructure: string
               <section className="panel p-5">
                 {selected ? (
                   <>
-                    <StructureInfo id={selected} onClose={() => setSelected(null)} links="heartlab" />
+                    <StructureInfo id={selected} onClose={() => setSelected(null)} links="heartlab" review={marks[selected] ?? null} />
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => setIsolated([selected])}>
                         <Focus className="size-4" aria-hidden /> Isola

@@ -18,9 +18,8 @@ const DATA: ScenarioInput = {
   setting:
     'Pronto soccorso di un ospedale con emodinamica attiva 24 ore su 24 (centro hub). Sei il medico che accoglie il paziente in sala visita.',
   disclaimer:
-    'Simulazione didattica con paziente fittizio. Non è una linea guida clinica e non va usata per decisioni su pazienti reali. Contenuto in bozza, in attesa di revisione medica.',
+    'Simulazione didattica con paziente fittizio. Non è una linea guida clinica e non va usata per decisioni su pazienti reali.',
   status: 'draft',
-  review: { clinician: null, date: null },
   sources: [ESC('raccomandazioni per STEMI'), { sourceId: 'src.udmi4' }, { sourceId: 'src.bates13' }],
   patient: {
     label: 'Sig. P. F., 58 anni (paziente simulato)',
