@@ -4,7 +4,7 @@
 
 MedStudy AI is an AI-native medical education platform for Italian medical students: an interactive 3D heart driven by a live physiology model, a contextual AI professor, a virtual hospital with deterministic clinical scenarios, an oral-exam simulator in Italian, and an adaptive learning engine that connects them through one topic graph.
 
-> Educational software only. It does not diagnose, treat or advise on real patients. All medical content is a draft until a physician reviewer signs it off, and the app labels it as such.
+> Educational software only. It does not diagnose, treat or advise on real patients. All medical content is a draft until a physician reviewer signs it off in the review console (`/revisione`), and the app labels it as such.
 
 ## Run it locally
 
