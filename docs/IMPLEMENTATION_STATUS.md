@@ -2,7 +2,7 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-02 — second clinical case (acute pulmonary oedema) with delayed treatment effects, deterioration, case physiology on the 0D model, and heart-failure content aligned with the 2026 ESC guidelines. Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
+Last update: 2026-12-06 — security hardening: a nonce-based content security policy on every page and rate limits kept in the database (D-032, D-033). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
 
 ## Current phase
 
@@ -10,16 +10,17 @@ Build order D-007, steps 1 to 9 done (architecture → design system → core st
 
 - PR #1 (foundations, study features, AI professor, documents, adaptive learning) is merged into `main`.
 - PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is merged into `main` (1 Dec 2026).
-- PR #3 (second clinical case, engine extensions D-028 to D-031, 2026 ESC heart-failure update) is open for review.
+- PR #3 (second clinical case, engine extensions D-028 to D-031, 2026 ESC heart-failure update) is merged into `main` (6 Dec 2026).
+- From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
 
 ## How it is verified
 
-| Check | Result on 2026-12-02 | Command |
+| Check | Result on 2026-12-06 | Command |
 |---|---|---|
-| Unit tests | 155 passing: physio 42, ai 47, learning 22, sim 24, content 14, db 6 | `pnpm test` |
-| End-to-end | 24 passing in Chromium against the production build: 6 public, 14 on desktop 1440×900, 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 165 passing: physio 42, ai 48, learning 22, sim 24, content 14, db 11, web 4 | `pnpm test` |
+| End-to-end | 26 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 14 on desktop 1440×900, 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
 | Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the new case and its debrief on 2 Dec 2026 | |
@@ -33,7 +34,7 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 | Documentation (section-17 files) | verified | Kept current with the code; *Implementation notes* in each file | |
 | Monorepo, CI | verified | pnpm + Turborepo, 6 packages (`ai`, `content`, `db`, `learning`, `physio`, `sim`) and `apps/web`; CI on GitHub Actions (free on a public repository) | No worker app yet (jobs run in the request) |
 | Design system (Lumen) | verified | Tailwind 4 tokens, Instrument Serif + Geist, AI output in violet, status pages, draft badges on unreviewed content | Not a separate `packages/ui` yet |
-| Authentication, profile | verified | Email + password (scrypt), hashed session tokens in an HttpOnly cookie, login and sign-up rate limits, onboarding (university, year, strategy, daily minutes), AI-processing consent, GDPR export and account deletion | Password reset needs an email provider and Google sign-in an OAuth client (both need approval) |
+| Authentication, profile | verified | Email + password (scrypt), hashed session tokens in an HttpOnly cookie, sign-in and sign-up rate limits kept in the database (per email and network, per account, per network), a nonce-based content security policy on every page, onboarding (university, year, strategy, daily minutes), AI-processing consent, GDPR export and account deletion | Password reset needs an email provider and Google sign-in an OAuth client (both need approval) |
 | Curriculum configuration | verified | 43 Italian universities, 2 degree programmes, 15 subjects, exams with date and format that drive the plan | Programme-specific syllabi |
 | Medical AI Core | verified | One gateway: rate limit, real-patient refusal, deterministic grading, kill switch, plan quotas, per-user and global monthly budget checked against the worst-case cost, answer cache, fallback to the local professor; usage ledger and admin page | Paid provider off until Antonio approves a key and a cap |
 | AI Professor | verified | Offline professor grounded in 51 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
@@ -63,8 +64,6 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 - The acute heart-failure treatment recommendations in the oedema case cite the 2021 ESC guidelines, superseded by the 2026 edition (published 28 Aug 2026): the classification (HFrEF < 50%, HFpEF ≥ 50%) already follows 2026, and the reviewer checks each acute recommendation against it (D-030).
 - The physiology model has no neural or hormonal regulation; each limit is stated next to the experiment.
 - Scanned PDFs are not read (no OCR); search is keyword-based, not semantic.
-- No content security policy header yet (the other security headers are set).
-- In-memory rate limits reset on restart and are per process.
 
 ## Blocked on Antonio / external
 
@@ -79,4 +78,15 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 
 ## Next step
 
-After PR #3 is reviewed and merged: the section planes in HeartLab and a third case reusing the new engine features (no cost), then whatever Antonio unblocks first (AI key with a cap, reviewers, or a public beta).
+Blocks in Antonio's priority order (6 Dec 2026), each one tested, documented and merged on green CI, all at no cost:
+
+1. ~~Security: content security policy and rate limits in the database~~ (done, D-032, D-033).
+2. Medical review console: a reviewer role that signs off draft content item by item, with an audit trail.
+3. Documents: OCR of scanned PDFs in the browser.
+4. HeartLab: an ECG lab (rhythms, blocks, guided reading) on the synthetic 12-lead generator.
+5. HeartLab: echocardiographic section planes.
+6. Virtual Hospital: a third case, atrial fibrillation with a fast ventricular rate.
+7. BioLab: the cardiomyocyte (action potential and drugs).
+8. WebXR (virtual and augmented reality) for HeartLab.
+
+Then whatever Antonio unblocks first (AI key with a cap, reviewers, or a public beta).
