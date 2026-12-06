@@ -49,3 +49,41 @@ test('without a network the service worker shows the offline page', async ({ pag
   await expect(page.getByRole('heading', { name: 'Sei offline.' })).toBeVisible();
   await context.setOffline(false);
 });
+
+test('pages carry a nonce-based Content Security Policy that matches their scripts', async ({ page, request, browserErrors }) => {
+  const first = await page.goto('/');
+  const csp = first?.headers()['content-security-policy'] ?? '';
+  const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+  expect(nonce, csp).toBeTruthy();
+  expect(csp).toContain("'strict-dynamic'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  // Every script Next.js rendered carries this request's nonce (the browser hides the attribute from the DOM, not the property).
+  const nonces = await page.locator('script').evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).nonce));
+  expect(nonces.length).toBeGreaterThan(0);
+  expect(new Set(nonces)).toEqual(new Set([nonce]));
+  // A second request gets a different nonce; the JSON API gets no page policy.
+  const again = (await request.get('/accedi')).headers()['content-security-policy'] ?? '';
+  expect(/'nonce-([^']+)'/.exec(again)?.[1]).not.toBe(nonce);
+  expect((await request.get('/api/v1/health')).headers()['content-security-policy']).toBeUndefined();
+  // The classic injection, markup with an inline event handler, is refused by the browser.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<img alt="" src="data:image/png;base64,AAAA" onerror="window.__injected = true">');
+  });
+  await expect.poll(() => browserErrors.join('\n')).toMatch(/Content Security Policy/);
+  expect(await page.evaluate(() => (window as unknown as { __injected?: boolean }).__injected)).toBeUndefined();
+  browserErrors.length = 0; // the refusal above is the expected outcome, not a page error
+});
+
+test('repeated wrong passwords for one account are slowed down, with a Retry-After header', async ({ request }) => {
+  const email = `blocco-${Date.now()}@example.com`;
+  const statuses: number[] = [];
+  let last;
+  for (let i = 0; i < 9; i++) {
+    last = await request.post('/api/v1/auth/login', { data: { email, password: 'sbagliata' } });
+    statuses.push(last.status());
+  }
+  expect(statuses.slice(0, 8)).toEqual(Array(8).fill(401));
+  expect(statuses[8]).toBe(429);
+  expect(Number(last!.headers()['retry-after'])).toBeGreaterThan(0);
+  expect((await last!.json()).error).toMatch(/Riprova tra/);
+});
