@@ -69,8 +69,22 @@ export const SOURCES: Source[] = [
     id: 'src.esc_hf_2021',
     kind: 'guideline',
     citation:
-      'McDonagh TA, Metra M, Adamo M, et al. 2021 ESC Guidelines for the diagnosis and treatment of acute and chronic heart failure. Eur Heart J. 2021;42(36):3599–3726.',
+      'McDonagh TA, Metra M, Adamo M, et al. 2021 ESC Guidelines for the diagnosis and treatment of acute and chronic heart failure. Eur Heart J. 2021;42(36):3599–3726. (Superseded by the 2026 ESC Guidelines for the management of heart failure: reviewer to verify each recommendation against them.)',
     url: 'https://doi.org/10.1093/eurheartj/ehab368',
+  },
+  {
+    id: 'src.esc_hf_2026',
+    kind: 'guideline',
+    citation:
+      'Køber L, Adamo M, Ruwald A, et al. 2026 ESC Guidelines for the management of heart failure. Eur Heart J. 2026 (published online 28 August 2026).',
+    url: 'https://doi.org/10.1093/eurheartj/ehag100',
+  },
+  {
+    id: 'src.esc_esh_htn_2018',
+    kind: 'guideline',
+    citation:
+      'Williams B, Mancia G, Spiering W, et al. 2018 ESC/ESH Guidelines for the management of arterial hypertension. Eur Heart J. 2018;39(33):3021–3104. (Superseded by the 2024 ESC Guidelines for the management of elevated blood pressure and hypertension, doi:10.1093/eurheartj/ehae178: reviewer to verify.)',
+    url: 'https://doi.org/10.1093/eurheartj/ehy339',
   },
   {
     id: 'src.esc_valve_2021',

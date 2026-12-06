@@ -24,15 +24,32 @@ function laneOf(e: SimEvent): Lane | null {
   if (e.kind === 'finding') return 'exam';
   if (e.kind === 'result') return 'tests';
   if (e.kind === 'treatment') return 'therapy';
-  if (e.kind === 'monitor') return 'monitor';
+  // A deterioration that ends the case is an authored event too (it carries the event id).
+  if (e.kind === 'monitor' || (e.kind === 'end' && e.ref)) return 'monitor';
   if (e.kind === 'student' && e.text.startsWith('Diagnosi')) return 'diagnosis';
   return null;
 }
 
 export const fmtMin = (m: number) => String(Math.round(m * 10) / 10).replace('.', ',');
 
-export function CaseTimeline({ log, minutes, ecgTarget = 10, className }: { log: SimEvent[]; minutes: number; ecgTarget?: number; className?: string }) {
-  const end = Math.max(ecgTarget + 5, Math.ceil(minutes / 5) * 5);
+/** A time target of the case drawn as a dashed line (e.g. "arrival → ECG within 10 minutes"). */
+export interface TimelineTarget {
+  minute: number;
+  label: string;
+}
+
+export function CaseTimeline({
+  log,
+  minutes,
+  targets = [],
+  className,
+}: {
+  log: SimEvent[];
+  minutes: number;
+  targets?: TimelineTarget[];
+  className?: string;
+}) {
+  const end = Math.max(...targets.map((t) => t.minute + 5), Math.ceil(minutes / 5) * 5, 5);
   const pct = (m: number) => `${Math.min(100, Math.max(0, (m / end) * 100))}%`;
   const marks = log.flatMap((e, i) => {
     const lane = laneOf(e);
@@ -58,7 +75,9 @@ export function CaseTimeline({ log, minutes, ecgTarget = 10, className }: { log:
           <div key={lane.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
             <div className="truncate text-xs text-pearl-3">{lane.label}</div>
             <div className="relative h-7 rounded-[var(--radius-control)] bg-white/[0.03]">
-              <div className="absolute inset-y-0 border-l border-dashed border-warn/50" style={{ left: pct(ecgTarget) }} aria-hidden />
+              {targets.map((t) => (
+                <div key={t.label} className="absolute inset-y-0 border-l border-dashed border-warn/50" style={{ left: pct(t.minute) }} aria-hidden />
+              ))}
               {own.map((m) => (
                 <span
                   key={m.i}
@@ -100,9 +119,11 @@ export function CaseTimeline({ log, minutes, ecgTarget = 10, className }: { log:
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full bg-warn" aria-hidden /> Eventi al monitor
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 border-l border-dashed border-warn/70" aria-hidden /> ECG entro {ecgTarget} minuti
-        </span>
+        {targets.map((t) => (
+          <span key={t.label} className="inline-flex items-center gap-1.5">
+            <span className="h-3 border-l border-dashed border-warn/70" aria-hidden /> {t.label}
+          </span>
+        ))}
       </div>
     </div>
   );

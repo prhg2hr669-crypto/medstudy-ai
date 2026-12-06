@@ -90,10 +90,10 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 |---|---|---|---|
 | `POST /anatomy` | student | `{ structureId, found: boolean, attempts (1–5) }` | `{ outcome }`: first try counts as correct, later tries as partial |
 | `POST /biolab` | student | `{ experimentId, prediction, value }` | `{ correct, expected, limit }`; the model's limit is always returned with the result |
-| `GET /sim` | student | | `{ scenarios, recent }` (public scenario data only) |
+| `GET /sim` | student | | `{ scenarios, recent }` (public scenario data only; two cases today, anterior STEMI and acute pulmonary oedema) |
 | `POST /sim` | student | `{ scenarioId }` | `201` with the session and the public state |
-| `GET /sim/{id}` | student | | the session, with the debrief once it has ended |
-| `POST /sim/{id}/act` | student | `{ action }`: `ask { text }`, `examine { itemId }`, `order { investigationId }`, `treat { treatmentId }`, `diagnose { diagnosisId }`, `differential { diagnosisIds (1–6) }`, `wait { minutes (1–30) }` or `end` | `{ state, events, debrief, extras }`; `debrief` and `extras` are `null` until the case ends (D-017) |
+| `GET /sim/{id}` | student | | the session; once it has ended, also the debrief and `extras` (a debrief stored before engine 0.3 is completed with its milestones and the action that ended the case when read, D-028) |
+| `POST /sim/{id}/act` | student | `{ action }`: `ask { text }`, `examine { itemId }`, `order { investigationId }`, `treat { treatmentId }`, `diagnose { diagnosisId }`, `differential { diagnosisIds (1–6) }`, `wait { minutes (1–30) }` or `end` | `{ state, events, debrief, extras }`; `debrief` and `extras` are `null` until the case ends (D-017). Events include treatment effects that arrive later on the case clock and deterioration that can end the case. The debrief has `outcome` (`transferred`, `deteriorated`, `timeout` or `stopped`), `endedBy` (the action key or event id that ended the case), `milestones` (minute reached and the case's target), the rubric items and counts; `extras` has the case's own `outcome` title and text, `next` links, topic titles, the case's ECG tracings and, when the case declares it, `physiology`: two parameter sets of the 0D model that the browser computes (D-029) |
 
 ## Module contracts
 
@@ -101,7 +101,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 |---|---|
 | `@medstudy/content` | Topics and edges, knowledge cards, questions, diagnostic set, oral rubrics, anatomy structures, sources, curriculum seeds, `CONTENT_VERSION` |
 | `@medstudy/physio` | `CardioSimulation` (0D time-varying elastance + Windkessel, fixed-step RK4), `runToSteadyState`, default parameters and reference ranges, `PATHOLOGIES` presets, `EXPERIMENTS` with expected results and stated limits, synthetic lead II ECG |
-| `@medstudy/sim` | Scenario schema, the pure engine `act(scenario, state, action) → { state, events }`, the debrief, 12-lead ECG generator |
+| `@medstudy/sim` | Scenario schema, the pure engine `act(scenario, state, action) → { state, events }` with delayed effects and deterioration, the debrief with `milestonesOf` and `outcomeOf`, the two scenarios, 12-lead ECG generator (normal, anterior STEMI, left ventricular hypertrophy with strain) |
 | `@medstudy/learning` | Topic states from learning events, FSRS scheduling, grading, oral evaluation by rubric, planner, recommendations, analytics |
 | `@medstudy/ai` | `AiGateway`, local professor, Anthropic adapter (off without key and budget), plans and quotas, pricing, safety rules, document analysis |
 | `@medstudy/db` | Drizzle schema, generated migrations, PGlite client with migrate and seed |

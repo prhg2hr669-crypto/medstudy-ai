@@ -48,16 +48,21 @@ test('the oral examiner asks, listens and reports', async ({ page }) => {
 
 test('a text document is analysed and linked to the syllabus', async ({ page }) => {
   await page.goto('/documenti');
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'appunti-frank-starling.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from(
-      'La legge di Frank-Starling. Il precarico è il volume telediastolico del ventricolo. ' +
-        'Un aumento del precarico allunga i sarcomeri e aumenta la forza di contrazione, quindi la gittata sistolica. ' +
-        'Il postcarico è la resistenza che il ventricolo deve vincere durante l’eiezione.',
-    ),
-  });
-  await page.getByRole('button', { name: 'Carica e analizza' }).click();
+  const upload = page.getByRole('button', { name: 'Carica e analizza' });
+  // A file set before React hydrates the form is lost: set it again until the form has seen it.
+  await expect(async () => {
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'appunti-frank-starling.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(
+        'La legge di Frank-Starling. Il precarico è il volume telediastolico del ventricolo. ' +
+          'Un aumento del precarico allunga i sarcomeri e aumenta la forza di contrazione, quindi la gittata sistolica. ' +
+          'Il postcarico è la resistenza che il ventricolo deve vincere durante l’eiezione.',
+      ),
+    });
+    await expect(upload).toBeEnabled({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await upload.click();
   await expect(page).toHaveURL(/\/documenti\/[0-9a-f-]+$/);
   await expect(page.getByText('Documento · appunti-frank-starling.txt')).toBeVisible();
   await expect(page.getByText('Collegati al programma')).toBeVisible();

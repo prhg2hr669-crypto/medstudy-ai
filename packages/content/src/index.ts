@@ -30,7 +30,7 @@ export const GRAPH = buildGraph(TOPICS, TOPIC_EDGES);
 export const TOPIC_BY_ID = new Map(TOPICS.map((t) => [t.id, t]));
 
 /** Version of the content bundle; bump when seeded content changes. */
-export const CONTENT_VERSION = '2026.12.1';
+export const CONTENT_VERSION = '2026.12.2';
 
 export interface ContentIssue {
   kind: string;

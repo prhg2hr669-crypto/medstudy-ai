@@ -8,14 +8,26 @@ import type { DebriefExtras, PublicScenario, PublicSimState } from '@/server/sim
 import { ProfessorChat } from '@/components/professor/ProfessorChat';
 import { SourceList } from '@/components/SourceList';
 import { Badge, Button, LinkButton, Panel, cx } from '@/components/ui';
-import { CaseTimeline, fmtMin } from './CaseTimeline';
+import { CasePhysiology } from './CasePhysiology';
+import { CaseTimeline, fmtMin, type TimelineTarget } from './CaseTimeline';
 import { EcgDialog } from './EcgDialog';
 
+/** Used when the case authors no opening for this ending (see Scenario.outcomes). */
 const OUTCOME: Record<Debrief['outcome'], { title: string; text: string }> = {
-  transferred: { title: 'Il paziente è in sala di emodinamica.', text: 'Hai chiuso il caso con una strategia di riperfusione.' },
+  transferred: { title: 'Il caso si è chiuso con un trasferimento.', text: 'Hai affidato il paziente a chi proseguirà le cure.' },
+  deteriorated: { title: 'Le condizioni sono peggiorate.', text: 'Il caso si è chiuso per un peggioramento clinico.' },
   timeout: { title: 'Il tempo del caso è finito.', text: 'Il caso si è chiuso allo scadere del tempo disponibile.' },
   stopped: { title: 'Hai interrotto il caso.', text: 'Il debriefing valuta quello che hai fatto fino all’interruzione.' },
   running: { title: 'Il caso è ancora in corso.', text: '' },
+};
+
+/** Explicit class lists (Tailwind needs whole class names in the source): counts plus up to four time tiles. */
+const TILE_GRID: Record<number, string> = {
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 sm:grid-cols-3',
+  4: 'grid-cols-2 lg:grid-cols-4',
+  5: 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5',
+  6: 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6',
 };
 
 const CATEGORY: Record<DebriefItem['category'], { title: string; hint: string }> = {
@@ -31,18 +43,18 @@ function status(item: DebriefItem): { label: string; tone: 'ok' | 'critical' | '
   return item.status === 'met' ? { label: 'Fatto', tone: 'ok', Icon: Check } : { label: 'Mancato', tone: 'critical', Icon: X };
 }
 
-function Tile({ label, value, hint, ok }: { label: string; value: string; hint: string; ok: boolean | null }) {
+function Tile({ label, value, hint, ok, className }: { label: string; value: string; hint: string; ok: boolean | null; className?: string }) {
   return (
-    <div className="card px-4 py-3">
+    <div className={cx('card px-4 py-3', className)}>
       <div className="eyebrow">{label}</div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="tabular text-2xl font-medium text-pearl">{value}</span>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="tabular text-2xl font-medium whitespace-nowrap text-pearl">{value}</span>
         {ok === null ? null : ok ? (
-          <span className="inline-flex items-center gap-1 text-xs text-ok">
+          <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap text-ok">
             <Check className="size-3.5" aria-hidden /> nei tempi
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-xs text-critical">
+          <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap text-critical">
             <TriangleAlert className="size-3.5" aria-hidden /> da migliorare
           </span>
         )}
@@ -68,8 +80,15 @@ export function CaseDebrief({
   restarting?: boolean;
 }) {
   const [ecgOpen, setEcgOpen] = useState<string | null>(null);
-  const o = OUTCOME[debrief.outcome];
-  const t = debrief.timings;
+  const o = extras.outcome ?? OUTCOME[debrief.outcome];
+  const milestones = debrief.milestones ?? [];
+  const tiles = 2 + milestones.length;
+  // Targets drawn on the timeline: from arrival, or from the action that starts the interval when it happened.
+  const targets: TimelineTarget[] = milestones.flatMap((m) => {
+    if (m.target === null) return [];
+    const start = m.fromAction ? (m.at !== null && m.minutes !== null ? m.at - m.minutes : null) : 0;
+    return start === null ? [] : [{ minute: start + m.target, label: `${m.label}: obiettivo ${fmtMin(m.target)} min` }];
+  });
   const dxLabel = (id: string | null) => (id ? (scenario.diagnoses.find((d) => d.id === id)?.label ?? id) : 'nessuna');
   const missed = debrief.items.filter((i) => i.status === 'missed');
   const focusTopic = missed[0]?.topicIds[0] ?? debrief.items[0]?.topicIds[0];
@@ -85,7 +104,7 @@ export function CaseDebrief({
         <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-pearl-2">
           {o.text} {debrief.summary}
         </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={cx('mt-5 grid gap-3', TILE_GRID[tiles] ?? TILE_GRID[6])}>
           <Tile
             label="Azioni critiche"
             value={`${debrief.counts.criticalMet} su ${debrief.counts.critical}`}
@@ -98,24 +117,23 @@ export function CaseDebrief({
             hint="Completano la gestione"
             ok={null}
           />
-          <Tile
-            label="Primo contatto → ECG"
-            value={t.doorToEcg === null ? 'non fatto' : `${fmtMin(t.doorToEcg)} min`}
-            hint="Obiettivo: entro 10 minuti"
-            ok={t.doorToEcg !== null && t.doorToEcg <= 10}
-          />
-          <Tile
-            label="ECG → riperfusione"
-            value={t.ecgToReperfusion === null ? 'non avviata' : `${fmtMin(t.ecgToReperfusion)} min`}
-            hint={t.doorToReperfusion === null ? 'Nessuna strategia di riperfusione' : `Dal primo contatto: ${fmtMin(t.doorToReperfusion)} min`}
-            ok={null}
-          />
+          {milestones.map((m, i) => (
+            <Tile
+              key={m.id}
+              label={m.label}
+              value={m.minutes === null ? m.missing : `${fmtMin(m.minutes)} min`}
+              hint={m.fromAction && m.at !== null ? `${m.hint} · dall’inizio del caso: ${fmtMin(m.at)} min` : m.hint}
+              ok={m.met}
+              // An odd last tile spans the two columns of the phone layout.
+              className={tiles % 2 === 1 && i === milestones.length - 1 ? 'col-span-2 sm:col-span-1' : undefined}
+            />
+          ))}
         </div>
         <p className="mt-4 text-xs text-pearl-3">È un riscontro sulla simulazione per imparare, non un voto e non una valutazione clinica.</p>
       </section>
 
       <Panel title="Il caso sulla linea del tempo" eyebrow={`${fmtMin(debrief.minutes)} minuti di gioco`}>
-        <CaseTimeline log={state.log} minutes={debrief.minutes} />
+        <CaseTimeline log={state.log} minutes={debrief.minutes} targets={targets} />
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -235,6 +253,8 @@ export function CaseDebrief({
           </Panel>
         </aside>
       </div>
+
+      {extras.physiology ? <CasePhysiology physiology={extras.physiology} topics={extras.topics} /> : null}
 
       <Panel title="Gli esami e il loro referto" eyebrow="Referti revisionati del caso">
         <ul className="flex flex-col divide-y divide-hairline">

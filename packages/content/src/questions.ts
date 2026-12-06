@@ -8,7 +8,8 @@ const KATZ = (locator: string): SourceRef => ({ sourceId: 'src.katzung15', locat
 const BATES: SourceRef = { sourceId: 'src.bates13', locator: 'Sistema cardiovascolare' };
 const ESC_ACS: SourceRef = { sourceId: 'src.esc_acs_2023' };
 const UDMI: SourceRef = { sourceId: 'src.udmi4' };
-const ESC_HF: SourceRef = { sourceId: 'src.esc_hf_2021' };
+const HF21 = (locator: string): SourceRef => ({ sourceId: 'src.esc_hf_2021', locator });
+const HF26: SourceRef = { sourceId: 'src.esc_hf_2026' };
 const ESC_VALVE: SourceRef = { sourceId: 'src.esc_valve_2021' };
 const ESC_PE: SourceRef = { sourceId: 'src.esc_pe_2019' };
 const ESC_PERI: SourceRef = { sourceId: 'src.esc_pericardial_2015' };
@@ -1385,18 +1386,91 @@ export const QUESTIONS: Question[] = [
     id: 'q.path.hfref',
     topicId: 'cv.path.heart_failure',
     difficulty: 2,
-    stem: 'Secondo le linee guida ESC 2021, lo scompenso cardiaco a frazione di eiezione ridotta (HFrEF) è definito da una frazione di eiezione:',
+    stem: 'Secondo le linee guida ESC 2026, lo scompenso cardiaco a frazione di eiezione ridotta (HFrEF) è definito da una frazione di eiezione:',
     options: [
-      ['a', '≤ 40%', 'Corretto: è la soglia delle linee guida ESC 2021.'],
-      ['b', '41–49%', 'È lo scompenso a frazione di eiezione lievemente ridotta (HFmrEF).'],
-      ['c', '≥ 50%', 'È lo scompenso a frazione di eiezione preservata (HFpEF).'],
-      ['d', '< 25%', 'Non è la soglia delle linee guida.'],
+      [
+        'a',
+        '< 50%',
+        'Corretto: dal 2026 l’ESC distingue due soli fenotipi, ridotta sotto il 50% e conservata dal 50% in su.',
+      ],
+      ['b', '≤ 40%', 'Era la soglia delle linee guida ESC 2021, superata nel 2026.'],
+      ['c', '41–49%', 'Era la fascia «lievemente ridotta» (HFmrEF), abolita dalle linee guida 2026.'],
+      ['d', '≥ 50%', 'È lo scompenso a frazione di eiezione conservata (HFpEF).'],
     ],
     correct: 'a',
     explanation:
-      'ESC 2021: HFrEF con FE ≤ 40%, HFmrEF 41–49%, HFpEF ≥ 50% con evidenza di anomalie strutturali o funzionali e pressioni di riempimento elevate.',
-    reasoning: 'Memorizza le tre soglie come blocchi: fino a 40, 41–49, da 50 in su.',
-    sources: [ESC_HF],
+      'Le linee guida ESC 2026 classificano lo scompenso in due fenotipi: frazione di eiezione ridotta (HFrEF, < 50%) e conservata (HFpEF, ≥ 50%). La fascia intermedia 41–49% delle linee guida 2021 è stata eliminata perché quei pazienti somigliano a quelli con frazione ridotta per biologia e risposta alla terapia.',
+    reasoning: 'Ricorda la soglia unica del 50%. Se un testo riporta 40% e 41–49%, sta usando la classificazione 2021.',
+    sources: [HF26],
+  }),
+  mcq({
+    id: 'q.path.apo_starling',
+    topicId: 'cv.path.pulmonary_oedema',
+    difficulty: 2,
+    stem: 'Nell’edema polmonare cardiogeno, qual è il meccanismo principale del passaggio di liquido negli alveoli?',
+    options: [
+      [
+        'a',
+        'Aumento della pressione idrostatica nei capillari polmonari',
+        'Corretto: la pressione atriale sinistra elevata si trasmette a vene e capillari polmonari.',
+      ],
+      [
+        'b',
+        'Riduzione della pressione oncotica del plasma',
+        'È il meccanismo degli edemi da ipoalbuminemia, non di quello cardiogeno.',
+      ],
+      [
+        'c',
+        'Aumento della permeabilità della membrana alveolo-capillare',
+        'È il meccanismo dell’edema non cardiogeno, come nell’ARDS.',
+      ],
+      [
+        'd',
+        'Ostruzione dei vasi linfatici',
+        'Il drenaggio linfatico protegge dall’edema, ma non è il meccanismo della forma cardiogena.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Quando il cuore sinistro non riesce a svuotare l’atrio, la pressione atriale sinistra sale e si trasmette alle vene e ai capillari polmonari. Superata la pressione oncotica del plasma (circa 28 mmHg), il liquido filtra nell’interstizio e poi negli alveoli.',
+    reasoning: 'Ripassa le forze di Starling e chiediti quale cambia per prima se l’atrio sinistro non si svuota.',
+    sources: [G('cap. 39, edema polmonare')],
+  }),
+  clinical({
+    id: 'q.path.apo_management',
+    topicId: 'cv.path.pulmonary_oedema',
+    difficulty: 3,
+    vignette:
+      'Donna di 76 anni, ipertesa, si sveglia di notte con dispnea grave. PA 208/114 mmHg, FC 122/min, FR 34/min, SpO₂ 84% in aria ambiente, rantoli crepitanti bilaterali fino ai campi medi, espettorato schiumoso. È vigile e collaborante.',
+    stem: 'Quale combinazione è la più appropriata nei primi minuti?',
+    options: [
+      [
+        'a',
+        'Ossigeno e ventilazione non invasiva, nitroglicerina e.v., furosemide e.v.',
+        'Corretto: tratta ipossiemia e distress, riduce i carichi del ventricolo e la congestione.',
+      ],
+      [
+        'b',
+        'Bolo di 500 mL di cristalloidi e morfina e.v.',
+        'I liquidi peggiorano la congestione; gli oppioidi non sono raccomandati di routine.',
+      ],
+      [
+        'c',
+        'Beta-bloccante e.v. per la tachicardia e attesa del NT-proBNP',
+        'La tachicardia è compensatoria e la terapia non deve aspettare gli esami.',
+      ],
+      [
+        'd',
+        'Intubazione orotracheale immediata',
+        'In una paziente vigile e collaborante si tenta prima la ventilazione non invasiva.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'È un edema polmonare acuto con pressione molto alta: ossigeno con SpO₂ < 90%, ventilazione non invasiva per il distress respiratorio, vasodilatatore e.v. con pressione sistolica > 110 mmHg, diuretico dell’ansa per la congestione (ESC 2021).',
+    reasoning:
+      'Prima l’ossigenazione e i carichi del ventricolo; gli esami confermano la diagnosi ma non devono ritardare la terapia.',
+    sources: [HF21('scompenso acuto: terapia iniziale')],
   }),
   clinical({
     id: 'q.path.cardiogenic_shock',
@@ -1624,6 +1698,64 @@ export const QUESTIONS: Question[] = [
       'L’effetto finale (LDL più basso) passa per una risposta della cellula epatica al calo del colesterolo interno.',
     sources: [KATZ('cap. 35')],
   }),
+  mcq({
+    id: 'q.pharm.loop_site',
+    topicId: 'cv.pharm.diuretics',
+    difficulty: 1,
+    stem: 'Dove agisce la furosemide?',
+    options: [
+      [
+        'a',
+        'Tratto ascendente spesso dell’ansa di Henle (cotrasportatore Na⁺-K⁺-2Cl⁻)',
+        'Corretto: è il bersaglio dei diuretici dell’ansa.',
+      ],
+      ['b', 'Tubulo contorto distale (cotrasportatore Na⁺-Cl⁻)', 'È il bersaglio dei diuretici tiazidici.'],
+      [
+        'c',
+        'Dotto collettore (canali del sodio sensibili all’aldosterone)',
+        'È il sito dei diuretici risparmiatori di potassio.',
+      ],
+      ['d', 'Tubulo prossimale (anidrasi carbonica)', 'È il bersaglio dell’acetazolamide.'],
+    ],
+    correct: 'a',
+    explanation:
+      'La furosemide blocca il cotrasportatore Na⁺-K⁺-2Cl⁻ del tratto ascendente spesso, che riassorbe circa un quarto del sodio filtrato: per questo i diuretici dell’ansa sono i più potenti.',
+    reasoning:
+      'Associa ogni classe di diuretici al suo trasportatore lungo il nefrone: prossimale, ansa, distale, collettore.',
+    sources: [KATZ('cap. 15, diuretici')],
+  }),
+  tf({
+    id: 'q.pharm.loop_potassium',
+    topicId: 'cv.pharm.diuretics',
+    difficulty: 2,
+    stem: 'I diuretici dell’ansa tendono a causare iperkaliemia.',
+    correct: false,
+    explanation:
+      'Causano ipokaliemia: più sodio arriva al dotto collettore, dove viene riassorbito in cambio di potassio, e l’aldosterone è spesso attivato. L’iperkaliemia è tipica dei risparmiatori di potassio e degli antagonisti dell’aldosterone.',
+    reasoning: 'Segui il sodio a valle: più sodio al dotto collettore significa più potassio perso con le urine.',
+    sources: [KATZ('cap. 15, diuretici')],
+  }),
+  mcq({
+    id: 'q.pharm.nitrates_loads',
+    topicId: 'cv.pharm.nitrates',
+    difficulty: 2,
+    stem: 'Perché la nitroglicerina e.v. ad alte dosi è efficace nell’edema polmonare con pressione arteriosa molto alta?',
+    options: [
+      [
+        'a',
+        'Riduce il precarico con la venodilatazione e, a dosi più alte, il postcarico con la dilatazione arteriosa',
+        'Corretto: abbassa entrambi i carichi del ventricolo sinistro.',
+      ],
+      ['b', 'Aumenta la contrattilità del ventricolo', 'Non è un inotropo positivo.'],
+      ['c', 'Aumenta l’eliminazione di sodio e acqua', 'È l’azione del diuretico, non del nitrato.'],
+      ['d', 'Rallenta la frequenza cardiaca', 'Al contrario, può dare tachicardia riflessa.'],
+    ],
+    correct: 'a',
+    explanation:
+      'A basse dosi prevale la venodilatazione, che riduce il ritorno venoso e la pressione di riempimento; a dosi più alte dilata anche le arterie e riduce il postcarico. In un ventricolo rigido sotto un postcarico altissimo entrambe le azioni abbassano la pressione atriale sinistra, e con lei quella dei capillari polmonari.',
+    reasoning: 'Pensa ai due carichi del ventricolo e a come il farmaco agisce su ciascuno.',
+    sources: [KATZ('cap. 12, nitrati'), HF21('scompenso acuto: vasodilatatori')],
+  }),
 
   /* ───────────────────────── Semeiotics ───────────────────────── */
   mcq({
@@ -1778,6 +1910,39 @@ export const QUESTIONS: Question[] = [
     reasoning:
       'Ordina le azioni per impatto sul tempo all’apertura dell’arteria: diagnosi (ECG), decisione (riperfusione), sicurezza (monitoraggio).',
     sources: [ESC_ACS],
+  }),
+  mcq({
+    id: 'q.clin.np_rule_out',
+    topicId: 'cv.clin.natriuretic_peptides',
+    difficulty: 2,
+    stem: 'Nella dispnea acuta, quale valore rende improbabile lo scompenso cardiaco secondo le linee guida ESC 2021?',
+    options: [
+      ['a', 'NT-proBNP < 300 pg/mL', 'Corretto: è la soglia di esclusione in acuto (per il BNP è 100 pg/mL).'],
+      ['b', 'NT-proBNP < 3000 pg/mL', 'Troppo alta: molti pazienti con scompenso hanno valori inferiori.'],
+      ['c', 'BNP < 400 pg/mL', 'Troppo alta per escludere lo scompenso: la soglia del BNP è 100 pg/mL.'],
+      [
+        'd',
+        'Troponina T hs < 14 ng/L',
+        'È il limite di riferimento della troponina: non serve a escludere lo scompenso.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Soglie di esclusione in acuto (ESC 2021): BNP < 100 pg/mL, NT-proBNP < 300 pg/mL, MR-proANP < 120 pg/mL. Il valore predittivo negativo è alto; i valori elevati vanno interpretati perché età, insufficienza renale, fibrillazione atriale ed embolia polmonare li aumentano.',
+    reasoning:
+      'I peptidi natriuretici servono soprattutto a escludere: ricorda le soglie basse, 100 per il BNP e 300 per l’NT-proBNP.',
+    sources: [HF21('peptidi natriuretici nella diagnosi dello scompenso acuto')],
+  }),
+  tf({
+    id: 'q.clin.dyspnoea_wheeze',
+    topicId: 'cv.clin.acute_dyspnoea',
+    difficulty: 2,
+    stem: 'La presenza di sibili espiratori esclude che una dispnea acuta sia di origine cardiaca.',
+    correct: false,
+    explanation:
+      'Nell’edema polmonare l’edema delle pareti bronchiali può dare sibili («asma cardiaco»). Ortopnea, rantoli bilaterali, turgore giugulare, edemi, ecografia polmonare e peptidi natriuretici aiutano a riconoscerlo.',
+    reasoning: 'Un segno isolato raramente decide: valuta il quadro intero prima di scegliere la causa.',
+    sources: [{ sourceId: 'src.bates13', locator: 'cap. 8, torace e polmoni' }],
   }),
 ];
 

@@ -67,10 +67,10 @@ function vitalsDelta(a: Vitals, b: Vitals): Partial<Vitals> | null {
 
 /** What the student should cover when taking the history (generic structure, not this case's answers). */
 const HISTORY_GUIDE = [
-  ['Il sintomo', 'sede, esordio, carattere, irradiazione, durata, cosa lo modifica, intensità'],
-  ['Sintomi associati', 'sudorazione, nausea, dispnea, sincope, palpitazioni'],
+  ['Il sintomo principale', 'esordio, durata, caratteristiche, sede, cosa lo peggiora o lo migliora, intensità'],
+  ['Sintomi associati', 'quelli che orientano verso un apparato o una causa'],
   ['Anamnesi', 'episodi simili, malattie note, fattori di rischio cardiovascolare, familiarità'],
-  ['Farmaci e allergie', 'terapia in corso, farmaci presi al bisogno, allergie'],
+  ['Farmaci e allergie', 'terapia in corso e se viene davvero assunta, farmaci da banco, allergie'],
   ['Le cause da non perdere', 'domande che le escludono o le rendono probabili'],
 ] as const;
 

@@ -50,7 +50,7 @@ export default async function HospitalPage() {
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          {scenarios.map((s) => {
+          {scenarios.map((s, i) => {
             const sc = SCENARIO_BY_ID.get(s.id)!;
             const resume = open.get(s.id);
             const v = sc.initial.vitals;
@@ -59,7 +59,7 @@ export default async function HospitalPage() {
                 <div className="grid gap-0 md:grid-cols-[minmax(0,1fr)_16rem]">
                   <div className="p-5 sm:p-6">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="eyebrow">Pronto soccorso · caso 1</span>
+                      <span className="eyebrow">Pronto soccorso · caso {i + 1}</span>
                       {s.status === 'draft' ? <DraftBadge /> : null}
                     </div>
                     <h2 className="mt-2 font-serif text-3xl leading-tight text-pearl">{s.title}</h2>
@@ -69,7 +69,7 @@ export default async function HospitalPage() {
                       <Badge>
                         <Clock className="size-3" aria-hidden /> {s.timeLimit} minuti di gioco
                       </Badge>
-                      <Badge>Paziente simulato</Badge>
+                      <Badge>{sc.patient.sex === 'F' ? 'Paziente simulata' : 'Paziente simulato'}</Badge>
                       <Badge>ECG sintetico didattico</Badge>
                     </div>
                     <div className="mt-5 flex flex-wrap items-center gap-3">
