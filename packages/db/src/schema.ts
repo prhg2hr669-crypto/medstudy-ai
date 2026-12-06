@@ -5,9 +5,9 @@
  * mode and Supabase Postgres in the cloud (D-010). The topic ID (dotted
  * text, e.g. `cv.heart.left_ventricle`) is the shared key across modules.
  *
- * Every user-owned table carries `user_id` and is protected by row level
- * security in the cloud (see migrations/9999_rls.sql); the server always
- * filters by the session user as well.
+ * Every user-owned table carries `user_id`. The server always filters by
+ * the session user; row level security is planned for the cloud database
+ * and not written yet (docs/DATABASE_SCHEMA.md).
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -549,6 +549,22 @@ export const appSettings = pgTable('app_settings', {
   value: jsonb('value').notNull(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
+
+/**
+ * Token buckets for rate limits (sign-in, sign-up, AI requests), shared by
+ * every server instance and kept across restarts. Updated atomically by
+ * `takeToken` in ratelimit.ts; idle buckets are pruned after a day.
+ */
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').primaryKey(),
+    tokens: doublePrecision('tokens').notNull(),
+    allowed: boolean('allowed').notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [index('rate_limits_updated_idx').on(t.updatedAt)],
+);
 
 export const auditLog = pgTable('audit_log', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),

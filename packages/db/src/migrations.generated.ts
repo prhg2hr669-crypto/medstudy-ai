@@ -107,5 +107,12 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
     "statements": [
       "ALTER TABLE \"documents\" ADD COLUMN \"analysis\" jsonb;"
     ]
+  },
+  {
+    "id": "0002_rate_limits",
+    "statements": [
+      "CREATE TABLE \"rate_limits\" (\n\t\"key\" text PRIMARY KEY NOT NULL,\n\t\"tokens\" double precision NOT NULL,\n\t\"allowed\" boolean NOT NULL,\n\t\"updated_at\" timestamp with time zone NOT NULL\n);",
+      "CREATE INDEX \"rate_limits_updated_idx\" ON \"rate_limits\" USING btree (\"updated_at\");"
+    ]
   }
 ];

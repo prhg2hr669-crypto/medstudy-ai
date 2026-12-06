@@ -9,7 +9,7 @@ import {
   type ModelRoute,
   type ParsedResponse,
 } from './anthropic';
-import { AiGateway, AiRateLimitError, MemoryAiStore, NOTICES, type GatewayRequest } from './gateway';
+import { AiGateway, AiRateLimitError, MemoryAiStore, NOTICES, type GatewayRequest, type RateLimiter } from './gateway';
 import { contentIndex } from './retrieval';
 import type { RetrievedItem, TutorRequest } from './types';
 
@@ -94,6 +94,7 @@ function gateway(
     provider?: ReturnType<typeof fakeProvider> | null;
     store?: MemoryAiStore;
     env?: Record<string, string>;
+    limiter?: RateLimiter;
   } = {},
 ) {
   const store = opts.store ?? new MemoryAiStore();
@@ -102,6 +103,7 @@ function gateway(
     store,
     env: { AI_MONTHLY_BUDGET_EUR: opts.budget ?? '50', ...opts.env },
     provider: opts.provider === undefined ? fakeProvider() : opts.provider,
+    limiter: opts.limiter,
     now: () => NOW,
     onAlert: (a) => alerts.push(a),
   });
@@ -386,6 +388,24 @@ describe('AI gateway', () => {
     await expect(gw.respond(request('cos è il precarico'))).rejects.toBeInstanceOf(AiRateLimitError);
     // Another user is not affected.
     await expect(gw.respond(request('cos è il precarico', { userId: 'u2' }))).resolves.toBeTruthy();
+  });
+
+  it('uses the injected shared limiter and records refusals as blocked', async () => {
+    const calls: string[] = [];
+    const limiter = {
+      async take(key: string, rule: { capacity: number; perMinute: number }) {
+        calls.push(`${key} ${rule.capacity}/${rule.perMinute}`);
+        return calls.length > 2 ? { ok: false as const, retryAfterMs: 4_200 } : { ok: true as const };
+      },
+    };
+    const { gw, store } = gateway({ provider: null, env: { AI_RATE_PER_MINUTE: '20' }, limiter });
+    await gw.respond(request('cos è il precarico'));
+    await gw.respond(request('cos è il precarico'));
+    const refused = await gw.respond(request('cos è il precarico')).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(AiRateLimitError);
+    expect((refused as AiRateLimitError).retryAfterSec).toBe(5);
+    expect(calls).toEqual(['ai:u1 8/20', 'ai:u1 8/20', 'ai:u1 8/20']);
+    expect(store.rows.at(-1)).toMatchObject({ status: 'blocked', provider: 'local' });
   });
 
   it('reports status for the admin page', async () => {

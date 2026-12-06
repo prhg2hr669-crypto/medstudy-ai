@@ -40,21 +40,3 @@ export function sessionIdOf(token: string): string {
 
 export const SESSION_COOKIE = 'ms_session';
 export const SESSION_DAYS = 30;
-
-/** Fixed-window attempt counter (sign-in, sign-up) per key, in memory. */
-const attempts = new Map<string, { count: number; resetAt: number }>();
-export function tooManyAttempts(key: string, max = 8, windowMs = 15 * 60_000): boolean {
-  const now = Date.now();
-  const a = attempts.get(key);
-  if (!a || a.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + windowMs });
-    return false;
-  }
-  a.count++;
-  return a.count > max;
-}
-
-/** A successful sign-in clears the counter: only failed attempts accumulate. */
-export function clearAttempts(key: string): void {
-  attempts.delete(key);
-}

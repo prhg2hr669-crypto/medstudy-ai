@@ -93,6 +93,23 @@ export class MemoryAiStore implements AiStore {
 
 /* ───────────────────────────── Rate limiting ─────────────────────────── */
 
+/** How many requests a key may burst (`capacity`) and how fast it refills. */
+export interface RateRule {
+  capacity: number;
+  perMinute: number;
+}
+
+export type RateDecision = { ok: true } | { ok: false; retryAfterMs: number };
+
+/**
+ * Where the gateway's rate limits live. The web server passes one backed by
+ * the database, shared by every instance and kept across restarts; without
+ * it the gateway keeps buckets in memory (tests, scripts).
+ */
+export interface RateLimiter {
+  take(key: string, rule: RateRule, nowMs: number): Promise<RateDecision>;
+}
+
 /** Per-key token bucket. In-process: one bucket set per server instance. */
 export class TokenBucket {
   private buckets = new Map<string, { tokens: number; at: number }>();
@@ -112,6 +129,17 @@ export class TokenBucket {
       return { ok: true };
     }
     return { ok: false, retryAfterMs: Math.ceil((1 - b.tokens) / refill) };
+  }
+}
+
+/** In-memory RateLimiter: one TokenBucket per rule. */
+export class MemoryRateLimiter implements RateLimiter {
+  private buckets = new Map<string, TokenBucket>();
+  async take(key: string, rule: RateRule, nowMs: number): Promise<RateDecision> {
+    const id = `${rule.capacity}/${rule.perMinute}`;
+    let bucket = this.buckets.get(id);
+    if (!bucket) this.buckets.set(id, (bucket = new TokenBucket(rule.capacity, rule.perMinute)));
+    return bucket.take(key, nowMs);
   }
 }
 
@@ -173,6 +201,8 @@ export interface GatewayOptions {
   env?: Record<string, string | undefined>;
   /** Injected for tests; created from the key otherwise. */
   provider?: Pick<AnthropicProvider, 'respond' | 'routes'> | null;
+  /** Shared rate limits (the web server's are in the database); in memory when absent. */
+  limiter?: RateLimiter;
   index?: ContentIndex;
   now?: () => Date;
   onAlert?: (alert: BudgetAlert) => void;
@@ -220,7 +250,8 @@ export class AiGateway {
   private provider: Pick<AnthropicProvider, 'respond' | 'routes'> | null;
   private index: ContentIndex;
   private now: () => Date;
-  private bucket: TokenBucket;
+  private limiter: RateLimiter;
+  private rateRule: RateRule;
   private budgetEur: number;
   private envKill: boolean;
   private onAlert?: (alert: BudgetAlert) => void;
@@ -234,7 +265,8 @@ export class AiGateway {
     this.budgetEur = Math.max(0, Number(env.AI_MONTHLY_BUDGET_EUR ?? 0) || 0);
     this.envKill = truthy(env.AI_KILL_SWITCH);
     const perMinute = Math.max(1, Number(env.AI_RATE_PER_MINUTE ?? 12) || 12);
-    this.bucket = new TokenBucket(Math.min(8, perMinute), perMinute);
+    this.rateRule = { capacity: Math.min(8, perMinute), perMinute };
+    this.limiter = opts.limiter ?? new MemoryRateLimiter();
     const apiKey = env.ANTHROPIC_API_KEY?.trim();
     if (opts.provider !== undefined) this.provider = this.budgetEur > 0 ? opts.provider : null;
     else
@@ -288,7 +320,7 @@ export class AiGateway {
     const req: GatewayRequest = { ...input, message: input.message.trim().slice(0, 4000) };
     const base = { userId: req.userId, task: req.task, createdAt: now };
 
-    const rl = this.bucket.take(req.userId, now.getTime());
+    const rl = await this.limiter.take(`ai:${req.userId}`, this.rateRule, now.getTime());
     if (!rl.ok) {
       await this.store.recordUsage({ ...base, ...ZERO_LOCAL, status: 'blocked' });
       throw new AiRateLimitError(Math.max(1, Math.ceil(rl.retryAfterMs / 1000)));

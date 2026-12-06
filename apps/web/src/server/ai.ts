@@ -1,6 +1,7 @@
 import { and, count, eq, gte, ne, sql, sum } from 'drizzle-orm';
 import { AiGateway, type AiStore, type CachedAnswer, type UsageRow, type UsageTotals } from '@medstudy/ai';
 import { getDb, schema as s } from './db';
+import { dbRateLimiter } from './ratelimit';
 
 /** The gateway's storage on the ai_usage, ai_cache, app_settings and audit_log tables. */
 class DbAiStore implements AiStore {
@@ -82,6 +83,7 @@ const g = globalThis as unknown as { __medstudyGateway?: AiGateway };
 export function gateway(): AiGateway {
   g.__medstudyGateway ??= new AiGateway({
     store: new DbAiStore(),
+    limiter: dbRateLimiter,
     env: process.env,
     onAlert: (a) => console.warn(`[ai] budget alert ${a.level}% for ${a.month}: €${a.spentEur} of €${a.budgetEur}`),
   });
