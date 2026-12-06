@@ -4,6 +4,7 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self), xr-spatial-tracking=(self)' },
 ];
 
@@ -17,6 +18,7 @@ const config: NextConfig = {
   // Browser console forwarding writes .next/dev/logs on every page load; in this
   // monorepo the dev watcher picked those writes up and reloaded pages in a loop.
   logging: { browserToTerminal: false },
+  // The Content Security Policy is set per request with a nonce in src/proxy.ts.
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

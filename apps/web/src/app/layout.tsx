@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { connection } from 'next/server';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import '@fontsource/instrument-serif/400.css';
@@ -23,7 +24,9 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Every page is rendered per request, so Next.js can put this request's CSP nonce on its scripts (src/proxy.ts).
+  await connection();
   return (
     <html lang="it" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="min-h-dvh">

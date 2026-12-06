@@ -19,8 +19,12 @@ export class ApiError extends Error {
 }
 
 export const ok = <T>(data: T, init?: ResponseInit) => NextResponse.json(data, init);
+/** JSON error; a numeric `retryAfter` (seconds) is also sent as the Retry-After header. */
 export const fail = (status: number, message: string, extra: Record<string, unknown> = {}) =>
-  NextResponse.json({ error: message, ...extra }, { status });
+  NextResponse.json(
+    { error: message, ...extra },
+    { status, headers: typeof extra.retryAfter === 'number' ? { 'Retry-After': String(extra.retryAfter) } : undefined },
+  );
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 

@@ -7,7 +7,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 ## Conventions
 
 - JSON in and out, except document upload (`multipart/form-data`) and the data export (a JSON file download).
-- **Errors:** `{ "error": string, ...extra }` with a matching HTTP status. The message is Italian and can be shown to the student as is. Validation errors (`400`) add `issues: [{ path, message }]`; rate limits (`429`) may add `retryAfter` in seconds. Unexpected errors return `500` with a generic message and are logged on the server only.
+- **Errors:** `{ "error": string, ...extra }` with a matching HTTP status. The message is Italian and can be shown to the student as is. Validation errors (`400`) add `issues: [{ path, message }]`; rate limits (`429`) add `retryAfter` in seconds and the same value in the `Retry-After` header. Unexpected errors return `500` with a generic message and are logged on the server only.
 - **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (admins are set with `MEDSTUDY_ADMIN_EMAILS`).
 - **Same-origin check:** every `POST`, `PUT`, `PATCH` and `DELETE` must come from the app's own origin (`Origin` header, or `Sec-Fetch-Site` when there is none), otherwise `403`. This sits on top of SameSite cookies.
 - **IDs:** user-owned records use UUIDs (an invalid UUID in the path returns `404`). Curriculum items use stable string IDs from `@medstudy/content`: topics (for example `cv.physio.cardiac_cycle`), questions, structures, experiments, scenarios.
@@ -21,8 +21,8 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 | Method and path | Access | Body | Response |
 |---|---|---|---|
 | `GET /health` | public | | `{ status: 'ok', contentVersion, ai: { mode: 'local' \| 'paid', killSwitch } }`; no secrets, no user data |
-| `POST /auth/register` | public, 10 per hour per IP | `{ email, password (≥10), displayName, acceptTerms: true, acceptEducational: true, aiProcessing? }` | `201 { ok, next: '/benvenuto' }` and a session cookie; `409` if the email exists |
-| `POST /auth/login` | public, 8 attempts per 15 min per IP and email | `{ email, password }` | `{ ok, next: '/oggi' }` and a session cookie; `401` on wrong credentials, `429` when locked |
+| `POST /auth/register` | public, 10 per network, then one every 6 minutes | `{ email, password (≥10), displayName, acceptTerms: true, acceptEducational: true, aiProcessing? }` | `201 { ok, next: '/benvenuto' }` and a session cookie; `409` if the email exists |
+| `POST /auth/login` | public; three token buckets (D-033): one email from one network 8 then one every ~2 min, one account from any network 20 then 20 per hour, one network 60 then 60 per 15 min | `{ email, password }` | `{ ok, next: '/oggi' }` and a session cookie; `401` on wrong credentials, `429` with the wait when a bucket is empty; success clears the email-and-network bucket |
 | `POST /auth/logout` | public | | `{ ok }`, session deleted |
 | `GET /me` | student | | `{ user, usage }` (profile, plan, role, AI usage this month) |
 
