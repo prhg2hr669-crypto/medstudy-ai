@@ -32,9 +32,8 @@ const DATA: ScenarioInput = {
   setting:
     'Pronto soccorso di un ospedale con unità di terapia intensiva cardiologica (UTIC), alle 4 del mattino. Sei il medico che accoglie la paziente in sala visita.',
   disclaimer:
-    'Simulazione didattica con paziente fittizia. Non è una linea guida clinica e non va usata per decisioni su pazienti reali. Contenuto in bozza, in attesa di revisione medica: le raccomandazioni sulla terapia dello scompenso acuto vengono dalle linee guida ESC 2021, superate dalle linee guida ESC 2026, e vanno verificate su queste ultime.',
+    'Simulazione didattica con paziente fittizia. Non è una linea guida clinica e non va usata per decisioni su pazienti reali. Le raccomandazioni sulla terapia dello scompenso acuto vengono dalle linee guida ESC 2021, superate dalle linee guida ESC 2026, e vanno verificate su queste ultime.',
   status: 'draft',
-  review: { clinician: null, date: null },
   sources: [HF26, HF21('scompenso acuto: diagnosi e terapia iniziale'), HTN18, GUYTON('cap. 39')],
   patient: {
     label: 'Sig.ra M. C., 76 anni (paziente simulata)',

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Orbit } from 'lucide-react';
+import { BadgeCheck, Orbit } from 'lucide-react';
 import { GRAPH, TOPIC_BY_ID } from '@medstudy/content';
 import { requireStudent } from '@/server/session';
 import { assessmentsFor } from '@/server/learning';
 import { topicAreas } from '@/server/catalog';
-import { DraftBadge, LinkButton, PageHeader, Panel, StateChip, cx } from '@/components/ui';
+import { reviewMarks } from '@/server/review';
+import { LinkButton, PageHeader, Panel, ReviewSummary, StateChip, cx } from '@/components/ui';
 import { STATE_ORDER, StateBar, StateLegend } from '@/components/viz/ProgressCharts';
 
 export const metadata: Metadata = { title: 'Argomenti' };
@@ -23,7 +24,7 @@ function ordered(rootId: string): { id: string; depth: number }[] {
 
 export default async function TopicsPage() {
   const user = await requireStudent();
-  const assessments = await assessmentsFor(user.id);
+  const [assessments, marks] = await Promise.all([assessmentsFor(user.id), reviewMarks('topic')]);
   const stateOf = (id: string) => assessments.get(id)?.state ?? 'not_studied';
   const areas = topicAreas();
   const all = areas.flatMap((a) => a.topicIds);
@@ -43,7 +44,7 @@ export default async function TopicsPage() {
       />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <StateLegend counts={counts} />
-        <DraftBadge />
+        <ReviewSummary marks={marks} many="argomenti" reviewed="rivisti" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         {areas.map((a) => {
@@ -62,8 +63,11 @@ export default async function TopicsPage() {
                         className="group flex items-center justify-between gap-3 rounded-[var(--radius-control)] px-2 py-1.5 hover:bg-white/[0.03]"
                         style={{ paddingLeft: `${0.5 + depth * 1}rem` }}
                       >
-                        <span className={cx('min-w-0 truncate text-sm group-hover:text-ice', depth === 0 ? 'font-medium text-pearl' : 'text-pearl-2')}>
-                          {t.titleIt}
+                        <span className={cx('flex min-w-0 items-center gap-1.5 text-sm group-hover:text-ice', depth === 0 ? 'font-medium text-pearl' : 'text-pearl-2')}>
+                          <span className="truncate">{t.titleIt}</span>
+                          {marks[id]?.state === 'approved' ? (
+                            <BadgeCheck className="size-3.5 shrink-0 text-ok" aria-label={`Rivisto da ${marks[id]?.reviewerName ?? 'un medico'}`} />
+                          ) : null}
                         </span>
                         <StateChip state={stateOf(id)} className="shrink-0" />
                       </Link>

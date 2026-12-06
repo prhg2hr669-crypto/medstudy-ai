@@ -99,6 +99,18 @@ export function admin(fn: (a: Args & { user: CurrentUser }) => Promise<Response>
   return authed(async (a) => (a.user.role === 'admin' ? fn(a) : fail(403, 'Solo per amministratori.')));
 }
 
+/**
+ * Medical review. Reviewers and admins can read the console; only reviewers
+ * sign decisions (`sign: true`), so an approval always carries a physician's name.
+ */
+export function reviewer(fn: (a: Args & { user: CurrentUser }) => Promise<Response>, opts: { sign?: boolean } = {}) {
+  return authed(async (a) => {
+    if (a.user.role === 'reviewer') return fn(a);
+    if (a.user.role === 'admin' && !opts.sign) return fn(a);
+    return fail(403, opts.sign ? 'Solo i revisori medici possono firmare una decisione.' : 'Solo per revisori medici e amministratori.');
+  });
+}
+
 export function open(fn: (a: Args) => Promise<Response>) {
   return (req: NextRequest, ctx: Ctx) => run(req, async () => fn({ req, params: await ctx.params }));
 }

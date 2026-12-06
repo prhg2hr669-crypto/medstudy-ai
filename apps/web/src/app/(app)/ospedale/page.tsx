@@ -5,8 +5,9 @@ import { SCENARIO_BY_ID } from '@medstudy/sim';
 import { ecgTrace } from '@medstudy/sim/ecg12';
 import { requireStudent } from '@/server/session';
 import { listScenarios, openSim, recentSims } from '@/server/sim';
+import { reviewMarks } from '@/server/review';
 import { formatDateTime } from '@/lib/format';
-import { Badge, DraftBadge, EducationalOnly, EmptyState, LinkButton, PageHeader, Panel } from '@/components/ui';
+import { Badge, EducationalOnly, EmptyState, LinkButton, PageHeader, Panel, ReviewBadge } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Ospedale virtuale' };
 
@@ -38,7 +39,7 @@ const HOW = [
 export default async function HospitalPage() {
   const user = await requireStudent();
   const scenarios = listScenarios();
-  const recent = await recentSims(user.id, 8);
+  const [recent, marks] = await Promise.all([recentSims(user.id, 8), reviewMarks('scenario')]);
   const open = new Map(await Promise.all(scenarios.map(async (s) => [s.id, await openSim(user.id, s.id)] as const)));
 
   return (
@@ -60,7 +61,7 @@ export default async function HospitalPage() {
                   <div className="p-5 sm:p-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="eyebrow">Pronto soccorso · caso {i + 1}</span>
-                      {s.status === 'draft' ? <DraftBadge /> : null}
+                      <ReviewBadge mark={marks[s.id]} />
                     </div>
                     <h2 className="mt-2 font-serif text-3xl leading-tight text-pearl">{s.title}</h2>
                     <p className="mt-1 text-pearl-2">{s.subtitle}</p>

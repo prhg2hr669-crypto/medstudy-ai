@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { gateway } from '@/server/ai';
 import { aiOverview } from '@/server/admin';
+import { listReviewers, reviewOverview } from '@/server/review';
 import { requireStudent } from '@/server/session';
 import { formatDateTime } from '@/lib/format';
-import { Badge, EmptyState, Meter, Notice, PageHeader, Panel, Stat } from '@/components/ui';
+import { Badge, EmptyState, LinkButton, Meter, Notice, PageHeader, Panel, Stat } from '@/components/ui';
 import { KillSwitch } from './KillSwitch';
+import { Reviewers } from './Reviewers';
 
 export const metadata: Metadata = { title: 'Admin' };
 
@@ -19,7 +21,7 @@ const TASKS: Record<string, string> = {
 export default async function AdminPage() {
   const user = await requireStudent();
   if (user.role !== 'admin') notFound();
-  const [status, overview] = await Promise.all([gateway().status(), aiOverview()]);
+  const [status, overview, reviewers, review] = await Promise.all([gateway().status(), aiOverview(), listReviewers(), reviewOverview()]);
   const paidCalls = overview.byTask.filter((r) => r.provider !== 'local');
   const localCalls = overview.byTask.filter((r) => r.provider === 'local').reduce((s, r) => s + r.n, 0);
   const errors = overview.byTask.filter((r) => r.status !== 'ok').reduce((s, r) => s + r.n, 0);
@@ -28,8 +30,8 @@ export default async function AdminPage() {
     <>
       <PageHeader
         eyebrow="Amministrazione"
-        title="AI sotto controllo."
-        description="Modalità attiva, spesa del mese rispetto al budget, traffico per compito e registro delle azioni. Il kill switch riporta tutti al Professore offline gratuito."
+        title="AI e revisione sotto controllo."
+        description="Modalità attiva, spesa del mese rispetto al budget, revisori medici, traffico per compito e registro delle azioni. Il kill switch riporta tutti al Professore offline gratuito."
         actions={<KillSwitch initial={status.killSwitch} />}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -53,6 +55,43 @@ export default async function AdminPage() {
           budget mensile maggiore di zero (vedi docs/COST_TRACKER.md); nessuna spesa avviene senza.
         </Notice>
       )}
+
+      <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <section id="revisori" className="scroll-mt-20">
+          <Panel
+            title="Revisori medici"
+            eyebrow={`${review.totals.approved} di ${review.total} contenuti approvati`}
+            actions={
+              <LinkButton href="/revisione" size="sm">
+                Apri la console
+              </LinkButton>
+            }
+          >
+            <Reviewers reviewers={reviewers} />
+          </Panel>
+        </section>
+        <Panel title="Stato della revisione" eyebrow="Contenuti curati">
+          <ul className="flex flex-col gap-2 text-sm">
+            <li className="flex justify-between gap-3">
+              <span className="text-pearl-2">Da rivedere</span>
+              <span className="tabular text-pearl">{review.totals.unreviewed}</span>
+            </li>
+            <li className="flex justify-between gap-3">
+              <span className="text-pearl-2">Cambiati dopo la revisione</span>
+              <span className="tabular text-pearl">{review.totals.stale}</span>
+            </li>
+            <li className="flex justify-between gap-3">
+              <span className="text-pearl-2">Modifiche richieste</span>
+              <span className="tabular text-pearl">{review.totals.changes_requested}</span>
+            </li>
+            <li className="flex justify-between gap-3">
+              <span className="text-pearl-2">Approvati</span>
+              <span className="tabular text-pearl">{review.totals.approved}</span>
+            </li>
+          </ul>
+          <p className="mt-3 text-xs text-pearl-3">L’elenco delle correzioni per il team contenuti si esporta dalla console.</p>
+        </Panel>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Panel title="Traffico per compito" eyebrow="Questo mese">

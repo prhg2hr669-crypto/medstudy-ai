@@ -28,7 +28,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
           <Logo />
           <span className="wordmark text-[11px] text-pearl">MedStudy AI</span>
         </Link>
-        <Dock isAdmin={user.role === 'admin'} />
+        <Dock role={user.role} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-hairline bg-canvas/80 px-4 backdrop-blur-xl md:px-6">
@@ -58,7 +58,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
             {paid ? <Sparkles className="size-3.5 text-violet" /> : <WifiOff className="size-3.5" />}
             {paid ? 'AI attiva' : 'Professore offline'}
           </Link>
-          <UserMenu name={user.displayName} plan={PLANS[user.plan].name} />
+          <UserMenu name={user.displayName} subtitle={`Piano ${PLANS[user.plan].name}`} />
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-6 md:px-8 lg:pb-12">{children}</main>
       </div>

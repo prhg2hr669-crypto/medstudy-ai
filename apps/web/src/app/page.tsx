@@ -23,6 +23,7 @@ const ENVIRONMENTS = [
 export default async function Landing() {
   const user = await getCurrentUser();
   if (user?.profile?.onboardingCompletedAt) redirect('/oggi');
+  if (user?.role === 'reviewer') redirect('/revisione');
   return (
     <div className="relative overflow-hidden">
       <div className="hero-aurora pointer-events-none absolute inset-0 -z-10" aria-hidden />

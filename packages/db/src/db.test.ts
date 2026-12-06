@@ -97,6 +97,56 @@ describe('content seed', () => {
   });
 });
 
+/** The database's own message, also when the driver wraps it in a query error. */
+async function failure(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    const err = e as Error & { cause?: Error };
+    return `${err.message} ${err.cause?.message ?? ''}`;
+  }
+  return 'no error';
+}
+
+describe('content reviews', () => {
+  it('are append-only, and keep the signature when the reviewer account is deleted', async () => {
+    const [u] = await h.db
+      .insert(s.users)
+      .values({ email: 'rossi@example.it', passwordHash: 'x', displayName: 'Dott.ssa Rossi', role: 'reviewer' })
+      .returning();
+    const [r] = await h.db
+      .insert(s.contentReviews)
+      .values({
+        itemKind: 'card',
+        itemId: 'card.cv.example',
+        contentHash: 'h1',
+        decision: 'approved',
+        checklist: { accurate: true },
+        reviewerId: u!.id,
+        reviewerName: 'Dott.ssa Rossi',
+        snapshot: { title: 'Esempio' },
+      })
+      .returning();
+    const row = eq(s.contentReviews.id, r!.id);
+    expect(await failure(h.db.update(s.contentReviews).set({ decision: 'changes_requested' }).where(row))).toMatch(
+      /append-only/,
+    );
+    expect(
+      await failure(h.db.update(s.contentReviews).set({ reviewerId: null, notes: 'cambiata' }).where(row)),
+    ).toMatch(/append-only/);
+    expect(await failure(h.db.delete(s.contentReviews).where(row))).toMatch(/append-only/);
+
+    await h.db.delete(s.users).where(eq(s.users.id, u!.id));
+    const [kept] = await h.db.select().from(s.contentReviews).where(row);
+    expect(kept).toMatchObject({
+      reviewerId: null,
+      reviewerName: 'Dott.ssa Rossi',
+      decision: 'approved',
+      contentHash: 'h1',
+    });
+  });
+});
+
 describe('rate limits', () => {
   const rule = { capacity: 3, refillPerSecond: 1 / 60 }; // 3 at once, then one a minute
   const t0 = new Date('2026-12-06T10:00:00Z');

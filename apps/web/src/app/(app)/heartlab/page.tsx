@@ -4,6 +4,7 @@ import { STRUCTURE_BY_ID, TOPIC_BY_ID } from '@medstudy/content';
 import { PHASES, type Phase } from '@medstudy/physio';
 import { requireStudent } from '@/server/session';
 import { cardTopics } from '@/server/content';
+import { reviewMark, reviewMarks } from '@/server/review';
 import { HeartLab } from './HeartLab';
 
 export const metadata: Metadata = { title: 'HeartLab' };
@@ -26,5 +27,15 @@ export default async function HeartLabPage({
   if (sp.diagram && (DIAGRAMS as readonly string[]).includes(sp.diagram))
     actions.push({ type: 'open_diagram', diagram: sp.diagram as (typeof DIAGRAMS)[number] } as SceneAction);
 
-  return <HeartLab topicId={topicId} topicTitle={topicId ? TOPIC_BY_ID.get(topicId)!.titleIt : undefined} initialActions={actions} cardTopics={cardTopics()} />;
+  const [modelReview, structureMarks] = await Promise.all([reviewMark('model', 'cardio0d'), reviewMarks('structure')]);
+  return (
+    <HeartLab
+      topicId={topicId}
+      topicTitle={topicId ? TOPIC_BY_ID.get(topicId)!.titleIt : undefined}
+      initialActions={actions}
+      cardTopics={cardTopics()}
+      modelReview={modelReview}
+      structureMarks={structureMarks}
+    />
+  );
 }

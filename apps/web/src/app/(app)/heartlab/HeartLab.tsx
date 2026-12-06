@@ -16,6 +16,7 @@ import {
   type CardioParams,
   type Phase,
 } from '@medstudy/physio';
+import type { ReviewMark } from '@/lib/review';
 import { ProfessorChat } from '@/components/professor/ProfessorChat';
 import { computeBeat, heartSoundTimes, phaseStart, sampleAt, type Beat } from '@/components/heart/beat';
 import { BeatClock, useClockLoop } from '@/components/heart/clock';
@@ -23,7 +24,7 @@ import { BeatMetricsPanel, PHASE_SHORT, PVLoop, WiggersDiagram, displayOffset, d
 import { heartSound, unlockAudio } from '@/components/heart/sounds';
 import { StructureInfo } from '@/components/heart/StructureInfo';
 import { VIEW_LABELS, type SceneView, type ViewName } from '@/components/heart/views';
-import { DraftBadge, EducationalOnly, Notice, PageHeader, Panel, PrototypeBadge, cx } from '@/components/ui';
+import { EducationalOnly, Notice, PageHeader, Panel, PrototypeBadge, ReviewBadge, cx } from '@/components/ui';
 
 const HeartScene = dynamic(() => import('@/components/heart/HeartScene'), {
   ssr: false,
@@ -112,11 +113,16 @@ export function HeartLab({
   topicTitle,
   initialActions,
   cardTopics,
+  modelReview,
+  structureMarks,
 }: {
   topicId?: string;
   topicTitle?: string;
   initialActions: SceneAction[];
   cardTopics: Record<string, string>;
+  /** Medical review of the physiological model and of the anatomy descriptions. */
+  modelReview: ReviewMark | null;
+  structureMarks: Record<string, ReviewMark>;
 }) {
   const [init] = useState(() => initialFrom(initialActions));
   const [config, setConfig] = useState<Config>({ pathology: null, values: {} });
@@ -307,7 +313,7 @@ export function HeartLab({
         actions={
           <>
             <PrototypeBadge>Modello didattico</PrototypeBadge>
-            <DraftBadge />
+            <ReviewBadge mark={modelReview} />
           </>
         }
       />
@@ -393,7 +399,7 @@ export function HeartLab({
           </Panel>
           <section className="panel p-5">
             {selected ? (
-              <StructureInfo id={selected} onClose={() => setSelected(null)} links="anatomy" compact />
+              <StructureInfo id={selected} onClose={() => setSelected(null)} links="anatomy" compact review={structureMarks[selected] ?? null} />
             ) : (
               <div className="flex gap-3 text-sm text-pearl-3">
                 <MousePointerClick className="mt-0.5 size-4 shrink-0 text-ice" aria-hidden />
@@ -531,7 +537,8 @@ export function HeartLab({
 
       <details className="panel group mt-6 p-5">
         <summary className="cursor-pointer list-none text-lg font-medium text-pearl">
-          {MODEL_ABOUT.title} <span className="ml-2 text-xs font-normal text-pearl-3">v{MODEL_ABOUT.version} · {MODEL_ABOUT.status}</span>
+          {MODEL_ABOUT.title} <span className="ml-2 text-xs font-normal text-pearl-3">v{MODEL_ABOUT.version}</span>
+          <ReviewBadge mark={modelReview} signed className="ml-2 align-middle" />
         </summary>
         <div className="mt-4 grid gap-6 text-sm leading-relaxed text-pearl-2 lg:grid-cols-2">
           <div className="flex flex-col gap-3">
@@ -570,7 +577,7 @@ export function HeartLab({
                   <li key={r}>{r}</li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-warn">{MODEL_ABOUT.referencesNote}</p>
+              {modelReview?.state === 'approved' ? null : <p className="mt-2 text-xs text-warn">{MODEL_ABOUT.referencesNote}</p>}
             </div>
           </div>
         </div>

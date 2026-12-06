@@ -17,7 +17,7 @@ export default async function DiagnosticPage() {
           <Logo className="size-7" />
           <span className="wordmark text-xs text-pearl">MedStudy AI</span>
         </div>
-        <Diagnostic questions={diagnosticQuestions()} />
+        <Diagnostic questions={await diagnosticQuestions()} />
       </div>
     </div>
   );

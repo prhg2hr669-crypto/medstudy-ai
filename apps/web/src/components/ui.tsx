@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
-import { LoaderCircle, TriangleAlert, Info, Sparkles, FlaskConical } from 'lucide-react';
+import { BadgeCheck, LoaderCircle, TriangleAlert, Info, Sparkles, FlaskConical } from 'lucide-react';
+import { formatDate } from '@/lib/format';
+import type { ReviewMark } from '@/lib/review';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -104,10 +106,53 @@ export function StateChip({ state, className }: { state: string; className?: str
 }
 
 /** Every piece of curated content is a draft until a physician signs it off. */
-export function DraftBadge({ className }: { className?: string }) {
+export function DraftBadge({ className, short }: { className?: string; short?: boolean }) {
   return (
     <Badge tone="warn" className={className} title="Contenuto scritto da fonti di riferimento, non ancora validato da un medico revisore">
-      Bozza · in attesa di revisione medica
+      {short ? 'Bozza' : 'Bozza · in attesa di revisione medica'}
+    </Badge>
+  );
+}
+
+/**
+ * Where a piece of curated content stands with the medical reviewers. Only
+ * an approval of this exact version counts: anything else is still a draft,
+ * and a request for changes is said out loud. `signed` writes the reviewer's
+ * name and the date in the badge (single-item pages); otherwise they are in
+ * the tooltip.
+ */
+export function ReviewBadge({ mark, className, short, signed }: { mark?: ReviewMark | null; className?: string; short?: boolean; signed?: boolean }) {
+  if (mark?.state === 'approved') {
+    const when = mark.at ? formatDate(mark.at, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return (
+      <Badge
+        tone="ok"
+        className={className}
+        title={`Questa versione è stata controllata e approvata da ${mark.reviewerName ?? 'un medico revisore'}${when ? ` il ${when}` : ''}. Resta materiale didattico, non indicazione clinica.`}
+      >
+        <BadgeCheck className="size-3" aria-hidden />
+        {signed ? `Rivisto da ${mark.reviewerName ?? 'un medico'}${when ? ` · ${when}` : ''}` : short ? 'Rivisto' : 'Rivisto da un medico'}
+      </Badge>
+    );
+  }
+  if (mark?.state === 'changes_requested')
+    return (
+      <Badge tone="warn" className={className} title="Un medico revisore ha chiesto delle correzioni a questo contenuto: usalo con cautela finché non viene aggiornato e riapprovato.">
+        {short ? 'Bozza · in correzione' : 'Bozza · correzioni richieste dal revisore'}
+      </Badge>
+    );
+  return <DraftBadge className={className} short={short} />;
+}
+
+/** For a screen made of many items: how many a physician has approved, or the draft badge while none is. */
+export function ReviewSummary({ marks, many, reviewed }: { marks: Record<string, ReviewMark>; many: string; reviewed: string }) {
+  const all = Object.values(marks);
+  const approved = all.filter((m) => m.state === 'approved').length;
+  if (!approved) return <DraftBadge />;
+  return (
+    <Badge tone={approved === all.length ? 'ok' : 'neutral'} title={approved === all.length ? undefined : 'I contenuti non ancora approvati sono bozze in attesa di revisione medica'}>
+      <BadgeCheck className="size-3 text-ok" aria-hidden />
+      {approved} di {all.length} {many} {reviewed} da un medico
     </Badge>
   );
 }

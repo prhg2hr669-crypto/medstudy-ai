@@ -7,7 +7,8 @@ import type { OralReport } from '@medstudy/learning';
 import { api, errorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { speak, stopSpeaking, useDictation } from '@/lib/speech';
-import { Badge, Button, DraftBadge, EmptyState, LinkButton, Notice, Panel, cx } from '@/components/ui';
+import type { ReviewMark } from '@/lib/review';
+import { Badge, Button, EmptyState, LinkButton, Notice, Panel, ReviewBadge, cx } from '@/components/ui';
 
 interface Turn {
   role: 'examiner' | 'student';
@@ -31,6 +32,7 @@ interface Rubric {
   topicTitle: string;
   questions: number;
   status: string;
+  review: ReviewMark | null;
 }
 interface Recent {
   id: string;
@@ -204,7 +206,7 @@ export function OralRoom({
               <p className="text-sm leading-relaxed text-pearl-2">{r.intro}</p>
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
                 <Badge>{r.questions === 1 ? '1 domanda' : `${r.questions} domande`}</Badge>
-                {r.status === 'draft' ? <DraftBadge /> : null}
+                <ReviewBadge mark={r.review} short />
                 <Button variant={initialRubric === r.id ? 'primary' : 'secondary'} size="sm" className="ml-auto" loading={busy} onClick={() => void start(r.id)}>
                   Inizia
                 </Button>

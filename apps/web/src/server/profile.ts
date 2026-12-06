@@ -59,7 +59,7 @@ export async function exportUserData(userId: string) {
     .select({ id: s.users.id, email: s.users.email, displayName: s.users.displayName, role: s.users.role, createdAt: s.users.createdAt })
     .from(s.users)
     .where(eq(s.users.id, userId));
-  const [profile, consents, subscription, exams, documents, flashcards, reviewLogs, attempts, answers, orals, sims, events, plan, aiUsage] = await Promise.all([
+  const [profile, consents, subscription, exams, documents, flashcards, reviewLogs, attempts, answers, orals, sims, events, plan, aiUsage, contentReviews] = await Promise.all([
     db.select().from(s.profiles).where(eq(s.profiles.userId, userId)),
     db.select().from(s.consents).where(eq(s.consents.userId, userId)),
     db.select().from(s.subscriptions).where(eq(s.subscriptions.userId, userId)),
@@ -74,6 +74,21 @@ export async function exportUserData(userId: string) {
     db.select().from(s.learningEvents).where(eq(s.learningEvents.userId, userId)),
     db.select().from(s.studyPlanItems).where(eq(s.studyPlanItems.userId, userId)),
     db.select().from(s.aiUsage).where(eq(s.aiUsage.userId, userId)),
+    // Medical review decisions signed by this account (reviewers only), without the content snapshots.
+    db
+      .select({
+        id: s.contentReviews.id,
+        itemKind: s.contentReviews.itemKind,
+        itemId: s.contentReviews.itemId,
+        contentHash: s.contentReviews.contentHash,
+        decision: s.contentReviews.decision,
+        checklist: s.contentReviews.checklist,
+        notes: s.contentReviews.notes,
+        reviewerName: s.contentReviews.reviewerName,
+        createdAt: s.contentReviews.createdAt,
+      })
+      .from(s.contentReviews)
+      .where(eq(s.contentReviews.reviewerId, userId)),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -101,6 +116,7 @@ export async function exportUserData(userId: string) {
     learningEvents: events,
     studyPlan: plan,
     aiUsage,
+    contentReviews,
   };
 }
 

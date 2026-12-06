@@ -46,7 +46,8 @@ export const users = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     displayName: text('display_name').notNull(),
-    role: text('role', { enum: ['student', 'admin'] })
+    /** reviewer: a physician who signs off curated content (assigned by an admin). */
+    role: text('role', { enum: ['student', 'reviewer', 'admin'] })
       .notNull()
       .default('student'),
     createdAt: createdAt(),
@@ -512,6 +513,36 @@ export const studyPlanItems = pgTable(
     doneAt: ts('done_at'),
   },
   (t) => [index('study_plan_user_day_idx').on(t.userId, t.day)],
+);
+
+/* ─────────────────────────── Medical review ─────────────────────────── */
+
+/**
+ * Sign-offs of curated content, append-only (the audit trail). Content lives
+ * in versioned files (@medstudy/content, @medstudy/sim, @medstudy/physio);
+ * a decision applies to the exact version it was made on, identified by the
+ * SHA-256 of the item. When the file changes, the hash changes and the item
+ * goes back to the review queue. `snapshot` keeps what was reviewed, so the
+ * reviewer sees what changed since.
+ */
+export const contentReviews = pgTable(
+  'content_reviews',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    itemKind: text('item_kind').notNull(),
+    itemId: text('item_id').notNull(),
+    contentHash: text('content_hash').notNull(),
+    decision: text('decision', { enum: ['approved', 'changes_requested'] }).notNull(),
+    /** Answers to the checklist for this kind of item: { [checkId]: true }. */
+    checklist: jsonb('checklist').notNull(),
+    notes: text('notes'),
+    reviewerId: uuid('reviewer_id').references(() => users.id, { onDelete: 'set null' }),
+    /** The reviewer's name when they signed, kept if the account is deleted. */
+    reviewerName: text('reviewer_name').notNull(),
+    snapshot: jsonb('snapshot').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('content_reviews_item_idx').on(t.itemKind, t.itemId, t.createdAt)],
 );
 
 /* ────────────────────────────── AI ops ───────────────────────────── */

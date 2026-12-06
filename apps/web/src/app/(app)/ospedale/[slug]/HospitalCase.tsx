@@ -27,13 +27,14 @@ import {
 import type { Debrief, SimAction, SimEvent, Vitals } from '@medstudy/sim';
 import type { DebriefExtras, PublicScenario, PublicSimState } from '@/server/sim';
 import { api, errorMessage } from '@/lib/api';
+import type { ReviewMark } from '@/lib/review';
 import { speak, stopSpeaking, useDictation } from '@/lib/speech';
 import { BedsideMonitor, enableMonitorSound } from '@/components/hospital/BedsideMonitor';
 import { CaseDebrief } from '@/components/hospital/CaseDebrief';
 import { fmtMin } from '@/components/hospital/CaseTimeline';
 import { EcgDialog } from '@/components/hospital/EcgDialog';
 import { SourceList } from '@/components/SourceList';
-import { Badge, Button, DraftBadge, EducationalOnly, Notice, cx, inputClass } from '@/components/ui';
+import { Badge, Button, EducationalOnly, Notice, ReviewBadge, cx, inputClass } from '@/components/ui';
 
 export interface CaseSession {
   id: string;
@@ -78,11 +79,14 @@ const KIND_ICON = { ecg: Activity, lab: FlaskConical, imaging: ScanLine, bedside
 
 export function HospitalCase({
   scenario,
+  review,
   slug,
   initial,
   resumeId,
 }: {
   scenario: PublicScenario;
+  /** Where the case stands with the medical reviewers. */
+  review: ReviewMark | null;
   slug: string;
   initial: CaseSession | null;
   resumeId: string | null;
@@ -178,7 +182,7 @@ export function HospitalCase({
 
   if (!session)
     return (
-      <Briefing scenario={scenario} slug={slug} resumeId={resumeId} busy={busy} error={error} onStart={start} />
+      <Briefing scenario={scenario} review={review} slug={slug} resumeId={resumeId} busy={busy} error={error} onStart={start} />
     );
 
   const st = session.state;
@@ -221,6 +225,7 @@ export function HospitalCase({
     <div className="flex flex-col gap-4">
       <CaseBar
         scenario={scenario}
+        review={review}
         minute={st.minute}
         running={running}
         busy={busy}
@@ -561,6 +566,7 @@ function BackLink() {
 
 function Briefing({
   scenario,
+  review,
   slug,
   resumeId,
   busy,
@@ -568,6 +574,7 @@ function Briefing({
   onStart,
 }: {
   scenario: PublicScenario;
+  review: ReviewMark | null;
   slug: string;
   resumeId: string | null;
   busy: boolean;
@@ -586,7 +593,7 @@ function Briefing({
       <section className="panel hero-aurora relative overflow-hidden p-6 sm:p-8 animate-rise">
         <div className="flex flex-wrap items-center gap-2">
           <span className="eyebrow">Pronto soccorso · caso clinico simulato</span>
-          {scenario.status === 'draft' ? <DraftBadge /> : null}
+          <ReviewBadge mark={review} signed />
         </div>
         <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-pearl sm:text-5xl">{scenario.title}</h1>
         <p className="mt-2 text-lg text-pearl-2">{scenario.subtitle}</p>
@@ -634,6 +641,7 @@ function Briefing({
 
 function CaseBar({
   scenario,
+  review,
   minute,
   running,
   busy,
@@ -648,6 +656,7 @@ function CaseBar({
   onCancelEnd,
 }: {
   scenario: PublicScenario;
+  review: ReviewMark | null;
   minute: number;
   running: boolean;
   busy: boolean;
@@ -669,7 +678,7 @@ function CaseBar({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="truncate font-medium text-pearl">{scenario.title}</span>
-            {scenario.status === 'draft' ? <Badge tone="warn">Bozza</Badge> : null}
+            <ReviewBadge mark={review} short className="shrink-0" />
           </div>
           <div className="truncate text-xs text-pearl-3">{scenario.patient.chiefComplaint}</div>
         </div>

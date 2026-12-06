@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { isPlanId, type PlanId } from '@medstudy/ai';
 import { SESSION_COOKIE, SESSION_DAYS, newSessionToken, sessionIdOf } from './auth';
@@ -10,7 +10,7 @@ export interface CurrentUser {
   id: string;
   email: string;
   displayName: string;
-  role: 'student' | 'admin';
+  role: 'student' | 'reviewer' | 'admin';
   plan: PlanId;
   profile: {
     universityId: string | null;
@@ -69,10 +69,21 @@ export async function requireUser(): Promise<CurrentUser> {
   return user;
 }
 
-/** Signed in and through onboarding; otherwise sent to the right step. */
+/**
+ * Signed in and through onboarding; otherwise sent to the right step. A
+ * medical reviewer who never set up a study profile works in the review
+ * console, so that is where they land.
+ */
 export async function requireStudent(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (!user.profile?.onboardingCompletedAt) redirect('/benvenuto');
+  if (!user.profile?.onboardingCompletedAt) redirect(user.role === 'reviewer' ? '/revisione' : '/benvenuto');
+  return user;
+}
+
+/** The medical review console: reviewers and admins. Anyone else gets a 404, as for the admin page. */
+export async function requireStaff(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (user.role === 'student') notFound();
   return user;
 }
 

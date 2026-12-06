@@ -4,6 +4,7 @@ import { SCENARIO_BY_ID } from '@medstudy/sim';
 import { requireStudent } from '@/server/session';
 import { SCENARIO_SLUGS } from '@/server/catalog';
 import { getSim, openSim, publicScenario } from '@/server/sim';
+import { reviewMark } from '@/server/review';
 import { HospitalCase, type CaseSession } from './HospitalCase';
 
 const scenarioOf = (slug: string) => {
@@ -35,6 +36,6 @@ export default async function CasePage({
     const r = await getSim(user.id, sp.session);
     if (r && r.scenario.id === sc.id) initial = { id: r.sessionId, state: r.state, debrief: r.debrief, extras: r.extras };
   }
-  const resumeId = initial ? null : await openSim(user.id, sc.id);
-  return <HospitalCase scenario={publicScenario(sc)} slug={slug} initial={initial} resumeId={resumeId} />;
+  const [resumeId, review] = await Promise.all([initial ? null : openSim(user.id, sc.id), reviewMark('scenario', sc.id)]);
+  return <HospitalCase scenario={publicScenario(sc)} review={review} slug={slug} initial={initial} resumeId={resumeId} />;
 }

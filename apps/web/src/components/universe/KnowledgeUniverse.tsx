@@ -27,7 +27,8 @@ import {
 import type { TopicEdge } from '@medstudy/content';
 import type { TopicLink } from '@/server/catalog';
 import type { UniverseTopic } from '@/server/universe';
-import { Button, DraftBadge, LinkButton, PageHeader, STATE_LABELS, cx, inputClass } from '@/components/ui';
+import type { ReviewMark } from '@/lib/review';
+import { Button, LinkButton, PageHeader, ReviewBadge, ReviewSummary, STATE_LABELS, cx, inputClass } from '@/components/ui';
 import { ATTENTION_STATES, PROGRESS_STATES, STATE_STYLE } from './palette';
 import type { LabelItem, UniverseEdge, UniverseNode } from './UniverseScene';
 
@@ -254,6 +255,7 @@ function Overview({
 
 function TopicDetail({
   topic,
+  review,
   areaTitle,
   graph,
   byId,
@@ -264,6 +266,7 @@ function TopicDetail({
   onClose,
 }: {
   topic: UniverseTopic;
+  review: ReviewMark | null;
   areaTitle: string | null;
   graph: Graph;
   byId: Map<string, UniverseTopic>;
@@ -292,9 +295,10 @@ function TopicDetail({
       <h2 id="universe-topic-title" className="mt-1 font-serif text-2xl leading-tight text-pearl">
         {topic.title}
       </h2>
-      <div className="mt-2 flex items-center gap-2 text-sm text-pearl">
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-pearl">
         <Swatch state={topic.state} />
         {STATE_LABELS[topic.state]}
+        <ReviewBadge mark={review} short className="ml-auto" />
       </div>
       {topic.explanation ? <p className="mt-1 text-xs leading-relaxed text-pearl-3">{topic.explanation}</p> : null}
       <p className="mt-3 text-sm leading-relaxed text-pearl-2">{topic.summary}</p>
@@ -394,11 +398,14 @@ export function KnowledgeUniverse({
   edges,
   areaTitles,
   initialTopic,
+  marks,
 }: {
   topics: UniverseTopic[];
   edges: TopicEdge[];
   areaTitles: Record<string, string>;
   initialTopic: string | null;
+  /** Medical review of each topic's summary. */
+  marks: Record<string, ReviewMark>;
 }) {
   const [selected, setSelected] = useState<string | null>(initialTopic);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -530,7 +537,7 @@ export function KnowledgeUniverse({
             <LinkButton href="/argomenti" variant="secondary">
               <List className="size-4" aria-hidden /> Vista elenco
             </LinkButton>
-            <DraftBadge />
+            <ReviewSummary marks={marks} many="argomenti" reviewed="rivisti" />
           </>
         }
       />
@@ -695,6 +702,7 @@ export function KnowledgeUniverse({
           {sel ? (
             <TopicDetail
               topic={sel}
+              review={marks[sel.id] ?? null}
               areaTitle={areaTitles[sel.area] ?? null}
               graph={graph}
               byId={byId}

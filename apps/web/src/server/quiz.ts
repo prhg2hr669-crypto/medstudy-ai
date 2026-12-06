@@ -1,9 +1,12 @@
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { Question, TOPIC_BY_ID, type Question as QuestionT } from '@medstudy/content';
 import { gradeAnswer, type AnswerResponse, type TopicAssessment } from '@medstudy/learning';
+import type { ReviewMark } from '@/lib/review';
 import { getDb, schema as s } from './db';
 import { createCards } from './flashcards';
 import { assessmentsFor, recordEvents } from './learning';
+import { reviewMarks } from './review';
+import { reviewItem } from './review-items';
 
 export type QuizMode = 'practice' | 'exam' | 'check';
 
@@ -60,8 +63,11 @@ export function selectQuestions(pool: QuestionT[], count: number, assessments: M
 }
 
 /** What the client may see before answering (no answer key). */
-export function publicQuestion(q: QuestionT) {
-  const base = { id: q.id, topicId: q.topicId, topicTitle: TOPIC_BY_ID.get(q.topicId)?.titleIt ?? q.topicId, type: q.type, difficulty: q.difficulty, stem: q.stem, status: q.status };
+export function publicQuestion(q: QuestionT, marks: Record<string, ReviewMark>) {
+  // Curated questions carry their medical review; the student's document questions are their own material.
+  const curated = reviewItem('question', q.id) !== null;
+  const review: ReviewMark | null = curated ? (marks[q.id] ?? { state: 'unreviewed' }) : null;
+  const base = { id: q.id, topicId: q.topicId, topicTitle: TOPIC_BY_ID.get(q.topicId)?.titleIt ?? q.topicId, type: q.type, difficulty: q.difficulty, stem: q.stem, status: q.status, review };
   switch (q.type) {
     case 'mcq':
       return { ...base, options: q.options.map((o) => ({ id: o.id, text: o.text })) };
@@ -87,7 +93,13 @@ export async function startQuiz(userId: string, opts: { mode: QuizMode; topicIds
       questionIds: questions.map((q) => q.id),
     })
     .returning();
-  return { attemptId: attempt!.id, mode: opts.mode, minutes: opts.mode === 'exam' ? Math.ceil(questions.length * 1.5) : null, questions: questions.map(publicQuestion) };
+  const marks = await reviewMarks('question', questions.map((q) => q.id));
+  return {
+    attemptId: attempt!.id,
+    mode: opts.mode,
+    minutes: opts.mode === 'exam' ? Math.ceil(questions.length * 1.5) : null,
+    questions: questions.map((q) => publicQuestion(q, marks)),
+  };
 }
 
 async function loadAttempt(userId: string, attemptId: string) {
@@ -165,6 +177,7 @@ export async function finishQuiz(userId: string, attemptId: string) {
       .where(eq(s.quizAttempts.id, attemptId));
   const pool = await questionPool(userId, null);
   const byId = new Map(pool.map((q) => [q.id, q]));
+  const marks = await reviewMarks('question', attempt.questionIds);
   const review = attempt.questionIds.flatMap((id) => {
     const q = byId.get(id);
     if (!q) return [];
@@ -172,7 +185,7 @@ export async function finishQuiz(userId: string, attemptId: string) {
     const fb = a
       ? feedbackFor(q, a.response as AnswerResponse)
       : { ...feedbackFor(q, emptyResponse(q)), outcome: 'incorrect' as const, feedback: 'Non hai risposto.' };
-    return [{ question: publicQuestion(q), answered: !!a, ...fb }];
+    return [{ question: publicQuestion(q, marks), answered: !!a, ...fb }];
   });
   const byTopic = new Map<string, { total: number; correct: number }>();
   for (const r of review) {

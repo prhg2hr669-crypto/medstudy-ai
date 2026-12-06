@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Check, X, CircleDot } from 'lucide-react';
 import type { PublicQuestion, AnswerFeedback } from '@/server/quiz';
-import { Badge, Button, cx, inputClass } from '@/components/ui';
+import { Badge, Button, ReviewBadge, cx, inputClass } from '@/components/ui';
 import { SourceList } from '@/components/SourceList';
 
 export type QuizResponse =
@@ -58,6 +58,7 @@ export function QuestionCard({
         <Badge tone="ice">{TYPE_LABEL[q.type] ?? q.type}</Badge>
         <Badge>{q.topicTitle}</Badge>
         <Badge>{['', 'Ricordo', 'Comprensione', 'Ragionamento'][q.difficulty]}</Badge>
+        {q.review ? <ReviewBadge mark={q.review} short /> : <Badge title="Domanda ricavata dal testo che hai caricato: non è revisionata">Dal tuo documento</Badge>}
       </div>
       {'vignette' in q && q.vignette ? <p className="reviewed-block bg-white/[0.02] px-4 py-3 text-[15px] leading-relaxed text-pearl-2">{q.vignette}</p> : null}
       <h2 className="text-xl leading-snug text-pearl">{q.stem}</h2>
