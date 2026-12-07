@@ -12,7 +12,7 @@ Requirements: Node 22 (see `.nvmrc`) and pnpm 10. No account, key or paid servic
 
 ```bash
 pnpm install
-pnpm dev                # http://localhost:3000, database in apps/web/.data/pglite
+pnpm dev                # http://localhost:3000, database in apps/web/.data/pglite (also copies the OCR engine into apps/web/public/vendor)
 pnpm check              # lint, typecheck, unit tests
 pnpm --filter @medstudy/web build && pnpm e2e   # end-to-end tests in Chromium
 ```

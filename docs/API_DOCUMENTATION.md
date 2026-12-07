@@ -6,7 +6,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 
 ## Conventions
 
-- JSON in and out, except document upload (`multipart/form-data`) and the data export (a JSON file download).
+- JSON in and out, except document upload (`multipart/form-data`), the data export (a JSON file download) and the review to-do list (a Markdown file download).
 - **Errors:** `{ "error": string, ...extra }` with a matching HTTP status. The message is Italian and can be shown to the student as is. Validation errors (`400`) add `issues: [{ path, message }]`; rate limits (`429`) add `retryAfter` in seconds and the same value in the `Retry-After` header. Unexpected errors return `500` with a generic message and are logged on the server only.
 - **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (admins are set with `MEDSTUDY_ADMIN_EMAILS`); *reviewer* is open to medical reviewers and admins, and *signer* to reviewers only (`403` otherwise, D-034).
 - **Same-origin check:** every `POST`, `PUT`, `PATCH` and `DELETE` must come from the app's own origin (`Origin` header, or `Sec-Fetch-Site` when there is none), otherwise `403`. This sits on top of SameSite cookies.
@@ -62,10 +62,10 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 |---|---|---|---|
 | `POST /professor` | student, rate-limited | `{ message (≤4000), task?, strategy?, context?: { environment, topicId?, selection? }, history?: [{ role, text }] (≤40), state?: { pending? }, useDocuments? (default true) }` | `TutorReply`: `{ text, citations, actions, uncertainty, followUp, state, provider, notice?, refused?, evaluation? }`; `429` with `retryAfter` when rate-limited |
 | `GET /documents` | student | | `{ documents, quota: { used, limit, maxPages } }` |
-| `POST /documents` | student | `multipart/form-data` with `file`: PDF, `.txt` or `.md`, ≤20 MB | `201 { id }`; `413` if too large, quota and format errors with their status |
-| `GET /documents/{id}` | student | | the document with its stored analysis (syllabus links, suggested cards) |
+| `POST /documents` | student | `multipart/form-data` with `file`: PDF, `.txt` or `.md`, ≤20 MB; optionally `ocr`, a JSON string `{ engine, pages: [{ pageNumber, text (≤20,000 characters), confidence (0–100) }] }` with the text the browser recognised on the scanned pages (D-035) | `201 { id }`; the recognised text is used only for pages without text of their own; `413` if too large, `400` if `ocr` is malformed, `422` for a scan without usable text (the message says whether recognition was missing or found nothing readable), quota and format errors with their status |
+| `GET /documents/{id}` | student | | the document with its stored analysis (syllabus links, suggested cards, and `ocr: { engine, pages: [{ pageNumber, confidence }] }` when pages were recognised) |
 | `DELETE /documents/{id}` | student | | `{ ok }` |
-| `GET /documents/{id}/pages/{page}` | student | | `{ title, pageNumber, pageCount, text }` |
+| `GET /documents/{id}/pages/{page}` | student | | `{ title, pageNumber, pageCount, text, ocr }`; `ocr` is `{ confidence }` for a recognised page, otherwise `null` |
 | `POST /documents/{id}/cards` | student | `{ indices: number[] \| null }` (null = all suggestions) | `{ created }` |
 
 ### Practice

@@ -2,7 +2,7 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-06 — medical review console: physicians named by an admin sign off curated content version by version, and students see who reviewed what (D-034). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
+Last update: 2026-12-07 — scanned PDFs are read by OCR in the student's browser, with the Italian model and no external service (D-035). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
 
 ## Current phase
 
@@ -12,20 +12,21 @@ Build order D-007, steps 1 to 9 done (architecture → design system → core st
 - PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is merged into `main` (1 Dec 2026).
 - PR #3 (second clinical case, engine extensions D-028 to D-031, 2026 ESC heart-failure update) is merged into `main` (6 Dec 2026).
 - PR #4 (security hardening, D-032 and D-033) is merged into `main` (6 Dec 2026).
-- PR #5: medical review console (D-034), 6 Dec 2026.
+- PR #5 (medical review console, D-034) is merged into `main` (6 Dec 2026).
+- PR #6: OCR of scanned PDFs in the browser (D-035), 7 Dec 2026.
 - From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
 
 ## How it is verified
 
-| Check | Result on 2026-12-06 | Command |
+| Check | Result on 2026-12-07 | Command |
 |---|---|---|
-| Unit tests | 179 passing: physio 42, ai 48, learning 22, sim 24, content 14, db 12, web 17 | `pnpm test` |
-| End-to-end | 27 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 15 on desktop 1440×900 (including the review console with an admin, a reviewer and a student), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 190 passing: physio 42, ai 48, learning 22, sim 24, content 14, db 12, web 28 | `pnpm test` |
+| End-to-end | 28 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 16 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, and a scanned PDF read by OCR), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
-| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026 | |
+| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026 | |
 
 The end-to-end suite fails a test on any browser console error or uncaught page error, so a scenario that "works" while logging errors does not pass.
 
@@ -41,7 +42,7 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 | Curriculum configuration | verified | 43 Italian universities, 2 degree programmes, 15 subjects, exams with date and format that drive the plan | Programme-specific syllabi |
 | Medical AI Core | verified | One gateway: rate limit, real-patient refusal, deterministic grading, kill switch, plan quotas, per-user and global monthly budget checked against the worst-case cost, answer cache, fallback to the local professor; usage ledger and admin page | Paid provider off until Antonio approves a key and a cap |
 | AI Professor | verified | Offline professor grounded in 51 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
-| Document Intelligence | verified | PDF (pdf.js, no OCR), text and Markdown up to 20 MB; pages, Italian full-text search, links to the syllabus, suggested flashcards | No OCR, no vector search (D-023) |
+| Document Intelligence | verified | PDF (pdf.js), text and Markdown up to 20 MB; scanned pages read by OCR in the browser (Tesseract, Italian model, progress and cancel, labelled with their confidence, D-035); pages, Italian full-text search, links to the syllabus, suggested flashcards | No vector search (D-023); handwriting, tables and two-column layouts come out poorly from OCR |
 | Quiz engine | verified | 81 questions (multiple choice, true/false, completion, clinical, open), practice, exam and check modes, explanations with sources | Bank covers the cardiovascular core only |
 | Smart flashcards (FSRS) | verified | 51 curated cards plus the student's own, FSRS scheduling (ts-fsrs, MIT), review queue, search | |
 | Oral exam simulator | verified | 5 rubrics, spoken or typed answers, follow-ups, report of covered and missing points | Evaluation by the paid model is off (rubric matching only) |
@@ -66,7 +67,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 - Two clinical scenarios (anterior STEMI, acute pulmonary oedema) and the cardiovascular syllabus only.
 - The acute heart-failure treatment recommendations in the oedema case cite the 2021 ESC guidelines, superseded by the 2026 edition (published 28 Aug 2026): the classification (HFrEF < 50%, HFpEF ≥ 50%) already follows 2026, and the reviewer checks each acute recommendation against it (D-030).
 - The physiology model has no neural or hormonal regulation; each limit is stated next to the experiment.
-- Scanned PDFs are not read (no OCR); search is keyword-based, not semantic.
+- OCR reads printed Italian well; handwriting, tables and multi-column pages come out poorly, and a PDF whose own text layer is garbled is not re-read. Search is keyword-based, not semantic.
 
 ## Blocked on Antonio / external
 
@@ -85,7 +86,7 @@ Blocks in Antonio's priority order (6 Dec 2026), each one tested, documented and
 
 1. ~~Security: content security policy and rate limits in the database~~ (done, D-032, D-033).
 2. ~~Medical review console: a reviewer role that signs off draft content item by item, with an audit trail~~ (done, D-034).
-3. Documents: OCR of scanned PDFs in the browser.
+3. ~~Documents: OCR of scanned PDFs in the browser~~ (done, D-035).
 4. HeartLab: an ECG lab (rhythms, blocks, guided reading) on the synthetic 12-lead generator.
 5. HeartLab: echocardiographic section planes.
 6. Virtual Hospital: a third case, atrial fibrillation with a fast ventricular rate.
