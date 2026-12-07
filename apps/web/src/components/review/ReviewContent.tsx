@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { TOPIC_BY_ID } from '@medstudy/content';
 import { SOURCES } from '@medstudy/content/sources';
+import { ECG_LAB_GROUPS, ECG_PATTERNS, READING_STEPS, SITE_LABELS } from '@medstudy/sim/ecg-lab';
 import type { FieldChange } from '@/lib/review';
 import { cx } from '@/components/ui';
 
@@ -87,6 +88,58 @@ const LABELS: Record<string, string> = {
   patch: 'Modifica dei parametri del modello',
   // ECG
   delta: 'Variazioni rispetto al tracciato normale (mV)',
+  qrs: 'QRS',
+  st: 'Tratto ST',
+  t: 'Onda T',
+  a: 'Ampiezza',
+  c: 'Centro',
+  w: 'Larghezza (σ)',
+  aVR: 'aVR',
+  aVL: 'aVL',
+  aVF: 'aVF',
+  // ECG lab
+  group: 'Gruppo',
+  site: 'Sede del disturbo',
+  conduction: 'Conduzione nelle branche',
+  profile: 'Profilo dei battiti condotti',
+  params: 'Parametri regolabili',
+  default: 'Valore predefinito',
+  reading: 'Valori usati nella lettura guidata',
+  set: 'Imposta anche',
+  escape: 'Ritmo di scappamento',
+  escapeRate: 'Frequenza di scappamento (al minuto)',
+  atrialRate: 'Frequenza atriale (al minuto)',
+  ratio: 'Rapporto di conduzione',
+  pvcEvery: 'Un’extrasistole ogni (battiti)',
+  rate: 'Frequenza (al minuto)',
+  pr: 'PR',
+  mechanism: 'Meccanismo',
+  criteria: 'Criteri ECG',
+  tips: 'Consigli di lettura',
+  readingKey: 'Chiave della lettura guidata (la prima risposta è quella mostrata come attesa)',
+  readingWhen: 'Chiave diversa per alcuni valori',
+  param: 'Parametro',
+  p: 'Onde P',
+  partial: 'Risposte che valgono mezzo punto',
+  notes: 'Che cosa vede un lettore attento',
+  diagnosis: 'Conclusione',
+  measured: 'Misure sul tracciato ai valori predefiniti (intervalli in ms, asse in gradi)',
+  ventricularRate: 'Frequenza ventricolare (al minuto)',
+  regularity: 'Regolarità degli R–R',
+  atrial: 'Attività atriale',
+  qt: 'QT',
+  qtc: 'QTc (Bazett)',
+  axis: 'Asse',
+  morphology: 'Attivazione dei complessi dominanti',
+  conducted: 'Battiti condotti',
+  ectopic: 'Battiti da un focolaio ventricolare o giunzionale',
+  blocked: 'Onde P non condotte',
+  complexes: 'Complessi disegnati per derivazione (onde gaussiane: mV, s dall’inizio del QRS)',
+  normal: 'Conduzione normale',
+  rbbb: 'Blocco di branca destra',
+  lbbb: 'Blocco di branca sinistra',
+  pvc: 'Battito da un focolaio ventricolare',
+  vt: 'Tachicardia ventricolare',
   // Model
   about: 'Descrizione del modello',
   assumptions: 'Assunzioni',
@@ -172,6 +225,18 @@ const LABELS: Record<string, string> = {
   pain: 'Dolore (0–10)',
 };
 
+/** The answers of a step of the guided ECG reading, by value. */
+const stepOptions = (id: string) =>
+  Object.fromEntries((READING_STEPS.find((s) => s.id === id)?.options ?? []).map((o) => [o.value, o.label]));
+
+const MORPHOLOGY: Record<string, string> = {
+  normal: 'Conduzione normale',
+  rbbb: 'Blocco di branca destra',
+  lbbb: 'Blocco di branca sinistra',
+  pvc: 'Da un focolaio ventricolare',
+  vt: 'Tachicardia ventricolare',
+};
+
 /** Enumerated values in Italian; the value as written in the files stays in the tooltip. */
 const VALUES: Record<string, Record<string, string>> = {
   type: {
@@ -180,8 +245,20 @@ const VALUES: Record<string, Record<string, string>> = {
     true_false: 'Vero o falso',
     completion: 'Completamento',
     open: 'Risposta aperta',
+    // Rhythms of the ECG generator
+    sinus: 'Ritmo sinusale',
+    af: 'Fibrillazione atriale',
+    flutter: 'Flutter atriale',
+    wenckebach: 'Blocco AV di II grado, Mobitz I',
+    mobitz2: 'Blocco AV di II grado, Mobitz II',
+    avb2to1: 'Blocco AV 2:1',
+    avb3: 'Blocco AV di III grado',
+    vt: 'Tachicardia ventricolare',
   },
   kind: {
+    // ECG lab parameters
+    range: 'Valore su un intervallo',
+    choice: 'Scelta tra opzioni',
     // Topics
     system: 'Sistema',
     organ: 'Organo',
@@ -253,6 +330,20 @@ const VALUES: Record<string, Record<string, string>> = {
     na: 'non applicabile',
     met: 'soddisfatto',
   },
+  // ECG lab
+  group: Object.fromEntries(ECG_LAB_GROUPS.map((g) => [g.id, g.title])),
+  site: SITE_LABELS,
+  conduction: { rbbb: 'Blocco di branca destra', lbbb: 'Blocco di branca sinistra', normal: 'Normale' },
+  escape: { junctional: 'Giunzionale', ventricular: 'Ventricolare' },
+  ratio: { variable: 'Variabile' },
+  regularity: stepOptions('rhythm'),
+  atrial: { p: 'Onde P', flutter: 'Onde di flutter', fibrillation: 'Fibrillazione' },
+  morphology: MORPHOLOGY,
+  p: stepOptions('p'),
+  pr: stepOptions('pr'),
+  qrs: stepOptions('qrs'),
+  st: stepOptions('st'),
+  diagnosis: Object.fromEntries(ECG_PATTERNS.map((p) => [p.id, p.title])),
 };
 
 const valueLabel = (name: string, value: string) => VALUES[name]?.[value];
@@ -297,6 +388,44 @@ const ORDER = [
   'expected',
   'watch',
   'limit',
+  // ECG lab patterns: the teaching first, then how the tracing is made and graded.
+  'group',
+  'site',
+  'mechanism',
+  'criteria',
+  'tips',
+  'rhythm',
+  'conduction',
+  'profile',
+  'params',
+  'readingKey',
+  'readingWhen',
+  'measured',
+  'complexes',
+  // ECG rhythms, readings and measurements, in the order of a systematic reading.
+  'ventricularRate',
+  'rate',
+  'ratio',
+  'escape',
+  'escapeRate',
+  'pvcEvery',
+  'regularity',
+  'atrial',
+  'atrialRate',
+  'p',
+  'pr',
+  'qrs',
+  'axis',
+  'st',
+  't',
+  'qt',
+  'qtc',
+  'morphology',
+  'conducted',
+  'ectopic',
+  'blocked',
+  'partial',
+  'notes',
 ];
 const LAST = ['topicIds', 'topicId', 'parentId', 'sources'];
 
@@ -306,7 +435,17 @@ const isPrimitive = (v: unknown) => v === null || ['string', 'number', 'boolean'
 const isSourceList = (v: unknown): v is { sourceId: string; locator?: string }[] =>
   Array.isArray(v) && v.every((s) => isObj(s) && typeof s.sourceId === 'string');
 
-export const fieldLabel = (key: string) => LABELS[key] ?? key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+/** Labels that depend on the object a field is in, as `parent.field`. */
+const CONTEXT_LABELS: Record<string, string> = {
+  'rhythm.type': 'Tipo di ritmo',
+  'params.kind': 'Tipo di parametro',
+  'readingWhen.reading': 'Chiave in questo caso',
+};
+
+export const fieldLabel = (key: string, parent?: string) =>
+  (parent ? CONTEXT_LABELS[`${parent}.${key}`] : undefined) ??
+  LABELS[key] ??
+  key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
 
 function sortKeys(keys: string[]): string[] {
   const rank = (k: string) => (ORDER.includes(k) ? ORDER.indexOf(k) : LAST.includes(k) ? 1000 + LAST.indexOf(k) : 500);
@@ -372,6 +511,10 @@ function Row({ label, children, depth }: { label: string; children: ReactNode; d
 
 /** Arrays that are running text, one paragraph per entry. */
 const PARAGRAPHS = new Set(['body', 'text']);
+/** Arrays of numbers that are measurements in order, not a minimum and a maximum. */
+const NUMBER_LISTS = new Set(['pr']);
+/** Arrays of sentences, listed even when every entry is short. */
+const SENTENCES = new Set(['keyPoints', 'tips']);
 
 function PrimitiveList({ name, items }: { name: string; items: unknown[] }) {
   if (items.length === 0) return <span className="text-pearl-3">nessuno</span>;
@@ -385,8 +528,14 @@ function PrimitiveList({ name, items }: { name: string; items: unknown[] }) {
         ))}
       </span>
     );
-  if (items.length === 2 && items.every((x) => typeof x === 'number'))
-    return <span className="tabular">{`${items[0]} – ${items[1]}`}</span>;
+  if (items.every((x) => typeof x === 'number')) {
+    const numbers = items.map((x) => (x as number).toLocaleString('it-IT', { maximumFractionDigits: 6 }));
+    return (
+      <span className="tabular">
+        {items.length === 2 && !NUMBER_LISTS.has(name) ? `${numbers[0]} – ${numbers[1]}` : numbers.join(' · ')}
+      </span>
+    );
+  }
   if (items.every((x) => Array.isArray(x)))
     return (
       <span className="flex flex-wrap gap-1.5">
@@ -397,7 +546,7 @@ function PrimitiveList({ name, items }: { name: string; items: unknown[] }) {
         ))}
       </span>
     );
-  if (items.every((x) => typeof x === 'string' && x.length <= 40) && name !== 'keyPoints')
+  if (items.every((x) => typeof x === 'string' && x.length <= 40) && !SENTENCES.has(name))
     return (
       <span className="flex flex-wrap gap-1.5">
         {items.map((x, i) => (
@@ -426,19 +575,19 @@ function PrimitiveList({ name, items }: { name: string; items: unknown[] }) {
 }
 
 /** A flat object (every value a primitive), such as vital signs: one line of name–value pairs. */
-function Inline({ obj }: { obj: Obj }) {
+function Inline({ obj, parent }: { obj: Obj; parent?: string }) {
   return (
     <span className="flex flex-wrap gap-x-4 gap-y-1">
       {sortKeys(Object.keys(obj)).map((k) => (
         <span key={k} className="text-sm">
-          <span className="text-pearl-3">{fieldLabel(k)}</span> <Primitive name={k} value={obj[k]} />
+          <span className="text-pearl-3">{fieldLabel(k, parent)}</span> <Primitive name={k} value={obj[k]} />
         </span>
       ))}
     </span>
   );
 }
 
-function Fields({ obj, depth, correct }: { obj: Obj; depth: number; correct?: unknown }) {
+function Fields({ obj, depth, correct, parent }: { obj: Obj; depth: number; correct?: unknown; parent?: string }) {
   // `correct` names the right option of the `options` beside it (questions, BioLab predictions).
   const right = typeof obj.correct === 'string' ? obj.correct : correct;
   // The id is shown in the page header (top level) or in the item's own header (nested items).
@@ -446,14 +595,33 @@ function Fields({ obj, depth, correct }: { obj: Obj; depth: number; correct?: un
   return (
     <dl className={cx('flex flex-col', depth === 0 ? 'gap-6' : 'gap-3')}>
       {keys.map((k) => (
-        <Field key={k} name={k} value={obj[k]} depth={depth} correct={k === 'options' ? right : undefined} />
+        <Field
+          key={k}
+          name={k}
+          value={obj[k]}
+          depth={depth}
+          parent={parent}
+          correct={k === 'options' ? right : undefined}
+        />
       ))}
     </dl>
   );
 }
 
-function Field({ name, value, depth, correct }: { name: string; value: unknown; depth: number; correct?: unknown }) {
-  const label = fieldLabel(name);
+function Field({
+  name,
+  value,
+  depth,
+  correct,
+  parent,
+}: {
+  name: string;
+  value: unknown;
+  depth: number;
+  correct?: unknown;
+  parent?: string;
+}) {
+  const label = fieldLabel(name, parent);
   if (name === 'sources' && isSourceList(value))
     return (
       <Row label={label} depth={depth}>
@@ -474,6 +642,24 @@ function Field({ name, value, depth, correct }: { name: string; value: unknown; 
             <Topic key={String(id)} id={String(id)} />
           ))}
         </span>
+      </Row>
+    );
+  if (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((v) => isObj(v) && Object.values(v).every((x) => typeof x === 'number'))
+  )
+    // Small numeric records, such as the waves of an ECG complex: one line each.
+    return (
+      <Row label={label} depth={depth}>
+        <ol className="flex flex-col gap-1">
+          {value.map((v, i) => (
+            <li key={i} className="flex items-baseline gap-3">
+              <span className="tabular text-xs text-pearl-3">{i + 1}.</span>
+              <Inline obj={v as Obj} parent={name} />
+            </li>
+          ))}
+        </ol>
       </Row>
     );
   if (Array.isArray(value) && value.length > 0 && value.every(isObj))
@@ -507,7 +693,7 @@ function Field({ name, value, depth, correct }: { name: string; value: unknown; 
                     </span>
                   ) : null}
                 </div>
-                <Fields obj={v} depth={depth + 1} />
+                <Fields obj={v} depth={depth + 1} parent={name} />
               </li>
             );
           })}
@@ -526,10 +712,10 @@ function Field({ name, value, depth, correct }: { name: string; value: unknown; 
     return (
       <Row label={label} depth={depth}>
         {flat ? (
-          <Inline obj={value} />
+          <Inline obj={value} parent={name} />
         ) : (
           <div className="border-l border-hairline-strong pl-4">
-            <Fields obj={value} depth={depth + 1} />
+            <Fields obj={value} depth={depth + 1} parent={name} />
           </div>
         )}
       </Row>
@@ -549,12 +735,16 @@ export function ReviewContent({ data }: { data: unknown }) {
 
 /** `keyPoints[1]` → «Punti chiave › 2», `sources[0].locator` → «Fonti › 1 › Capitolo o sezione». */
 export function pathLabel(path: string): string {
+  let parent: string | undefined;
   return path
     .split(/\.|(?=\[)/)
     .filter(Boolean)
     .map((seg) => {
       const m = /^\[(\d+)\]$/.exec(seg);
-      return m ? String(Number(m[1]) + 1) : fieldLabel(seg);
+      if (m) return String(Number(m[1]) + 1);
+      const label = fieldLabel(seg, parent);
+      parent = seg;
+      return label;
     })
     .join(' › ');
 }

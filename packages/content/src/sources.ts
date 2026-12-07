@@ -108,6 +108,55 @@ export const SOURCES: Source[] = [
     url: 'https://doi.org/10.1093/eurheartj/ehv318',
   },
   {
+    id: 'src.aha_ecg_2009_ivcd',
+    kind: 'guideline',
+    citation:
+      'Surawicz B, Childers R, Deal BJ, Gettes LS. AHA/ACCF/HRS recommendations for the standardization and interpretation of the electrocardiogram: part III: intraventricular conduction disturbances. Circulation. 2009;119(10):e235–e240.',
+    url: 'https://doi.org/10.1161/CIRCULATIONAHA.108.191095',
+  },
+  {
+    id: 'src.aha_ecg_2009_qt',
+    kind: 'guideline',
+    citation:
+      'Rautaharju PM, Surawicz B, Gettes LS. AHA/ACCF/HRS recommendations for the standardization and interpretation of the electrocardiogram: part IV: the ST segment, T and U waves, and the QT interval. Circulation. 2009;119(10):e241–e250.',
+    url: 'https://doi.org/10.1161/CIRCULATIONAHA.108.191096',
+  },
+  {
+    id: 'src.acc_aha_brady_2018',
+    kind: 'guideline',
+    citation:
+      'Kusumoto FM, Schoenfeld MH, Barrett C, et al. 2018 ACC/AHA/HRS guideline on the evaluation and management of patients with bradycardia and cardiac conduction delay. J Am Coll Cardiol. 2019;74(7):e51–e156.',
+    url: 'https://doi.org/10.1016/j.jacc.2018.10.044',
+  },
+  {
+    id: 'src.esc_af_2024',
+    kind: 'guideline',
+    citation:
+      'Van Gelder IC, Rienstra M, Bunting KV, et al. 2024 ESC Guidelines for the management of atrial fibrillation developed in collaboration with the European Association for Cardio-Thoracic Surgery (EACTS). Eur Heart J. 2024;45(36):3314–3414.',
+    url: 'https://doi.org/10.1093/eurheartj/ehae176',
+  },
+  {
+    id: 'src.acc_aha_svt_2015',
+    kind: 'guideline',
+    citation:
+      'Page RL, Joglar JA, Caldwell MA, et al. 2015 ACC/AHA/HRS guideline for the management of adult patients with supraventricular tachycardia. Circulation. 2016;133:e506–e574.',
+    url: 'https://doi.org/10.1161/CIR.0000000000000311',
+  },
+  {
+    id: 'src.esc_svt_2019',
+    kind: 'guideline',
+    citation:
+      'Brugada J, Katritsis DG, Arbelo E, et al. 2019 ESC Guidelines for the management of patients with supraventricular tachycardia. Eur Heart J. 2020;41(5):655–720.',
+    url: 'https://doi.org/10.1093/eurheartj/ehz467',
+  },
+  {
+    id: 'src.aha_va_2017',
+    kind: 'guideline',
+    citation:
+      'Al-Khatib SM, Stevenson WG, Ackerman MJ, et al. 2017 AHA/ACC/HRS guideline for management of patients with ventricular arrhythmias and the prevention of sudden cardiac death. J Am Coll Cardiol. 2018;72(14):e91–e220.',
+    url: 'https://doi.org/10.1016/j.jacc.2017.10.054',
+  },
+  {
     id: 'src.hra_heart',
     kind: 'model',
     citation:

@@ -34,7 +34,7 @@ export default defineConfig({
     { name: 'public', testMatch: /public\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'desktop',
-      testMatch: /(study|environments|review|ocr)\.spec\.ts/,
+      testMatch: /(study|environments|review|ocr|ecg)\.spec\.ts/,
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: STUDENT_STATE },
     },

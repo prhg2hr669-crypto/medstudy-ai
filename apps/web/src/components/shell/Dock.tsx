@@ -11,6 +11,11 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** The dock entry of a page: the most specific match, so the ECG lab does not light HeartLab up as well. */
+function activeHref(pathname: string, items: NavItem[]): string | undefined {
+  return items.filter((i) => isActive(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}
+
 function DockLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
   return (
@@ -37,6 +42,7 @@ export function Dock({ role }: { role: 'student' | 'reviewer' | 'admin' }) {
   const [open, setOpen] = useState(false);
   const staff = staffItems(role);
   const groups = staff.length ? [...NAV_GROUPS, { label: 'Gestione', items: staff }] : NAV_GROUPS;
+  const current = activeHref(pathname, groups.flatMap((g) => g.items));
   return (
     <>
       <nav aria-label="Ambienti" className="scrollbar-thin hidden w-56 shrink-0 flex-col gap-5 overflow-y-auto border-r border-hairline px-3 py-5 lg:flex">
@@ -45,7 +51,7 @@ export function Dock({ role }: { role: 'student' | 'reviewer' | 'admin' }) {
             <div className="eyebrow mb-1.5 px-3">{g.label}</div>
             <div className="flex flex-col gap-0.5">
               {g.items.map((item) => (
-                <DockLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+                <DockLink key={item.href} item={item} active={item.href === current} />
               ))}
             </div>
           </div>
@@ -88,7 +94,7 @@ export function Dock({ role }: { role: 'student' | 'reviewer' | 'admin' }) {
                 <div key={g.label}>
                   <div className="eyebrow mb-1.5 px-3">{g.label}</div>
                   {g.items.map((item) => (
-                    <DockLink key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={() => setOpen(false)} />
+                    <DockLink key={item.href} item={item} active={item.href === current} onNavigate={() => setOpen(false)} />
                   ))}
                 </div>
               ))}

@@ -1,6 +1,7 @@
 import { ANATOMY_STRUCTURES, GRAPH, ORAL_RUBRICS, TOPICS, TOPIC_BY_ID, subtreeOf } from '@medstudy/content';
 import { EXPERIMENTS } from '@medstudy/physio';
 import { SCENARIOS } from '@medstudy/sim';
+import { ECG_PATTERNS } from '@medstudy/sim/ecg-lab';
 
 /** Areas of the knowledge graph used by pickers (quiz, flashcards, documents). */
 export function topicAreas(): { id: string; title: string; topicIds: string[] }[] {
@@ -39,7 +40,12 @@ export function topicLinks(topicId: string): TopicLink[] {
   const links: TopicLink[] = [];
   for (const s of ANATOMY_STRUCTURES.filter((x) => x.topicId === topicId))
     links.push({ href: `/anatomia?structure=${s.id}`, label: `${s.names.it} in Anatomia 3D`, environment: 'anatomy' });
-  if (HEARTLAB_TOPICS.test(topicId)) links.push({ href: `/heartlab?topic=${topicId}`, label: 'Guardalo accadere in HeartLab', environment: 'heartlab' });
+  const patterns = ECG_PATTERNS.filter((p) => p.topicId === topicId);
+  // A rhythm disorder is taught by its tracings in the ECG lab; the cycle model only beats in sinus rhythm.
+  if (HEARTLAB_TOPICS.test(topicId) && (!patterns.length || topicId === 'cv.ep.normal_ecg'))
+    links.push({ href: `/heartlab?topic=${topicId}`, label: 'Guardalo accadere in HeartLab', environment: 'heartlab' });
+  for (const p of patterns)
+    links.push({ href: `/heartlab/ecg?pattern=${p.id}`, label: `Laboratorio ECG: ${p.title}`, environment: 'heartlab' });
   for (const e of EXPERIMENTS.filter((x) => x.topicId === topicId))
     links.push({ href: `/biolab?experiment=${e.id}`, label: `Esperimento: ${e.title}`, environment: 'biolab' });
   for (const sc of SCENARIOS) {

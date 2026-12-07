@@ -2,7 +2,15 @@ import { createHash } from 'node:crypto';
 import { ANATOMY_STRUCTURES, CARDS, ORAL_RUBRICS, QUESTIONS, TOPICS, TOPIC_BY_ID } from '@medstudy/content';
 import { DEFAULT_PARAMS, EXPERIMENTS, MODEL_ABOUT, PATHOLOGIES, REFERENCE_RANGES } from '@medstudy/physio';
 import { SCENARIOS } from '@medstudy/sim';
-import { ECG_PROFILES } from '@medstudy/sim/ecg12';
+import {
+  ECG_PATTERNS,
+  defaultValues,
+  patternFacts,
+  specFor,
+  type EcgPattern,
+  type ParamValues,
+} from '@medstudy/sim/ecg-lab';
+import { ECG_PROFILES, complexesFor, ecgSchedule, type Morphology } from '@medstudy/sim/ecg12';
 import { canonical, REVIEW_KINDS, stableJson, type ReviewKind } from '@/lib/review';
 import { slugOfScenario } from './catalog';
 
@@ -49,6 +57,27 @@ function item(
 
 const clip = (s: string, n = 110) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+/**
+ * What a reviewer signs for an ECG lab pattern: the texts, the reading key,
+ * the measurements at the default values and the waveforms of every complex
+ * it can draw, so a change to the drawing asks for a new review too.
+ */
+function labReviewData(p: EcgPattern): object {
+  const choices = p.params.flatMap((x) => (x.kind === 'choice' ? [x] : []));
+  let combos: ParamValues[] = [defaultValues(p)];
+  for (const c of choices) combos = combos.flatMap((v) => c.options.map((o) => ({ ...v, [c.id]: o.value })));
+  const morphs = new Set<Morphology>();
+  for (const v of combos) for (const beat of ecgSchedule(specFor(p, v)).ventricular) morphs.add(beat.morph);
+  const complexes = complexesFor(p.profile);
+  const { reading, ...rest } = p;
+  return {
+    ...rest,
+    readingKey: reading,
+    measured: patternFacts(p, defaultValues(p)),
+    complexes: Object.fromEntries([...morphs].sort().map((m) => [m, complexes[m]])),
+  };
+}
+
 function build(): ReviewItem[] {
   return [
     ...SCENARIOS.map((s) => {
@@ -65,6 +94,16 @@ function build(): ReviewItem[] {
     ...EXPERIMENTS.map((e) => item('experiment', e.id, e.title, e.topicId, e, `/biolab?experiment=${e.id}`)),
     ...PATHOLOGIES.map((p) => item('pathology', p.id, p.title, p.topicId, p, `/biolab?pathology=${p.id}`)),
     ...Object.values(ECG_PROFILES).map((p) => item('ecg', p.id, p.label, null, p, null)),
+    ...ECG_PATTERNS.map((p) =>
+      item(
+        'ecg',
+        `lab.${p.id}`,
+        `Laboratorio ECG · ${p.title}`,
+        p.topicId,
+        labReviewData(p),
+        `/heartlab/ecg?pattern=${p.id}`,
+      ),
+    ),
     item(
       'model',
       'cardio0d',

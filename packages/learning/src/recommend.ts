@@ -52,7 +52,32 @@ export function daysUntil(date: string, now: Date): number {
   return Math.round((d - today) / DAY);
 }
 
-function environmentFor(topicId: string): Pick<Recommendation, 'kind' | 'href' | 'title'> | null {
+/**
+ * Rhythm topics practised by reading tracings in the HeartLab ECG lab, as a
+ * guided reading drawn from one group of patterns (the groups of
+ * packages/sim/src/ecg-lab.ts; null draws from all of them).
+ */
+const ECG_READING: Record<string, { group: string | null; title: string }> = {
+  'cv.ep.normal_ecg': { group: null, title: 'tutti i quadri' },
+  'cv.ep.sinus_rhythms': { group: 'sinus', title: 'ritmo sinusale' },
+  'cv.ep.atrial_fibrillation': { group: 'supraventricular', title: 'aritmie sopraventricolari' },
+  'cv.ep.atrial_flutter': { group: 'supraventricular', title: 'aritmie sopraventricolari' },
+  'cv.ep.av_block': { group: 'av', title: 'conduzione atrioventricolare' },
+  'cv.ep.bundle_branch_block': { group: 'branches', title: 'conduzione nelle branche' },
+  'cv.ep.ventricular_arrhythmias': { group: 'ventricular', title: 'aritmie ventricolari' },
+};
+
+function environmentFor(
+  topicId: string,
+): (Pick<Recommendation, 'kind' | 'href' | 'title'> & { reason?: string }) | null {
+  const ecg = ECG_READING[topicId];
+  if (ecg)
+    return {
+      kind: 'heartlab',
+      href: `/heartlab/ecg?mode=lettura${ecg.group ? `&gruppo=${ecg.group}` : ''}`,
+      title: `Lettura guidata di ECG: ${ecg.title}`,
+      reason: `“${title(topicId)}” è in consolidamento: leggere qualche tracciato con metodo, passo per passo, lo rende un riconoscimento sicuro.`,
+    };
   if (
     topicId.startsWith('cv.physio') ||
     topicId === 'cv.path.aortic_stenosis' ||
@@ -206,9 +231,12 @@ export function recommend(input: RecommendInput): Recommendation[] {
       const env = environmentFor(x.topicId);
       if (env)
         push({
-          ...env,
+          kind: env.kind,
+          href: env.href,
+          title: env.title,
           topicId: x.topicId,
-          reason: `“${title(x.topicId)}” è in consolidamento: vederlo in azione aiuta a fissare il meccanismo.`,
+          reason:
+            env.reason ?? `“${title(x.topicId)}” è in consolidamento: vederlo in azione aiuta a fissare il meccanismo.`,
           minutes: 15,
           priority: 40,
         });

@@ -3,7 +3,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Rhythm } from '@medstudy/sim';
-import { Ecg12Paper } from './Ecg12Paper';
+import { sinusSpec } from '@medstudy/sim/ecg12';
+import { Ecg12Paper } from '@/components/ecg/Ecg12Paper';
+import { pvcEveryFor } from './rhythm';
 
 /** The 12-lead tracing in a modal (native <dialog>: focus trap, Esc and backdrop for free). */
 export function EcgDialog({
@@ -56,7 +58,11 @@ export function EcgDialog({
               <X className="size-5" aria-hidden />
             </button>
           </div>
-          <Ecg12Paper profile={profile} hr={hr} rhythm={rhythm} caption="Tracciato generato dal modello, non registrato da un paziente" />
+          <Ecg12Paper
+            spec={sinusSpec({ profile, hr, seconds: 10, pvcEvery: pvcEveryFor(rhythm), startAt: 0.35 })}
+            ariaDetail={`frequenza ${Math.round(hr)} al minuto`}
+            caption="Tracciato generato dal modello, non registrato da un paziente"
+          />
           {children}
         </div>
       ) : null}
