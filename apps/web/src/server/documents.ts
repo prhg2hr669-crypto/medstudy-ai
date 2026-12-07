@@ -2,7 +2,8 @@ import { and, count, desc, eq, gte, sql } from 'drizzle-orm';
 import { PLANS, analyzeDocument, chunkToSource, monthStart, type PlanId, type RetrievedItem } from '@medstudy/ai';
 import { toOrTsQuery } from '@medstudy/db';
 import { getDb, schema as s } from './db';
-import { ExtractionError, MAX_UPLOAD_BYTES, extractPdf, extractText, kindOf } from './extract';
+import { OCR_MIN_CARD_CONFIDENCE, type OcrResult } from '@/lib/ocr';
+import { ExtractionError, MAX_UPLOAD_BYTES, extractPdf, extractText, kindOf, mergeOcr, type OcrApplied } from './extract';
 import { createCards } from './flashcards';
 import { recordEvents } from './learning';
 
@@ -14,6 +15,8 @@ export interface StoredAnalysis {
   stats: { pages: number; words: number; chunks: number; textPages: number };
   emptyPages: number[];
   questions: number;
+  /** Pages read by text recognition in the student's browser (absent on documents without scans). */
+  ocr?: OcrApplied | null;
 }
 
 export async function documentsThisMonth(userId: string, now = new Date()): Promise<number> {
@@ -35,14 +38,15 @@ const titleFrom = (filename: string) =>
 export type UploadResult = { ok: true; id: string } | { ok: false; error: string; status: number };
 
 /**
- * Upload pipeline, all local and free: extract text, analyse it (topics,
- * summary, cloze cards), store pages and chunks for search, and turn the
- * definitional sentences into completion questions for the quiz engine.
+ * Upload pipeline, all local and free: extract text (scanned pages take the
+ * text the browser recognised), analyse it (topics, summary, cloze cards),
+ * store pages and chunks for search, and turn the definitional sentences into
+ * completion questions for the quiz engine.
  */
 export async function uploadDocument(
   userId: string,
   plan: PlanId,
-  file: { name: string; type: string; bytes: Uint8Array },
+  file: { name: string; type: string; bytes: Uint8Array; ocr?: OcrResult | null },
   now = new Date(),
 ): Promise<UploadResult> {
   const quotas = PLANS[plan].quotas;
@@ -68,13 +72,20 @@ export async function uploadDocument(
     if (e instanceof ExtractionError) return { ok: false, status: 422, error: e.message };
     throw e;
   }
+  let ocr: OcrApplied | null = null;
+  if (kind === 'pdf') ({ pages: extracted.pages, ocr } = mergeOcr(extracted.pages, file.ocr));
   const analysis = analyzeDocument(extracted.pages);
   if (analysis.stats.textPages === 0)
     return {
       ok: false,
       status: 422,
-      error: 'Non ho trovato testo selezionabile: sembra una scansione. Il riconoscimento del testo (OCR) non è ancora disponibile.',
+      error: file.ocr?.pages.length
+        ? 'Il riconoscimento del testo non ha trovato testo leggibile: prova con una scansione più nitida e dritta (almeno 200 dpi).'
+        : 'Non ho trovato testo selezionabile: sembra una scansione. Caricalo dalla pagina Documenti con il riconoscimento del testo (OCR) attivo.',
     };
+  // Recognised text can misread words: sentences from uncertain pages do not become flashcards or questions.
+  const uncertain = new Set(ocr?.pages.filter((p) => p.confidence < OCR_MIN_CARD_CONFIDENCE).map((p) => p.pageNumber));
+  const cards = analysis.cards.filter((c) => !uncertain.has(c.pageNumber));
 
   const db = await getDb();
   const title = titleFrom(file.name);
@@ -102,7 +113,7 @@ export async function uploadDocument(
         await tx.insert(s.chunkTopics).values(c.topics.map((t) => ({ chunkId: chunk!.id, topicId: t.topicId, score: t.score })));
     }
     const hex = docId.replace(/-/g, '');
-    const questions = analysis.cards.map((card, n) => {
+    const questions = cards.map((card, n) => {
       const sentence = card.front.replace('_____', card.answer);
       return {
         id: `q.doc.${hex}.${n}`,
@@ -132,10 +143,11 @@ export async function uploadDocument(
     const stored: StoredAnalysis = {
       topics: analysis.topics,
       summary: analysis.summary,
-      cards: analysis.cards,
+      cards,
       stats: analysis.stats,
       emptyPages: analysis.emptyPages,
       questions: questions.length,
+      ocr,
     };
     await tx.update(s.documents).set({ status: 'ready', analysis: stored }).where(eq(s.documents.id, docId));
     return docId;
@@ -182,7 +194,9 @@ export async function documentPage(userId: string, id: string, pageNumber: numbe
     .select()
     .from(s.documentPages)
     .where(and(eq(s.documentPages.documentId, id), eq(s.documentPages.pageNumber, pageNumber)));
-  return page ? { title: doc.title, pageNumber, pageCount: doc.pageCount, text: page.text } : null;
+  if (!page) return null;
+  const ocr = doc.analysis?.ocr?.pages.find((p) => p.pageNumber === pageNumber);
+  return { title: doc.title, pageNumber, pageCount: doc.pageCount, text: page.text, ocr: ocr ? { confidence: ocr.confidence } : null };
 }
 
 export async function deleteDocument(userId: string, id: string): Promise<boolean> {

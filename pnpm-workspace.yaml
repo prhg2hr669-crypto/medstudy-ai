@@ -4,3 +4,6 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+# tesseract.js only prints a donation message after install.
+ignoredBuiltDependencies:
+  - tesseract.js

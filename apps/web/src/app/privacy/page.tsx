@@ -11,7 +11,10 @@ export default function Privacy() {
         <li>Account: nome, email, password (conservata solo come hash scrypt, mai in chiaro).</li>
         <li>Profilo di studio: ateneo, anno, strategia di insegnamento preferita, minuti giornalieri, esami e date.</li>
         <li>Attività di apprendimento: risposte a quiz e interrogazioni, ripassi delle flashcard, decisioni nei casi simulati, esperimenti.</li>
-        <li>Documenti che carichi: testo estratto, pagine e analisi, usati solo per il tuo studio.</li>
+        <li>
+          Documenti che carichi: testo estratto, pagine e analisi, usati solo per il tuo studio. Il testo delle pagine scansionate è riconosciuto (OCR) nel tuo
+          browser, senza servizi esterni; del file caricato conserviamo solo il testo, non il file.
+        </li>
         <li>Consensi, con data e versione.</li>
         <li>
           Solo per i medici revisori: le decisioni di revisione dei contenuti, con il nome scelto per la firma, la data, le verifiche spuntate e le
