@@ -2,7 +2,7 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-07 — scanned PDFs are read by OCR in the student's browser, with the Italian model and no external service (D-035). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
+Last update: 2026-12-07 — the HeartLab ECG lab: 16 synthetic teaching tracings to explore with calipers, a ladder diagram and the conduction map, and a guided reading graded on the drawing itself (D-036). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
 
 ## Current phase
 
@@ -13,7 +13,8 @@ Build order D-007, steps 1 to 9 done (architecture → design system → core st
 - PR #3 (second clinical case, engine extensions D-028 to D-031, 2026 ESC heart-failure update) is merged into `main` (6 Dec 2026).
 - PR #4 (security hardening, D-032 and D-033) is merged into `main` (6 Dec 2026).
 - PR #5 (medical review console, D-034) is merged into `main` (6 Dec 2026).
-- PR #6: OCR of scanned PDFs in the browser (D-035), 7 Dec 2026.
+- PR #6 (OCR of scanned PDFs in the browser, D-035) is merged into `main` (7 Dec 2026).
+- PR #7: the HeartLab ECG lab (D-036), 7 Dec 2026.
 - From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
@@ -22,11 +23,11 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-07 | Command |
 |---|---|---|
-| Unit tests | 190 passing: physio 42, ai 48, learning 22, sim 24, content 14, db 12, web 28 | `pnpm test` |
-| End-to-end | 28 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 16 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, and a scanned PDF read by OCR), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 218 passing: physio 42, ai 48, learning 23, sim 47, content 14, db 12, web 32 | `pnpm test` |
+| End-to-end | 30 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 18 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, and the ECG lab with a guided reading graded again by the server), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
-| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026 | |
+| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026; the ECG lab at 1440 px and 390 px (explore, guided reading with feedback, the outcome with the ladder diagram and the conduction map, the review console page of a pattern) on 7 Dec 2026 | |
 
 The end-to-end suite fails a test on any browser console error or uncaught page error, so a scenario that "works" while logging errors does not pass.
 
@@ -41,32 +42,33 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 | Medical review console | verified | Reviewer role named by an admin among existing accounts; `/revisione` with the queue (items changed since their review first, then those never reviewed), search and filters; every item laid out field by field in Italian with sources shown as citations; a checklist per kind of content; approve or request changes with a note; history; field-by-field differences since the last decision; Markdown to-do list for the content team; append-only decisions with an audit entry. Students see «Rivisto da …» with the date on topics, cards, questions, cases, structures, experiments, rubrics and the model, and «Bozza» otherwise | No reviewer named yet (paid, needs approval) |
 | Curriculum configuration | verified | 43 Italian universities, 2 degree programmes, 15 subjects, exams with date and format that drive the plan | Programme-specific syllabi |
 | Medical AI Core | verified | One gateway: rate limit, real-patient refusal, deterministic grading, kill switch, plan quotas, per-user and global monthly budget checked against the worst-case cost, answer cache, fallback to the local professor; usage ledger and admin page | Paid provider off until Antonio approves a key and a cap |
-| AI Professor | verified | Offline professor grounded in 51 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
+| AI Professor | verified | Offline professor grounded in 57 curated cards and the student's documents, 4 teaching strategies, citations, uncertainty, scene actions, dictation via the browser | Free-form explanations need the paid model |
 | Document Intelligence | verified | PDF (pdf.js), text and Markdown up to 20 MB; scanned pages read by OCR in the browser (Tesseract, Italian model, progress and cancel, labelled with their confidence, D-035); pages, Italian full-text search, links to the syllabus, suggested flashcards | No vector search (D-023); handwriting, tables and two-column layouts come out poorly from OCR |
-| Quiz engine | verified | 81 questions (multiple choice, true/false, completion, clinical, open), practice, exam and check modes, explanations with sources | Bank covers the cardiovascular core only |
-| Smart flashcards (FSRS) | verified | 51 curated cards plus the student's own, FSRS scheduling (ts-fsrs, MIT), review queue, search | |
+| Quiz engine | verified | 89 questions (multiple choice, true/false, completion, clinical, open), practice, exam and check modes, explanations with sources | Bank covers the cardiovascular core only |
+| Smart flashcards (FSRS) | verified | 57 curated cards plus the student's own, FSRS scheduling (ts-fsrs, MIT), review queue, search | |
 | Oral exam simulator | verified | 5 rubrics, spoken or typed answers, follow-ups, report of covered and missing points | Evaluation by the paid model is off (rubric matching only) |
 | Adaptive learning engine | verified | Append-only learning events from every environment, 7 topic states with the evidence behind each | |
 | Study planner | verified | Daily plan from exams, available minutes and topic states; "Oggi" explains why each item is there | |
 | Learning analytics | verified | Progress page: state and evidence of every topic | Cohort analytics |
-| HeartLab | verified | HRA heart (CC BY 4.0) with labelled schematics, driven by the 0D model: Wiggers diagram, PV loop, synthetic lead II, S1/S2, flow particles, speeds 0.1× to 1×, 7 pathology presets | Section planes, inside view |
+| HeartLab | verified | HRA heart (CC BY 4.0) with labelled schematics, driven by the 0D model: Wiggers diagram, PV loop, synthetic lead II, S1/S2, flow particles, speeds 0.1× to 1×, 7 pathology presets. ECG lab (`/heartlab/ecg`, D-036): 16 synthetic teaching patterns (sinus rhythms, atrial fibrillation and flutter, five AV blocks, bundle branch blocks, extrasystoles, ventricular tachycardia, anterior STEMI, left ventricular hypertrophy with strain) with adjustable rate, PR and conduction; 12-lead on paper, rhythm strip with calipers, ladder diagram and the conduction system lit by each impulse; measurements, mechanism and cited criteria; guided reading in eight steps graded on the drawing, saved to the learner model, linked from the topics and proposed by the daily plan | Section planes, inside view; the ECG tracings are synthetic (real recordings wait for the PTB-XL decision) |
 | Anatomy Universe | verified | 31 structures (14 from the HRA mesh, 17 labelled schematics) with Italian, English and Latin names, layers, isolate, transparency, 6 standard views, search, "find the structure" quiz | 45-structure target, anatomist review |
 | Virtual Hospital | verified | Two cases: anterior STEMI and acute pulmonary oedema from hypertensive heart failure. Bedside monitor, patient dialogue from the fact sheet, examination, orders, synthetic 12-lead ECG on paper (normal, STEMI, left ventricular hypertrophy with strain), treatments whose effect arrives later on the case clock, deterioration that can end the case, debrief against the rubric with case time targets drawn on the timeline and, for the oedema case, the treatment explained on the 0D model (pressure–volume loops before and after nitrates) | Two scenarios; clinician review |
 | BioLab | verified | 4 experiments (Frank–Starling, afterload, contractility, heart rate): predict, run, compare, explain; 7 pathology presets to explore | |
-| Knowledge Universe | verified | 93 topics and 96 links as a 3D sky lit by the student's states, search, prerequisite path, filters, deep links, list fallback without WebGL | |
+| Knowledge Universe | verified | 99 topics and 108 links as a 3D sky lit by the student's states, search, prerequisite path, filters, deep links, list fallback without WebGL | |
 | Subscription architecture | verified | Free, Premium and Pro plans with quotas enforced by the gateway; plan page shows usage | No payment provider (needs approval); plan switch only for admin and development |
 | Mobile experience | verified | Responsive at 390 px, installable web app (manifest, icons, service worker), offline page | Native app (Expo) planned |
 | VR architecture | planned | `xr-spatial-tracking=(self)` already allowed; scenes and entity IDs are reusable | No WebXR session or VR UI yet |
 
 ## Content status
 
-All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments, the ECG tracings, the physiology model: 278 items) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off in the review console (D-034). A signed item shows the reviewer's name and date, and becomes a draft again as soon as its file changes. No reviewer has been named yet, so today everything is a draft. Sources are listed per item (19 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
+All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments, the ECG tracings and the patterns of the ECG lab, the physiology model: 314 items) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off in the review console (D-034). A signed item shows the reviewer's name and date, and becomes a draft again as soon as its file changes. No reviewer has been named yet, so today everything is a draft. Sources are listed per item (26 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
 
 ## Known limits
 
 - Two clinical scenarios (anterior STEMI, acute pulmonary oedema) and the cardiovascular syllabus only.
 - The acute heart-failure treatment recommendations in the oedema case cite the 2021 ESC guidelines, superseded by the 2026 edition (published 28 Aug 2026): the classification (HFrEF < 50%, HFpEF ≥ 50%) already follows 2026, and the reviewer checks each acute recommendation against it (D-030).
 - The physiology model has no neural or hormonal regulation; each limit is stated next to the experiment.
+- The ECG lab draws clean synthetic tracings: no noise, artefacts or beat-to-beat variability of real recordings, and 16 patterns (no pre-excitation, junctional rhythms, electrolyte disorders or pacemakers yet).
 - OCR reads printed Italian well; handwriting, tables and multi-column pages come out poorly, and a PDF whose own text layer is garbled is not re-read. Search is keyword-based, not semantic.
 
 ## Blocked on Antonio / external
@@ -75,7 +77,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 |---|---|---|
 | AI API key with a hard monthly cap | Free-form answers, oral evaluation and debrief by the paid model; until then the offline professor runs | Usage-based, capped (needs approval) |
 | Physician, clinician and anatomist reviewers | Medical sign-off before students see content as final; the review console is ready for them (D-034) | Paid (needs approval) |
-| PTB-XL real ECG traces | Real tracings in the case and an ECG lab (CC BY 4.0, attribution) | Free, licensing decision |
+| PTB-XL real ECG traces | Real tracings next to the synthetic ones, in the cases and the ECG lab (CC BY 4.0, attribution) | Free, licensing decision |
 | Hosting, cloud database and email (Vercel, Supabase, an email provider) | Public beta, password reset, Google sign-in | Free tiers first (needs approval to publish) |
 | Payment provider (Stripe) | Paid plans | Per-transaction fees (needs approval) |
 | 20 interviews + survey (≥150 students) | Validate H1–H5 | Antonio's time |
@@ -87,7 +89,7 @@ Blocks in Antonio's priority order (6 Dec 2026), each one tested, documented and
 1. ~~Security: content security policy and rate limits in the database~~ (done, D-032, D-033).
 2. ~~Medical review console: a reviewer role that signs off draft content item by item, with an audit trail~~ (done, D-034).
 3. ~~Documents: OCR of scanned PDFs in the browser~~ (done, D-035).
-4. HeartLab: an ECG lab (rhythms, blocks, guided reading) on the synthetic 12-lead generator.
+4. ~~HeartLab: an ECG lab (rhythms, blocks, guided reading) on the synthetic 12-lead generator~~ (done, D-036).
 5. HeartLab: echocardiographic section planes.
 6. Virtual Hospital: a third case, atrial fibrillation with a fast ventricular rate.
 7. BioLab: the cardiomyocyte (action potential and drugs).

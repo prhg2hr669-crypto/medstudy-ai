@@ -92,6 +92,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 |---|---|---|---|
 | `POST /anatomy` | student | `{ structureId, found: boolean, attempts (1–5) }` | `{ outcome }`: first try counts as correct, later tries as partial |
 | `POST /biolab` | student | `{ experimentId, prediction, value }` | `{ correct, expected, limit }`; the model's limit is always returned with the result |
+| `POST /ecg/readings` | student | `{ patternId (≤40), values: { [param]: string \| number }, seed (1–2³¹), answers: { rate?, rhythm?, p?, pr?, qrs?, axis?, st?, diagnosis? } }` (each answer a string of at most 40 characters or a number 0–1000, `null` for a skipped step) | `{ patternId, steps: [{ step, outcome, answer, expected, explanation }], score, max, facts }`: the server draws the same tracing from the seed and grades it again, so the client's score is never trusted; unknown values fall back to the pattern's defaults and numbers are snapped to the slider step and clamped to its range; records a learning event on the pattern's topic (`ecg_reading`, weight 0.8) and, for patterns outside the normal ECG, one for the systematic reading on `cv.ep.normal_ecg` (weight 0.5); `404` for an unknown pattern (D-036) |
 | `GET /sim` | student | | `{ scenarios, recent }` (public scenario data only; two cases today, anterior STEMI and acute pulmonary oedema) |
 | `POST /sim` | student | `{ scenarioId }` | `201` with the session and the public state |
 | `GET /sim/{id}` | student | | the session; once it has ended, also the debrief and `extras` (a debrief stored before engine 0.3 is completed with its milestones and the action that ended the case when read, D-028) |
@@ -99,7 +100,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 
 ### Medical review
 
-Curated content (278 items in 10 kinds: scenarios, cards, questions, topics, oral rubrics, anatomical structures, BioLab experiments, pathology presets, synthetic ECG tracings, the physiology model) is signed off version by version (D-034). An item's version is the SHA-256 of its canonical JSON; its state is `unreviewed`, `approved`, `changes_requested` or `stale` (the file changed after the last decision). Student-facing endpoints and pages show a **review mark** `{ state, reviewerName?, at? }`, with the reviewer's name and date only when the current version is approved.
+Curated content (314 items in 10 kinds: scenarios, cards, questions, topics, oral rubrics, anatomical structures, BioLab experiments, pathology presets, synthetic ECG tracings and the 16 patterns of the ECG lab, the physiology model) is signed off version by version (D-034). An item's version is the SHA-256 of its canonical JSON; its state is `unreviewed`, `approved`, `changes_requested` or `stale` (the file changed after the last decision). Student-facing endpoints and pages show a **review mark** `{ state, reviewerName?, at? }`, with the reviewer's name and date only when the current version is approved.
 
 | Method and path | Access | Body | Response |
 |---|---|---|---|
@@ -114,7 +115,7 @@ Curated content (278 items in 10 kinds: scenarios, cards, questions, topics, ora
 |---|---|
 | `@medstudy/content` | Topics and edges, knowledge cards, questions, diagnostic set, oral rubrics, anatomy structures, sources, curriculum seeds, `CONTENT_VERSION` |
 | `@medstudy/physio` | `CardioSimulation` (0D time-varying elastance + Windkessel, fixed-step RK4), `runToSteadyState`, default parameters and reference ranges, `PATHOLOGIES` presets, `EXPERIMENTS` with expected results and stated limits, synthetic lead II ECG |
-| `@medstudy/sim` | Scenario schema, the pure engine `act(scenario, state, action) → { state, events }` with delayed effects and deterioration, the debrief with `milestonesOf` and `outcomeOf`, the two scenarios, 12-lead ECG generator (normal, anterior STEMI, left ventricular hypertrophy with strain) |
+| `@medstudy/sim` | Scenario schema, the pure engine `act(scenario, state, action) → { state, events }` with delayed effects and deterioration, the debrief with `milestonesOf` and `outcomeOf`, the two scenarios, 12-lead ECG generator with separate atrial and ventricular schedules (sinus rhythm with extrasystoles, atrial fibrillation and flutter, AV blocks, ventricular tachycardia; normal conduction or bundle branch block; profiles for anterior STEMI and left ventricular hypertrophy with strain) and the facts measured on a strip; `@medstudy/sim/ecg-lab`: the 16 teaching patterns, the guided-reading steps, `readingCase(seed, groups?)` and `gradeReading(patternId, values, seed, answers)` |
 | `@medstudy/learning` | Topic states from learning events, FSRS scheduling, grading, oral evaluation by rubric, planner, recommendations, analytics |
 | `@medstudy/ai` | `AiGateway`, local professor, Anthropic adapter (off without key and budget), plans and quotas, pricing, safety rules, document analysis |
 | `@medstudy/db` | Drizzle schema, generated migrations, PGlite client with migrate and seed |
