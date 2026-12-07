@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Virtual Hospital: versioned clinical scenarios validated by schema, a pure deterministic engine (state, action) \u2192 (state, events), patient dialogue restricted to the fact sheet, synthetic 12-lead ECG and rubric-based debrief. Educational simulation, not clinical guidance.",
+  "description": "Virtual Hospital: versioned clinical scenarios validated by schema, a pure deterministic engine (state, action) \u2192 (state, events), patient dialogue restricted to the fact sheet, synthetic 12-lead ECG with an ECG lab of teaching patterns and guided reading, and rubric-based debrief. Educational simulation, not clinical guidance.",
   "exports": {
     ".": "./src/index.ts",
-    "./ecg12": "./src/ecg12.ts"
+    "./ecg12": "./src/ecg12.ts",
+    "./ecg-lab": "./src/ecg-lab.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

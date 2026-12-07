@@ -8,6 +8,12 @@ const UDMI: SourceRef = { sourceId: 'src.udmi4' };
 const KATZ = (locator: string): SourceRef => ({ sourceId: 'src.katzung15', locator });
 const HF21 = (locator: string): SourceRef => ({ sourceId: 'src.esc_hf_2021', locator });
 const HF26: SourceRef = { sourceId: 'src.esc_hf_2026' };
+const IVCD: SourceRef = { sourceId: 'src.aha_ecg_2009_ivcd' };
+const BRADY18: SourceRef = { sourceId: 'src.acc_aha_brady_2018' };
+const AF24: SourceRef = { sourceId: 'src.esc_af_2024' };
+const SVT15: SourceRef = { sourceId: 'src.acc_aha_svt_2015' };
+const SVT19: SourceRef = { sourceId: 'src.esc_svt_2019' };
+const VA17: SourceRef = { sourceId: 'src.aha_va_2017' };
 
 type CardInput = Omit<KnowledgeCard, 'status' | 'misconceptions'> & {
   misconceptions?: KnowledgeCard['misconceptions'];
@@ -652,6 +658,148 @@ export const CARDS: KnowledgeCard[] = [
       'Un vettore di depolarizzazione che si avvicina a un elettrodo positivo dà una deflessione positiva. Le derivazioni "contigue" sono quelle che guardano la stessa regione: i criteri di STEMI richiedono alterazioni in almeno due di esse.',
     ],
     sources: [G('cap. 11'), UDMI],
+  }),
+
+  card({
+    id: 'card.sinus_rhythms',
+    topicId: 'cv.ep.sinus_rhythms',
+    title: 'Ritmo sinusale, bradicardia e tachicardia sinusale',
+    summary:
+      'Il ritmo è sinusale quando ogni QRS è preceduto da un’onda P di aspetto normale, positiva in I e II e negativa in aVR, con PR costante: la frequenza dice se è normale, lento o veloce.',
+    keyPoints: [
+      'L’impulso nasce nel nodo seno-atriale e attiva gli atri dall’alto a destra verso il basso a sinistra: per questo l’onda P è positiva in I, II e aVF e negativa in aVR.',
+      'Ogni onda P è seguita da un QRS, con PR costante tra 120 e 200 ms.',
+      'Tachicardia sinusale: frequenza sopra 100 al minuto (linee guida ACC/AHA/HRS 2015).',
+      'Bradicardia sinusale: sotto 50 al minuto per le linee guida ACC/AHA/HRS 2018; molti testi usano ancora la soglia di 60.',
+    ],
+    body: [
+      'Il nodo seno-atriale ha la depolarizzazione diastolica spontanea più rapida e per questo comanda il ritmo. La sua frequenza dipende dall’equilibrio tra tono simpatico e vagale: aumenta con l’esercizio, la febbre o l’ipovolemia, diminuisce nel sonno e negli atleti allenati.',
+      'Quando la frequenza sale si accorcia soprattutto la diastole: il segmento T–P si riduce e a frequenze alte l’onda P può sovrapporsi alla T del battito precedente. Si accorcia anche il QT, che per questo va corretto per la frequenza.',
+    ],
+    clinical:
+      'Davanti a una tachicardia sinusale la prima domanda è perché: dolore, febbre, ipovolemia, ipossia, anemia e ansia sono tra le cause più comuni.',
+    sources: [G('cap. 10'), G('cap. 13'), SVT15, BRADY18],
+  }),
+  card({
+    id: 'card.atrial_fibrillation',
+    topicId: 'cv.ep.atrial_fibrillation',
+    title: 'Fibrillazione atriale all’ECG',
+    summary:
+      'Gli atri non si attivano più in modo organizzato: all’ECG mancano onde P distinte e regolari e gli intervalli R–R non seguono alcuno schema.',
+    keyPoints: [
+      'Nessuna onda P distinta e ripetitiva; al suo posto, a volte, onde di fibrillazione (f) irregolari, più visibili in V1 e nelle derivazioni inferiori.',
+      'Intervalli R–R senza uno schema («irregolarmente irregolari»), se la conduzione atrioventricolare non è bloccata.',
+      'Il QRS è di solito stretto: la conduzione nei ventricoli è normale, cambia solo il ritmo con cui arrivano gli impulsi.',
+      'La diagnosi di fibrillazione atriale clinica richiede la conferma su un ECG, a 12 derivazioni o a una o più derivazioni (ESC 2024).',
+    ],
+    body: [
+      'Nell’atrio fibrillante molti fronti d’onda girano in modo caotico, con frequenze di attivazione di diverse centinaia al minuto. Il nodo atrioventricolare ne lascia passare solo una parte, in modo irregolare: la frequenza ventricolare dipende quindi dalle sue proprietà di conduzione, dal tono autonomico e dai farmaci.',
+      'Senza la sistole atriale il riempimento ventricolare perde il contributo finale, che conta di più quando la diastole è breve o il ventricolo è rigido; una risposta ventricolare rapida accorcia ancora la diastole.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Se il ritmo è irregolare, è fibrillazione atriale.',
+        right:
+          'Anche extrasistoli frequenti, un flutter con conduzione variabile o un blocco di Wenckebach rendono il ritmo irregolare: nella fibrillazione mancano onde P organizzate e l’irregolarità non segue alcuno schema.',
+      },
+    ],
+    clinical:
+      'In acuto il controllo della frequenza è raccomandato come terapia iniziale; l’obiettivo indicato dalle linee guida ESC 2024 è una frequenza a riposo sotto 110 al minuto (controllo «permissivo»), più stretto se i sintomi persistono.',
+    sources: [AF24, G('cap. 13')],
+  }),
+  card({
+    id: 'card.atrial_flutter',
+    topicId: 'cv.ep.atrial_flutter',
+    title: 'Flutter atriale tipico',
+    summary:
+      'Un unico circuito di rientro gira attorno all’anello della tricuspide a circa 300 giri al minuto: all’ECG compaiono onde F regolari «a dente di sega», spesso condotte ai ventricoli una ogni due.',
+    keyPoints: [
+      'Flutter tipico antiorario: onde F prevalentemente negative, a dente di sega, in II, III e aVF, con una deflessione positiva in V1 (ACC/AHA/HRS 2015).',
+      'Frequenza atriale tipica intorno a 300 al minuto (ciclo di 200 ms); può essere più lenta con farmaci antiaritmici o cicatrici atriali.',
+      'Con conduzione 2:1 la frequenza ventricolare è intorno a 150 al minuto: davanti a una tachicardia regolare a QRS stretto a 150 va cercato il flutter, perché un’onda F si nasconde spesso nel QRS o nella T.',
+      'La conduzione può essere fissa (2:1, 4:1) o variabile: in quest’ultimo caso il ritmo ventricolare è irregolare e può ricordare una fibrillazione atriale.',
+    ],
+    body: [
+      'Il circuito passa per l’istmo cavo-tricuspidale, la striscia di atrio tra la vena cava inferiore e la tricuspide: nel flutter tipico antiorario il fronte sale lungo il setto e scende lungo la parete laterale dell’atrio destro. L’istmo è il bersaglio dell’ablazione transcatetere.',
+      'Nelle derivazioni inferiori le onde F si susseguono senza un tratto isoelettrico tra l’una e l’altra, a differenza delle onde P di una tachicardia atriale focale, separate da un segmento isoelettrico.',
+    ],
+    clinical:
+      'Il rischio tromboembolico è aumentato anche nel flutter: le linee guida ESC 2024 raccomandano l’anticoagulazione orale nei pazienti con flutter a rischio tromboembolico elevato.',
+    sources: [SVT15, SVT19, AF24],
+  }),
+  card({
+    id: 'card.av_block',
+    topicId: 'cv.ep.av_block',
+    title: 'Blocchi atrioventricolari',
+    summary:
+      'Il passaggio dell’impulso dagli atri ai ventricoli può essere solo rallentato (primo grado), interrotto a intermittenza (secondo grado) o abolito del tutto (terzo grado).',
+    keyPoints: [
+      'Primo grado: PR oltre 200 ms con ogni P condotta; più che un blocco è un ritardo.',
+      'Secondo grado Mobitz I (Wenckebach): il PR si allunga di battito in battito finché una P non è condotta; dopo la pausa il PR torna più corto.',
+      'Secondo grado Mobitz II: PR costante e, all’improvviso, una P non condotta. Il blocco 2:1 si classifica a parte: con una sola P condotta per gruppo non si vede se il PR si allungherebbe.',
+      'Terzo grado (completo): nessuna P è condotta; atri e ventricoli battono ciascuno al proprio ritmo, con uno scappamento giunzionale a QRS stretto o ventricolare a QRS largo.',
+    ],
+    body: [
+      'Nel Mobitz I il blocco è di solito nel nodo atrioventricolare, la cui conduzione rallenta quando gli impulsi arrivano ravvicinati; nel Mobitz II è più spesso sotto il nodo, nel fascio di His o nelle branche, e per questo può progredire senza preavviso verso il blocco completo.',
+      'Nella forma tipica del Wenckebach l’allungamento del PR è massimo tra il primo e il secondo battito e poi si riduce: gli intervalli R–R si accorciano prima della pausa, e la pausa dura meno di due intervalli P–P.',
+    ],
+    clinical:
+      'Nel Mobitz II, nel blocco avanzato e nel blocco completo acquisiti e non dovuti a cause reversibili o fisiologiche, le linee guida ACC/AHA/HRS 2018 raccomandano il pacemaker definitivo anche senza sintomi.',
+    sources: [BRADY18, G('cap. 13')],
+  }),
+  card({
+    id: 'card.bundle_branch_block',
+    topicId: 'cv.ep.bundle_branch_block',
+    title: 'Blocchi di branca destra e sinistra',
+    summary:
+      'Quando una branca non conduce, il suo ventricolo si attiva in ritardo passando attraverso il miocardio: il QRS si allarga (almeno 120 ms nell’adulto) e prende una forma tipica in V1 e in V6.',
+    keyPoints: [
+      'Blocco di branca destra completo: QRS di almeno 120 ms; rsr′, rsR′ o rSR′ in V1 o V2; onda S più lunga della R, o oltre 40 ms, in I e V6; picco della R oltre 50 ms in V1.',
+      'Blocco di branca sinistra completo: QRS di almeno 120 ms; R larga, slargata o con incisura in I, aVL, V5 e V6, senza onde q in I, V5 e V6; picco della R oltre 60 ms in V5 e V6.',
+      'Nel blocco di sinistra il tratto ST e l’onda T sono di solito opposti al QRS: sono alterazioni secondarie, non di per sé un segno di ischemia.',
+      'Con la stessa morfologia ma un QRS tra 110 e 119 ms si parla di blocco di branca incompleto (AHA/ACCF/HRS 2009).',
+    ],
+    body: [
+      'Nel blocco di destra la prima parte del QRS è normale, perché setto e ventricolo sinistro si attivano come al solito; il ventricolo destro si attiva per ultimo, e la sua attivazione tardiva, diretta in avanti e a destra, disegna la R′ in V1 e la S larga in I e V6.',
+      'Nel blocco di sinistra il setto si attiva da destra verso sinistra: per questo spariscono le piccole q settali in I, V5 e V6. Il ventricolo sinistro si attiva tardi e lentamente, da cui la R larga e con incisura nelle derivazioni laterali e la S profonda in V1–V3.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Un QRS largo è sempre un blocco di branca.',
+        right:
+          'Anche i battiti nati nei ventricoli (extrasistoli, tachicardia ventricolare, scappamenti) e la preeccitazione danno QRS larghi: prima di parlare di blocco di branca va cercata l’onda P che precede ogni QRS.',
+      },
+    ],
+    clinical:
+      'Il blocco di branca sinistra altera il tratto ST e rende difficile riconoscere un infarto all’ECG: va letto insieme alla clinica e confrontato con i tracciati precedenti, se ci sono.',
+    sources: [IVCD, G('cap. 12')],
+  }),
+  card({
+    id: 'card.ventricular_arrhythmias',
+    topicId: 'cv.ep.ventricular_arrhythmias',
+    title: 'Extrasistoli ventricolari e tachicardia ventricolare',
+    summary:
+      'Un battito che nasce nei ventricoli non segue le vie di conduzione: il QRS è largo e di forma insolita, non è preceduto da un’onda P propria e l’onda T è di solito opposta al QRS.',
+    keyPoints: [
+      'Extrasistole ventricolare: QRS prematuro e largo, senza onda P che lo preceda, seguito di solito da una pausa compensatoria completa: il nodo del seno non viene azzerato e la P che cade durante l’extrasistole non è condotta.',
+      'Bigeminismo: un’extrasistole dopo ogni battito sinusale; trigeminismo: un’extrasistole dopo ogni due battiti sinusali.',
+      'Tachicardia ventricolare: tre o più complessi consecutivi di origine ventricolare a frequenza superiore a 100 al minuto; sostenuta se dura oltre 30 secondi o va interrotta prima per compromissione emodinamica (AHA/ACC/HRS 2017).',
+      'Sostengono la diagnosi di tachicardia ventricolare: dissociazione atrioventricolare, QRS oltre 140 ms, R monofasica in aVR, concordanza dei QRS nelle precordiali, assenza di complessi RS in tutte le precordiali.',
+    ],
+    body: [
+      'Il fronte d’onda parte da un punto del ventricolo e si propaga lentamente da cellula a cellula invece che lungo il sistema di Purkinje: da qui il QRS largo. Anche la ripolarizzazione segue un percorso anomalo, e la T è di solito opposta al QRS.',
+      'Nella tachicardia ventricolare il nodo del seno continua a battere per conto suo: si possono vedere onde P che «marciano» indipendenti dai QRS (dissociazione atrioventricolare), un indizio forte di origine ventricolare.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Una tachicardia a QRS largo ben tollerata non può essere ventricolare.',
+        right:
+          'La tolleranza emodinamica non dice da dove nasce la tachicardia: nell’adulto con cardiopatia strutturale la maggior parte delle tachicardie a QRS largo è ventricolare (AHA/ACC/HRS 2017).',
+      },
+    ],
+    clinical:
+      'Davanti a una tachicardia a QRS largo stabile il primo esame da fare è un ECG a 12 derivazioni durante la tachicardia (AHA/ACC/HRS 2017).',
+    sources: [VA17, G('cap. 13')],
   }),
 
   /* ─────────────── Pathology and clinic ─────────────── */

@@ -13,6 +13,12 @@ const HF26: SourceRef = { sourceId: 'src.esc_hf_2026' };
 const ESC_VALVE: SourceRef = { sourceId: 'src.esc_valve_2021' };
 const ESC_PE: SourceRef = { sourceId: 'src.esc_pe_2019' };
 const ESC_PERI: SourceRef = { sourceId: 'src.esc_pericardial_2015' };
+const IVCD: SourceRef = { sourceId: 'src.aha_ecg_2009_ivcd' };
+const BRADY18: SourceRef = { sourceId: 'src.acc_aha_brady_2018' };
+const AF24: SourceRef = { sourceId: 'src.esc_af_2024' };
+const SVT15: SourceRef = { sourceId: 'src.acc_aha_svt_2015' };
+const SVT19: SourceRef = { sourceId: 'src.esc_svt_2019' };
+const VA17: SourceRef = { sourceId: 'src.aha_va_2017' };
 
 type Opt = [id: string, text: string, rationale: string];
 interface Base {
@@ -664,6 +670,213 @@ export const QUESTIONS: Question[] = [
     reasoning:
       'Lo stesso principio è usato nel simulatore HeartLab: la sistole si accorcia molto meno della diastole quando la frequenza sale.',
     sources: [G('cap. 11'), { sourceId: 'src.mcsharry2003' }],
+  }),
+
+  mcq({
+    id: 'q.ep.sinus_p_axis',
+    topicId: 'cv.ep.sinus_rhythms',
+    difficulty: 1,
+    stem: 'In ritmo sinusale normale, in quale derivazione l’onda P è negativa?',
+    options: [
+      [
+        'a',
+        'aVR',
+        'Corretto: l’attivazione atriale va dall’alto a destra verso il basso a sinistra, cioè si allontana da aVR.',
+      ],
+      ['b', 'II', 'In II l’onda P sinusale è positiva, di solito la più ampia delle derivazioni periferiche.'],
+      ['c', 'I', 'In I l’onda P sinusale è positiva: l’attivazione procede verso sinistra.'],
+      ['d', 'aVF', 'In aVF l’onda P sinusale è positiva: l’attivazione procede verso il basso.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Il nodo seno-atriale si trova in alto nell’atrio destro: il vettore di attivazione atriale punta in basso e a sinistra, quindi la P è positiva in I, II e aVF e negativa in aVR.',
+    reasoning:
+      'Se in II la P è negativa, l’impulso non viene dal nodo del seno: pensa a un ritmo atriale ectopico basso o a un ritmo giunzionale.',
+    sources: [G('cap. 11'), G('cap. 13')],
+  }),
+  mcq({
+    id: 'q.ep.af_ecg',
+    topicId: 'cv.ep.atrial_fibrillation',
+    difficulty: 1,
+    stem: 'Quale coppia di reperti caratterizza la fibrillazione atriale all’ECG?',
+    options: [
+      [
+        'a',
+        'Nessuna onda P distinta e regolare; intervalli R–R senza uno schema',
+        'Corretto: attivazione atriale caotica e conduzione atrioventricolare irregolare.',
+      ],
+      [
+        'b',
+        'Onde F a dente di sega a 300 al minuto; R–R regolari',
+        'Sono i segni del flutter atriale con conduzione fissa.',
+      ],
+      [
+        'c',
+        'Onde P regolari più numerose dei QRS; PR che si allunga',
+        'È un blocco atrioventricolare di secondo grado tipo Mobitz I.',
+      ],
+      ['d', 'QRS larghi a 170 al minuto con onde P dissociate', 'È il quadro di una tachicardia ventricolare.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Nella fibrillazione gli atri sono attivati in modo caotico: non ci sono onde P organizzate e il nodo atrioventricolare lascia passare gli impulsi in modo irregolare, senza uno schema che si ripeta (ESC 2024).',
+    reasoning:
+      'Prima di dire «fibrillazione» davanti a un ritmo irregolare cerca le onde P: se ci sono e hanno un rapporto con i QRS, il ritmo è un altro.',
+    sources: [AF24],
+  }),
+  mcq({
+    id: 'q.ep.flutter_150',
+    topicId: 'cv.ep.atrial_flutter',
+    difficulty: 2,
+    stem: 'Tachicardia regolare a QRS stretto a 150 al minuto: quale ritmo va cercato attivamente, anche se le onde atriali non si vedono bene?',
+    options: [
+      [
+        'a',
+        'Flutter atriale con conduzione 2:1',
+        'Corretto: con frequenza atriale intorno a 300 e conduzione 2:1 i ventricoli battono a circa 150; un’onda F si nasconde spesso nel QRS o nella T.',
+      ],
+      ['b', 'Fibrillazione atriale', 'La fibrillazione dà un ritmo irregolare, non una tachicardia regolare.'],
+      [
+        'c',
+        'Blocco atrioventricolare 2:1',
+        'Nel blocco 2:1 la frequenza ventricolare è la metà di quella sinusale: di solito lenta, non 150.',
+      ],
+      ['d', 'Bradicardia sinusale', 'A 150 al minuto non è una bradicardia.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Le linee guida ESC 2019 sulle tachicardie sopraventricolari suggeriscono di considerare il flutter con conduzione 2:1 quando la frequenza ventricolare è intorno a 150 al minuto, perché l’attività atriale del flutter è di solito tra 250 e 330 al minuto.',
+    reasoning:
+      'Cerca le onde F nelle derivazioni inferiori e in V1, dove sono più evidenti: una delle due onde F di ogni ciclo può cadere dentro il QRS o la T.',
+    sources: [SVT19, SVT15],
+  }),
+  mcq({
+    id: 'q.ep.wenckebach',
+    topicId: 'cv.ep.av_block',
+    difficulty: 2,
+    stem: 'Il PR si allunga a ogni battito finché un’onda P non è seguita da un QRS, poi il ciclo ricomincia. Di che blocco si tratta?',
+    options: [
+      [
+        'a',
+        'BAV di secondo grado tipo Mobitz I (Wenckebach)',
+        'Corretto: PR progressivamente più lunghi fino alla P non condotta.',
+      ],
+      ['b', 'BAV di secondo grado tipo Mobitz II', 'Nel Mobitz II il PR resta costante prima della P non condotta.'],
+      ['c', 'BAV di primo grado', 'Nel primo grado il PR è lungo ma costante e ogni P è condotta.'],
+      ['d', 'BAV di terzo grado', 'Nel terzo grado nessuna P è condotta e il PR varia senza alcun rapporto.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Nel Mobitz I i PR prima e dopo la P non condotta sono diversi: si allungano progressivamente e il primo PR dopo la pausa è il più corto (ACC/AHA/HRS 2018).',
+    reasoning:
+      'Confronta il PR prima della pausa con quello subito dopo: se è diverso è un Mobitz I, se è uguale un Mobitz II.',
+    sources: [BRADY18, G('cap. 13')],
+  }),
+  clinical({
+    id: 'q.ep.mobitz2',
+    topicId: 'cv.ep.av_block',
+    difficulty: 3,
+    vignette:
+      'Caso didattico. Un uomo di 74 anni riferisce episodi di capogiro. L’ECG mostra onde P regolari a 80 al minuto, PR costante di 180 ms e, ogni tre P, una P non seguita da QRS; il QRS dura 140 ms con aspetto di blocco di branca destra.',
+    stem: 'Quale interpretazione è corretta?',
+    options: [
+      [
+        'a',
+        'BAV di secondo grado tipo Mobitz II, probabilmente sotto il nodo atrioventricolare',
+        'Corretto: PR costante con P improvvisamente non condotte, insieme a un disturbo di conduzione nelle branche, suggerisce una sede sotto il nodo.',
+      ],
+      [
+        'b',
+        'BAV di secondo grado tipo Mobitz I, sede nodale',
+        'Nel Mobitz I il PR si allunga prima della P non condotta.',
+      ],
+      [
+        'c',
+        'Extrasistoli atriali non condotte',
+        'Le P non condotte qui cadono puntuali, alla stessa distanza delle altre: non sono premature.',
+      ],
+      ['d', 'BAV di primo grado', 'Nel primo grado ogni P è condotta.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Il Mobitz II è definito da PR costanti prima e dopo la P non condotta (ACC/AHA/HRS 2018). Un QRS largo indica malattia del sistema di conduzione a valle del nodo, la sede tipica del Mobitz II.',
+    reasoning:
+      'Riconoscerlo cambia la gestione: nel Mobitz II acquisito, senza cause reversibili, le linee guida ACC/AHA/HRS 2018 raccomandano il pacemaker definitivo anche senza sintomi.',
+    sources: [BRADY18, G('cap. 13')],
+  }),
+  mcq({
+    id: 'q.ep.rbbb_criteria',
+    topicId: 'cv.ep.bundle_branch_block',
+    difficulty: 2,
+    stem: 'Quale reperto è un criterio del blocco di branca destra completo nell’adulto?',
+    options: [
+      ['a', 'rSR′ in V1 o V2 con QRS di almeno 120 ms', 'Corretto: è la morfologia tipica, con il QRS allargato.'],
+      ['b', 'R larga con incisura in V6, senza onde q', 'È un criterio del blocco di branca sinistra.'],
+      [
+        'c',
+        'Onde q settali assenti in I e V6',
+        'L’assenza delle q settali è tipica del blocco di sinistra, in cui il setto si attiva da destra.',
+      ],
+      ['d', 'PR oltre 200 ms', 'Il PR riguarda la conduzione atrioventricolare, non quella nelle branche.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Criteri AHA/ACCF/HRS 2009: QRS di almeno 120 ms; rsr′, rsR′ o rSR′ in V1 o V2; S più lunga della R, o oltre 40 ms, in I e V6; picco della R oltre 50 ms in V1 con picco normale in V5 e V6.',
+    reasoning:
+      'Pensa a chi si attiva per ultimo: nel blocco di destra è il ventricolo destro, anteriore e a destra, che disegna la R′ in V1 e la S terminale in I e V6.',
+    sources: [IVCD],
+  }),
+  mcq({
+    id: 'q.ep.lbbb_septal_q',
+    topicId: 'cv.ep.bundle_branch_block',
+    difficulty: 2,
+    stem: 'Perché nel blocco di branca sinistra mancano le piccole onde q in I, V5 e V6?',
+    options: [
+      ['a', 'Perché il setto si attiva da destra verso sinistra', 'Corretto: il vettore iniziale va verso sinistra.'],
+      [
+        'b',
+        'Perché il ventricolo sinistro si attiva per primo',
+        'Il ventricolo sinistro si attiva per ultimo, in ritardo.',
+      ],
+      [
+        'c',
+        'Perché l’asse è deviato a destra',
+        'Nel blocco di sinistra l’asse è spesso normale o deviato a sinistra, e comunque non spiega le q.',
+      ],
+      ['d', 'Perché il QRS è più stretto', 'Il QRS è più largo, almeno 120 ms.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Normalmente il setto si attiva da sinistra verso destra e produce piccole q nelle derivazioni laterali. Con la branca sinistra bloccata l’impulso arriva al setto da destra: il vettore iniziale si dirige verso sinistra e le q laterali scompaiono (criterio AHA/ACCF/HRS 2009).',
+    reasoning:
+      'Collega ogni deflessione a dove va il fronte d’onda: un vettore che si avvicina all’elettrodo dà una deflessione positiva.',
+    sources: [IVCD, G('cap. 12')],
+  }),
+  mcq({
+    id: 'q.ep.vt_criteria',
+    topicId: 'cv.ep.ventricular_arrhythmias',
+    difficulty: 3,
+    stem: 'In una tachicardia regolare a QRS largo, quale reperto ECG sostiene l’origine ventricolare?',
+    options: [
+      [
+        'a',
+        'Dissociazione atrioventricolare: onde P indipendenti dai QRS',
+        'Corretto: gli atri seguono il nodo del seno, i ventricoli il focus ventricolare.',
+      ],
+      [
+        'b',
+        'Frequenza di 150 al minuto',
+        'La frequenza da sola non distingue l’origine; 150 fa pensare anche a un flutter 2:1 con conduzione aberrante.',
+      ],
+      ['c', 'Buona tolleranza emodinamica', 'Anche una tachicardia ventricolare può essere ben tollerata.'],
+      ['d', 'Età giovane del paziente', 'L’età non è un criterio ECG.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Le linee guida AHA/ACC/HRS 2017 elencano tra i criteri che sostengono la tachicardia ventricolare la dissociazione atrioventricolare, un QRS oltre 140 ms, la R monofasica in aVR, la concordanza dei QRS nelle precordiali e l’assenza di complessi RS in tutte le precordiali.',
+    reasoning:
+      'Nell’adulto con cardiopatia strutturale una tachicardia a QRS largo è nella maggior parte dei casi ventricolare (AHA/ACC/HRS 2017).',
+    sources: [VA17],
   }),
 
   /* ───────────────────────── Physiology ───────────────────────── */

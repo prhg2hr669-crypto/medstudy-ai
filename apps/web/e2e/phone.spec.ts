@@ -1,7 +1,15 @@
 import { expect, test } from './fixtures';
 
 test('on a phone the main screens fit the width', async ({ page }) => {
-  for (const path of ['/oggi', '/universo', '/ospedale', '/biolab', '/argomenti']) {
+  for (const path of [
+    '/oggi',
+    '/universo',
+    '/ospedale',
+    '/biolab',
+    '/argomenti',
+    '/heartlab/ecg',
+    '/heartlab/ecg?mode=lettura',
+  ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

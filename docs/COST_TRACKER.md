@@ -96,7 +96,7 @@ Benchmarks: AMBOSS $12.50 to $19.99/month, Full Code $11.99/month, Complete Anat
 
 ## Spend so far
 
-€0 of new spend (updated 1 Dec 2026). The Phase 0 research used 40 Firecrawl credits from the already-connected account on 29 Nov 2026; no subscription, credit purchase or paid service has been started since.
+€0 of new spend (updated 7 Dec 2026). The Phase 0 research used 40 Firecrawl credits from the already-connected account on 29 Nov 2026; no subscription, credit purchase or paid service has been started since.
 
 ## Implementation notes (2026-12-01)
 
@@ -111,5 +111,6 @@ What the code does about cost today:
 | Fonts and libraries | Open source (MIT, Apache-2.0, OFL) | €0 |
 | Voice | Browser speech recognition and synthesis | €0 |
 | OCR of scanned PDFs | Tesseract in the student's browser (Apache-2.0), engine, Italian model and pdf.js decoders served with the app (about 19 MB of static files; a student downloads about 3 MB compressed the first time, then the browser keeps them) | €0 |
+| ECG lab | Synthetic tracings computed in the browser by our own generator; no ECG dataset, no licence, no server work beyond saving a reading (D-036) | €0 |
 
 **Guards already in the code for when the paid model is approved.** The gateway prices every call with the verified per-token prices above (Haiku 5.5 and Sonnet 5.5, converted with `AI_USD_TO_EUR`), checks the worst-case cost of a request against the per-user plan cap and the global monthly budget before sending it, raises alerts at 50%, 80% and 100% of the budget, caches stable prompts and repeated first-turn answers, rate-limits each user, and has a kill switch (admin page or `AI_KILL_SWITCH=1`) that sends every answer back to the free offline professor. Every call is written to `ai_usage` with tokens, euros and latency, so the assumptions in this file can be replaced by measured data from the first week of use.

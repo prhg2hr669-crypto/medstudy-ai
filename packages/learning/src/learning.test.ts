@@ -230,6 +230,18 @@ describe('recommendations', () => {
     expect(study?.topicId).toBe('cv.physio.cardiac_cycle');
     expect(r.some((x) => x.kind === 'oral_practice')).toBe(true);
   });
+
+  it('practises a rhythm topic in consolidation with a guided ECG reading of its group', () => {
+    const a = assess({
+      'cv.ep.av_block': ['correct', 'incorrect', 'correct', 'correct'],
+      'cv.ep.normal_ecg': ['correct', 'correct'],
+    });
+    const r = recommend({ now: NOW, assessments: a, dueFlashcards: 0, exams: [], diagnosticDone: true });
+    const av = r.find((x) => x.topicId === 'cv.ep.av_block');
+    expect(av).toMatchObject({ kind: 'heartlab', href: '/heartlab/ecg?mode=lettura&gruppo=av' });
+    expect(av!.reason).toContain('tracciato');
+    expect(r.find((x) => x.topicId === 'cv.ep.normal_ecg')?.href).toBe('/heartlab/ecg?mode=lettura');
+  });
 });
 
 describe('study planner', () => {

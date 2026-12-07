@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, LoaderCircle, MousePointerClick, Pause, Play, RotateCcw, Table2, Tags, Volume2, VolumeX, Waves } from 'lucide-react';
+import { Activity, Eye, LoaderCircle, MousePointerClick, Pause, Play, RotateCcw, Table2, Tags, Volume2, VolumeX, Waves } from 'lucide-react';
 import type { SceneAction } from '@medstudy/ai';
 import { STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import {
@@ -24,7 +24,7 @@ import { BeatMetricsPanel, PHASE_SHORT, PVLoop, WiggersDiagram, displayOffset, d
 import { heartSound, unlockAudio } from '@/components/heart/sounds';
 import { StructureInfo } from '@/components/heart/StructureInfo';
 import { VIEW_LABELS, type SceneView, type ViewName } from '@/components/heart/views';
-import { EducationalOnly, Notice, PageHeader, Panel, PrototypeBadge, ReviewBadge, cx } from '@/components/ui';
+import { EducationalOnly, LinkButton, Notice, PageHeader, Panel, PrototypeBadge, ReviewBadge, cx } from '@/components/ui';
 
 const HeartScene = dynamic(() => import('@/components/heart/HeartScene'), {
   ssr: false,
@@ -314,6 +314,9 @@ export function HeartLab({
           <>
             <PrototypeBadge>Modello didattico</PrototypeBadge>
             <ReviewBadge mark={modelReview} />
+            <LinkButton href="/heartlab/ecg" size="sm">
+              <Activity className="size-4" aria-hidden /> Laboratorio ECG
+            </LinkButton>
           </>
         }
       />

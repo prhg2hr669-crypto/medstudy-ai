@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   Box,
+  ChartLine,
   ClipboardCheck,
   CalendarDays,
   Compass,
@@ -43,6 +44,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Esplora',
     items: [
       { href: '/heartlab', label: 'HeartLab', icon: HeartPulse, hint: 'Il cuore 3D che batte con la fisiologia' },
+      { href: '/heartlab/ecg', label: 'Laboratorio ECG', icon: Activity, hint: 'Ritmi, blocchi e lettura guidata dell’ECG' },
       { href: '/anatomia', label: 'Anatomia', icon: Box, hint: 'Strutture, strati, relazioni' },
       { href: '/biolab', label: 'BioLab', icon: FlaskConical, hint: 'Esperimenti: prevedi, prova, osserva' },
       { href: '/universo', label: 'Universo', icon: Orbit, hint: 'La mappa della conoscenza' },
@@ -67,7 +69,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Tu',
     items: [
-      { href: '/progressi', label: 'Progressi', icon: Activity, hint: 'Stati degli argomenti e attività' },
+      { href: '/progressi', label: 'Progressi', icon: ChartLine, hint: 'Stati degli argomenti e attività' },
       { href: '/profilo', label: 'Profilo', icon: User, hint: 'Preferenze, privacy, dati' },
       { href: '/abbonamento', label: 'Piano e quote', icon: CreditCard, hint: 'Free, Premium, Pro' },
     ],
