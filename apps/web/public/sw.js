@@ -4,14 +4,15 @@
  * - Pages always come from the network: they carry the student's data and
  *   must never be served stale or from a shared cache. Without a network the
  *   student gets /offline.
- * - Hashed build assets, icons and the 3D heart model are cached on first
- *   use (they are public and immutable), so the app shell and the HeartLab
- *   model load fast on the next visit.
+ * - Hashed build assets, icons, the 3D heart model and the versioned OCR
+ *   engine and model (/vendor) are cached on first use (they are public and
+ *   immutable), so the app shell, the HeartLab model and the text recognition
+ *   load fast on the next visit.
  * - API calls and React Server Component payloads are never cached.
  *
  * Bump VERSION when this file changes so old caches are dropped.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `medstudy-shell-${VERSION}`;
 const ASSETS = `medstudy-assets-${VERSION}`;
 const ASSET_LIMIT = 240;
@@ -63,7 +64,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(() => caches.match('/offline', { cacheName: SHELL })));
     return;
   }
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/models/') || url.pathname.startsWith('/icons/')) {
+  if (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/models/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/vendor/')
+  ) {
     event.respondWith(cacheFirst(request));
   }
   // Everything else (API, RSC payloads, pages fetched by the router): network only.

@@ -5,13 +5,14 @@
   "type": "module",
   "description": "MedStudy AI web app (Next.js App Router): Lumen design system, all learning environments and the /api/v1 REST API. Local mode runs entirely on embedded Postgres (PGlite) with the free offline professor.",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
+    "dev": "node scripts/vendor-assets.mjs && next dev --port 3000",
+    "build": "node scripts/vendor-assets.mjs && next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests --dir src",
     "e2e": "playwright test --trace off",
-    "assets:heart": "tsx scripts/process-heart.ts"
+    "assets:heart": "tsx scripts/process-heart.ts",
+    "assets:vendor": "node scripts/vendor-assets.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "5.3.0",
@@ -23,6 +24,7 @@
     "@medstudy/sim": "workspace:*",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
+    "@tesseract.js-data/ita": "1.0.0",
     "drizzle-orm": "0.45.4",
     "geist": "1.9.2",
     "lucide-react": "1.71.0",
@@ -30,6 +32,7 @@
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tesseract.js": "7.0.0",
     "three": "0.187.0",
     "zod": "4.6.7"
   },

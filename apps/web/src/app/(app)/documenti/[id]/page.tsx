@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircleQuestion, ListChecks } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircleQuestion, ListChecks, ScanText } from 'lucide-react';
 import { requireStudent } from '@/server/session';
 import { documentPage, getDocument } from '@/server/documents';
 import { formatDate } from '@/lib/format';
+import { OCR_MIN_CARD_CONFIDENCE } from '@/lib/ocr';
 import { Badge, LinkButton, Notice, Panel, Stat, buttonClass, cx } from '@/components/ui';
 import { DocumentActions, SuggestedCards } from './DocumentClient';
 
@@ -24,6 +25,12 @@ export default async function DocumentPage({ params, searchParams }: { params: P
   const pageNumber = Math.min(Math.max(1, Number(sp.p) || firstPage), Math.max(1, doc.pageCount));
   const page = await documentPage(user.id, id, pageNumber);
   const topTopic = a?.topics[0];
+  const ocr = a?.ocr?.pages ?? [];
+  const ocrMean = ocr.length ? Math.round(ocr.reduce((sum, p) => sum + p.confidence, 0) / ocr.length) : 0;
+  const ocrUncertain = ocr.filter((p) => p.confidence < OCR_MIN_CARD_CONFIDENCE).length;
+  const pagesHint = [ocr.length ? `${ocr.length} ${ocr.length === 1 ? 'letta' : 'lette'} con OCR` : '', a?.emptyPages.length ? `${a.emptyPages.length} senza testo` : '']
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <>
@@ -54,11 +61,21 @@ export default async function DocumentPage({ params, searchParams }: { params: P
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Pagine" value={a.stats.pages} hint={a.emptyPages.length ? `${a.emptyPages.length} senza testo` : 'tutte con testo'} />
+            <Stat label="Pagine" value={a.stats.pages} hint={pagesHint || 'tutte con testo'} />
             <Stat label="Parole" value={a.stats.words.toLocaleString('it-IT')} />
             <Stat label="Argomenti riconosciuti" value={a.topics.length} />
             <Stat label="Domande create" value={a.questions} hint="entrano nei tuoi quiz" />
           </div>
+
+          {ocr.length ? (
+            <Notice>
+              {ocr.length === 1 ? '1 pagina è stata letta' : `${ocr.length} pagine sono state lette`} con il riconoscimento del testo (OCR) nel tuo
+              browser, con un’affidabilità media del {ocrMean}%. Il testo riconosciuto può contenere errori: controlla sul PDF originale.
+              {ocrUncertain
+                ? ` ${ocrUncertain === 1 ? 'La pagina' : `Le ${ocrUncertain} pagine`} sotto il ${OCR_MIN_CARD_CONFIDENCE}% non ${ocrUncertain === 1 ? 'è stata usata' : 'sono state usate'} per flashcard e domande.`
+                : ''}
+            </Notice>
+          ) : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="flex flex-col gap-6">
@@ -89,9 +106,17 @@ export default async function DocumentPage({ params, searchParams }: { params: P
               <section id="pagina" className="panel scroll-mt-24">
                 <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3">
                   <div>
-                    <div className="eyebrow">Testo estratto</div>
-                    <h2 className="text-lg font-medium text-pearl">
+                    <div className="eyebrow">{page?.ocr ? 'Testo riconosciuto (OCR)' : 'Testo estratto'}</div>
+                    <h2 className="flex flex-wrap items-center gap-2 text-lg font-medium text-pearl">
                       Pagina {pageNumber} di {doc.pageCount}
+                      {page?.ocr ? (
+                        <Badge
+                          tone={page.ocr.confidence < OCR_MIN_CARD_CONFIDENCE ? 'warn' : 'neutral'}
+                          title="Pagina scansionata: il testo è stato riconosciuto nel tuo browser e può contenere errori"
+                        >
+                          <ScanText className="size-3" aria-hidden /> OCR · affidabilità {page.ocr.confidence}%
+                        </Badge>
+                      ) : null}
                     </h2>
                   </div>
                   <nav className="flex items-center gap-1" aria-label="Pagine">

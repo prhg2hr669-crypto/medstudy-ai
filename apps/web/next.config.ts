@@ -20,7 +20,11 @@ const config: NextConfig = {
   logging: { browserToTerminal: false },
   // The Content Security Policy is set per request with a nonce in src/proxy.ts.
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // OCR engine, model and pdf.js worker (scripts/vendor-assets.mjs): versioned paths, never changed in place.
+      { source: '/vendor/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    ];
   },
 };
 

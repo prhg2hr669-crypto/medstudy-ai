@@ -45,6 +45,7 @@ export default async function DocumentsPage() {
                       </span>
                       <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">
                         {d.status !== 'ready' ? <Badge tone="warn">{d.status === 'failed' ? 'Errore' : 'In analisi'}</Badge> : null}
+                        {d.analysis?.ocr?.pages.length ? <Badge title="Pagine scansionate lette con il riconoscimento del testo">OCR</Badge> : null}
                         {d.analysis?.topics.slice(0, 2).map((t) => (
                           <Badge key={t.topicId} tone="ice">
                             {t.title}
@@ -63,6 +64,7 @@ export default async function DocumentsPage() {
             <ul className="flex flex-col gap-2.5 text-sm leading-relaxed text-pearl-2">
               <li>Conservo solo il testo estratto, non il file originale.</li>
               <li>L’analisi è locale e gratuita: nessun servizio esterno legge il documento.</li>
+              <li>Le pagine scansionate sono lette (OCR) nel tuo browser prima del caricamento, senza servizi esterni.</li>
               <li>Le domande e le flashcard generate sono marcate come tue e non verificate dalla piattaforma.</li>
               <li>Se elimini il documento, elimino anche pagine, frammenti e domande collegate.</li>
             </ul>
@@ -70,7 +72,7 @@ export default async function DocumentsPage() {
           <Panel title="Cosa caricare" eyebrow="Consigli">
             <ul className="flex flex-col gap-2.5 text-sm leading-relaxed text-pearl-2">
               <li>PDF con testo selezionabile, file .txt o Markdown, fino a 20 MB.</li>
-              <li>Le scansioni senza testo non sono ancora supportate (OCR in arrivo).</li>
+              <li>Scansioni e foto di pagine: ne riconosco il testo in italiano; più la scansione è nitida e dritta (almeno 200 dpi), meno errori.</li>
               <li>Solo materiale che hai il diritto di usare, e mai dati di pazienti reali.</li>
             </ul>
           </Panel>
