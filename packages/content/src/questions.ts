@@ -16,6 +16,7 @@ const ESC_PERI: SourceRef = { sourceId: 'src.esc_pericardial_2015' };
 const IVCD: SourceRef = { sourceId: 'src.aha_ecg_2009_ivcd' };
 const BRADY18: SourceRef = { sourceId: 'src.acc_aha_brady_2018' };
 const AF24: SourceRef = { sourceId: 'src.esc_af_2024' };
+const EUROPACE_AF: SourceRef = { sourceId: 'src.europace_af_2024_spotlight' };
 const SVT15: SourceRef = { sourceId: 'src.acc_aha_svt_2015' };
 const SVT19: SourceRef = { sourceId: 'src.esc_svt_2019' };
 const VA17: SourceRef = { sourceId: 'src.aha_va_2017' };
@@ -59,6 +60,183 @@ const open = (b: Base & { modelAnswer: string; keyPoints: { text: string; keywor
  * every option, so a wrong answer always teaches something. Status "draft"
  * until the physician reviewer signs off.
  */
+const AF_CLINICAL_QUESTIONS: Question[] = [
+  clinical({
+    id: 'q.clin.af_cha2ds2va',
+    topicId: 'cv.clin.stroke_prevention_af',
+    difficulty: 2,
+    vignette:
+      'Donna di 78 anni, ipertesa, con un TIA tre anni fa, in terapia con amlodipina e aspirina 100 mg. In pronto soccorso per cardiopalmo: l’ECG mostra fibrillazione atriale a 148 al minuto. Pressione 112/74 mmHg, nessun segno di congestione.',
+    stem: 'Quale provvedimento di prevenzione del tromboembolismo è raccomandato?',
+    options: [
+      [
+        'a',
+        'Iniziare un anticoagulante orale diretto e sospendere l’aspirina',
+        'Corretto: età ≥ 75 anni (2 punti) e pregresso TIA (2 punti) portano il CHA₂DS₂-VA ben oltre la soglia di 2, e con rischio elevato l’anticoagulazione orale è raccomandata (classe I A), preferendo un DOAC (classe I A); sommare l’antiaggregante non è raccomandato (classe III B).',
+      ],
+      [
+        'b',
+        'Aumentare l’aspirina a 200 mg al giorno',
+        'L’antiaggregante da solo non è indicato per la prevenzione dell’ictus nella fibrillazione atriale, a nessuna dose.',
+      ],
+      [
+        'c',
+        'Aggiungere clopidogrel all’aspirina',
+        'La doppia antiaggregazione non sostituisce l’anticoagulante nella prevenzione dell’ictus cardioembolico e aumenta il rischio emorragico.',
+      ],
+      [
+        'd',
+        'Nessuna anticoagulazione: l’età avanzata e il rischio di caduta la rendono troppo pericolosa',
+        'I punteggi di rischio emorragico servono a correggere i fattori modificabili, non a negare l’anticoagulazione (classe III).',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Nel CHA₂DS₂-VA l’età ≥ 75 anni vale 2 punti e il pregresso ictus, TIA o tromboembolismo arterioso ne vale altri 2: un punteggio di 2 o più è indicatore di rischio tromboembolico elevato (ESC 2024, classe I C) e in quel caso l’anticoagulazione orale è raccomandata (classe I A), con un anticoagulante orale diretto in preferenza agli antagonisti della vitamina K (classe I A).',
+    reasoning:
+      'Conta i punti prima di decidere: due soli elementi da 2 punti bastano per superare la soglia, e l’antiaggregante che il paziente già prende non è una protezione equivalente.',
+    sources: [AF24, EUROPACE_AF],
+  }),
+  clinical({
+    id: 'q.clin.af_cardioversion_timing',
+    topicId: 'cv.clin.cardioversion',
+    difficulty: 2,
+    vignette:
+      'Uomo di 64 anni, stabile, con fibrillazione atriale iniziata «ieri sera verso le otto», circa 30 ore prima. Non assume anticoagulanti. Pressione 128/80 mmHg, frequenza 132 al minuto.',
+    stem: 'Qual è il comportamento corretto riguardo al ripristino del ritmo sinusale?',
+    options: [
+      [
+        'a',
+        'Cardiovertire subito, perché il paziente è sintomatico',
+        'Oltre le 24 ore di durata la cardioversione precoce senza anticoagulazione adeguata o ecocardiogramma transesofageo non è raccomandata (classe III C).',
+      ],
+      [
+        'b',
+        'Non cardiovertire precocemente senza anticoagulazione adeguata o ecocardiogramma transesofageo',
+        'Corretto: la durata supera le 24 ore, quindi la cardioversione precoce in assenza di una di queste due condizioni non è raccomandata (ESC 2024, classe III C).',
+      ],
+      [
+        'c',
+        'Cardiovertire subito perché siamo entro le 48 ore dall’esordio',
+        'Nelle linee guida ESC 2024 la soglia per la cardioversione precoce è 24 ore, non 48.',
+      ],
+      [
+        'd',
+        'Rinunciare per sempre al ripristino del ritmo sinusale',
+        'Il ripristino resta possibile: cambia solo la preparazione, con anticoagulazione adeguata o esclusione del trombo con ecocardiogramma transesofageo.',
+      ],
+    ],
+    correct: 'b',
+    explanation:
+      'Le linee guida ESC 2024 non raccomandano la cardioversione precoce senza anticoagulazione adeguata o ecocardiogramma transesofageo quando la fibrillazione atriale dura da più di 24 ore o c’è spazio per attendere una conversione spontanea (classe III, livello C). La soglia di durata è stata ridotta da 48 a 24 ore rispetto all’edizione precedente.',
+    reasoning:
+      'Trasforma sempre «da ieri sera» in un numero di ore: è quel numero, non l’intensità dei sintomi, a dire se si può cardiovertire subito.',
+    sources: [AF24, EUROPACE_AF],
+  }),
+  mcq({
+    id: 'q.clin.af_rate_target',
+    topicId: 'cv.ep.atrial_fibrillation',
+    difficulty: 1,
+    stem: 'Nella fibrillazione atriale in acuto, qual è l’obiettivo iniziale indicato per il controllo della frequenza?',
+    options: [
+      [
+        'a',
+        'Frequenza a riposo sotto 110 al minuto',
+        'Corretto: è il controllo permissivo indicato dalle linee guida ESC 2024 (classe IIa), con un controllo più stretto se i sintomi persistono.',
+      ],
+      [
+        'b',
+        'Frequenza a riposo sotto 60 al minuto',
+        'Un obiettivo così basso non è indicato come target iniziale e aumenta il rischio di bradicardia.',
+      ],
+      [
+        'c',
+        'Ripristinare il ritmo sinusale in tutti i pazienti',
+        'Il ripristino del ritmo è una decisione a parte: nel contesto acuto la terapia iniziale raccomandata è il controllo della frequenza (classe I B).',
+      ],
+      [
+        'd',
+        'Nessun obiettivo numerico: basta che il paziente stia bene',
+        'Le linee guida indicano un obiettivo numerico iniziale, da stringere in base ai sintomi.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Il controllo della frequenza è raccomandato come terapia iniziale nel contesto acuto (ESC 2024, classe I, livello B) e l’obiettivo indicato è una frequenza a riposo sotto 110 al minuto (controllo permissivo, classe IIa), più stretto se i sintomi continuano.',
+    reasoning:
+      'Permissivo non significa indifferente: 110 è il punto di partenza, e i sintomi del paziente dicono se serve scendere.',
+    sources: [AF24],
+  }),
+  mcq({
+    id: 'q.clin.af_rate_drugs',
+    topicId: 'cv.pharm.beta_blockers',
+    difficulty: 2,
+    stem: 'In un paziente con fibrillazione atriale e frazione di eiezione superiore al 40%, quali farmaci sono indicati come prima scelta per il controllo della frequenza?',
+    options: [
+      [
+        'a',
+        'Beta-bloccanti, diltiazem, verapamil o digossina',
+        'Corretto: sono i quattro farmaci di prima scelta indicati dalle linee guida ESC 2024 con frazione di eiezione superiore al 40% (classe I, livello B).',
+      ],
+      [
+        'b',
+        'Solo digossina, perché non riduce la pressione',
+        'La digossina è una delle opzioni di prima scelta, non l’unica, e agisce più lentamente.',
+      ],
+      [
+        'c',
+        'Adenosina e.v.',
+        'L’adenosina serve a interrompere tachicardie da rientro a QRS stretto, non a controllare la frequenza nella fibrillazione atriale.',
+      ],
+      [
+        'd',
+        'Nessun farmaco: solo cardioversione elettrica',
+        'Nel contesto acuto il controllo della frequenza è la terapia iniziale raccomandata (classe I, livello B).',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Con frazione di eiezione superiore al 40% le linee guida ESC 2024 raccomandano beta-bloccanti, diltiazem, verapamil o digossina come farmaci di prima scelta per il controllo della frequenza (classe I, livello B). Con frazione di eiezione ≤ 40% i percorsi delle linee guida indicano beta-bloccante o digossina: per questo conoscere la funzione sistolica cambia la scelta.',
+    reasoning:
+      'La domanda da farsi prima di scegliere il farmaco è una sola: com’è la frazione di eiezione? Da lì si decide se diltiazem e verapamil sono fra le opzioni.',
+    sources: [AF24],
+  }),
+  mcq({
+    id: 'q.clin.af_pulse_deficit',
+    topicId: 'cv.clin.palpitations',
+    difficulty: 1,
+    stem: 'Perché nella fibrillazione atriale la frequenza contata al polso radiale può essere più bassa di quella auscultata al cuore?',
+    options: [
+      [
+        'a',
+        'I battiti che seguono una diastole molto breve riempiono poco il ventricolo e generano un’onda sfigmica troppo piccola da palpare',
+        'Corretto: è il deficit di polso, conseguenza della variabilità degli intervalli R–R.',
+      ],
+      [
+        'b',
+        'Il nodo atrioventricolare blocca una parte degli impulsi atriali',
+        'È vero che li blocca, ma quello spiega la frequenza ventricolare irregolare, non la differenza fra cuore e polso.',
+      ],
+      [
+        'c',
+        'Le arterie periferiche si contraggono in modo irregolare',
+        'La parete arteriosa non genera il ritmo: l’onda sfigmica dipende dalla gittata del singolo battito.',
+      ],
+      [
+        'd',
+        'Il QRS è più largo e il polso arriva in ritardo',
+        'Nella fibrillazione atriale il QRS è di solito stretto, e un ritardo non ridurrebbe il numero dei battiti contati.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'La gittata di ogni battito dipende dal riempimento diastolico, e nella fibrillazione atriale la durata della diastole cambia da battito a battito: i battiti preceduti da un intervallo R–R molto corto espellono troppo poco perché l’onda si palpi in periferia. Per questo la frequenza va contata auscultando il cuore o leggendola sul monitor.',
+    reasoning:
+      'Pensa a cosa serve per sentire un polso: un volume espulso sufficiente. Se la diastole è stata brevissima, quel volume non c’è.',
+    sources: [AF24, BATES, G('cap. 9')],
+  }),
+];
+
 export const QUESTIONS: Question[] = [
   /* ───────────────────────── Anatomy ───────────────────────── */
   mcq({
@@ -2268,6 +2446,7 @@ export const QUESTIONS: Question[] = [
     reasoning: 'Un segno isolato raramente decide: valuta il quadro intero prima di scegliere la causa.',
     sources: [{ sourceId: 'src.bates13', locator: 'cap. 8, torace e polmoni' }],
   }),
+  ...AF_CLINICAL_QUESTIONS,
 ];
 
 export const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));

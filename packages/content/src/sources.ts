@@ -136,6 +136,13 @@ export const SOURCES: Source[] = [
     url: 'https://doi.org/10.1093/eurheartj/ehae176',
   },
   {
+    id: 'src.europace_af_2024_spotlight',
+    kind: 'paper',
+    citation:
+      'Rienstra M, Tzeis S, Bunting KV, et al. Spotlight on the 2024 ESC/EACTS management of atrial fibrillation guidelines: 10 novel key aspects. Europace. 2024;26(12):euae298.',
+    url: 'https://doi.org/10.1093/europace/euae298',
+  },
+  {
     id: 'src.acc_aha_svt_2015',
     kind: 'guideline',
     citation:

@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { TOPIC_BY_ID } from '@medstudy/content';
 import { SOURCES } from '@medstudy/content/sources';
+import { RHYTHM_LABELS } from '@medstudy/sim/case-ecg';
 import { ECG_LAB_GROUPS, ECG_PATTERNS, READING_STEPS, SITE_LABELS } from '@medstudy/sim/ecg-lab';
 import type { FieldChange } from '@/lib/review';
 import { cx } from '@/components/ui';
@@ -328,11 +329,7 @@ const VALUES: Record<string, Record<string, string>> = {
   },
   sex: { M: 'Maschio', F: 'Femmina' },
   flag: { H: 'Alto', L: 'Basso', N: 'Nella norma' },
-  rhythm: {
-    sinus: 'Ritmo sinusale',
-    sinus_tachycardia: 'Tachicardia sinusale',
-    sinus_tachycardia_pvc: 'Tachicardia sinusale con extrasistoli ventricolari',
-  },
+  rhythm: RHYTHM_LABELS,
   otherwise: {
     first_done: 'soddisfatto se è stata fatta almeno una delle prime',
     na: 'non applicabile',

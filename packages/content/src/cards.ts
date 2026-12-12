@@ -11,7 +11,9 @@ const HF26: SourceRef = { sourceId: 'src.esc_hf_2026' };
 const ASE_TTE = (locator: string): SourceRef => ({ sourceId: 'src.ase_tte_2019', locator });
 const IVCD: SourceRef = { sourceId: 'src.aha_ecg_2009_ivcd' };
 const BRADY18: SourceRef = { sourceId: 'src.acc_aha_brady_2018' };
+const BATES: SourceRef = { sourceId: 'src.bates13' };
 const AF24: SourceRef = { sourceId: 'src.esc_af_2024' };
+const EUROPACE_AF: SourceRef = { sourceId: 'src.europace_af_2024_spotlight' };
 const SVT15: SourceRef = { sourceId: 'src.acc_aha_svt_2015' };
 const SVT19: SourceRef = { sourceId: 'src.esc_svt_2019' };
 const VA17: SourceRef = { sourceId: 'src.aha_va_2017' };
@@ -1093,6 +1095,96 @@ export const CARDS: KnowledgeCard[] = [
       'Poiché le piastrine non hanno nucleo e non sintetizzano nuova COX-1, l’effetto dell’aspirina dura per la vita della piastrina (circa 7–10 giorni).',
     ],
     sources: [{ sourceId: 'src.katzung15', locator: 'cap. 34' }, ESC_ACS],
+  }),
+
+  /* ─────────────── Fibrillazione atriale: clinica ─────────────── */
+  card({
+    id: 'card.palpitations',
+    topicId: 'cv.clin.palpitations',
+    title: 'Palpitazioni: come inquadrarle',
+    summary:
+      'Davanti al cardiopalmo contano tre cose: documentare il ritmo con un ECG durante l’episodio, sapere quando è iniziato e cercare i sintomi di allarme.',
+    keyPoints: [
+      'L’episodio va documentato: la diagnosi di fibrillazione atriale clinica richiede la conferma su un ECG, a 12 derivazioni o a una o più derivazioni (ESC 2024).',
+      'L’ora di esordio cambia le opzioni terapeutiche: oltre le 24 ore la cardioversione precoce senza anticoagulazione adeguata o ecocardiogramma transesofageo non è raccomandata (ESC 2024, classe III, livello C).',
+      'Sintomi di allarme da cercare subito: dolore toracico, dispnea a riposo, sincope, segni di ipoperfusione.',
+      'Un ritmo irregolare non è sinonimo di fibrillazione atriale: extrasistoli frequenti, flutter a conduzione variabile e blocchi di Wenckebach danno anch’essi irregolarità.',
+    ],
+    body: [
+      'Il polso periferico può essere più lento della frequenza cardiaca reale: i battiti che seguono una diastole molto breve riempiono poco il ventricolo e generano un’onda sfigmica troppo piccola per essere palpata. È il deficit di polso, e per questo la frequenza va contata auscultando il cuore o leggendola sul monitor, non al polso.',
+      'Nella fibrillazione atriale anche il primo tono varia di intensità da battito a battito, perché la posizione dei lembi mitralici all’inizio della sistole dipende dalla durata della diastole precedente.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Se il paziente sente il cuore irregolare ma l’ECG di oggi è normale, l’aritmia è esclusa.',
+        right:
+          'Un ECG normale fuori dall’episodio non esclude nulla: serve documentare il ritmo durante i sintomi, con un ECG, un monitoraggio prolungato o un dispositivo validato.',
+      },
+    ],
+    clinical:
+      'Nella valutazione iniziale le linee guida ESC 2024 elencano per tutti i pazienti emocromo, funzione renale, elettroliti, funzione epatica, glicemia o emoglobina glicata e funzione tiroidea, e un ecocardiogramma transtoracico quando guida le decisioni terapeutiche (classe I, livello C).',
+    sources: [AF24, BATES, G('cap. 13')],
+  }),
+  card({
+    id: 'card.stroke_prevention_af',
+    topicId: 'cv.clin.stroke_prevention_af',
+    title: 'Prevenzione dell’ictus nella fibrillazione atriale',
+    summary:
+      'Il rischio tromboembolico si stima con il punteggio CHA₂DS₂-VA: da 2 punti in su l’anticoagulazione orale è raccomandata, preferendo un anticoagulante orale diretto.',
+    keyPoints: [
+      'Componenti del punteggio CHA₂DS₂-VA: scompenso cardiaco (1 punto), ipertensione (1), età ≥ 75 anni (2), diabete mellito (1), pregresso ictus, TIA o tromboembolismo arterioso (2), malattia vascolare (1), età 65–74 anni (1).',
+      'Un punteggio di 2 o più è raccomandato come indicatore di rischio tromboembolico elevato (ESC 2024, classe I, livello C); un punteggio di 1 va considerato indicatore di rischio elevato (classe IIa, livello C).',
+      'Con rischio elevato l’anticoagulazione orale è raccomandata (classe I, livello A), con gli anticoagulanti orali diretti in preferenza agli antagonisti della vitamina K nei pazienti eleggibili (classe I, livello A): sono esclusi i portatori di protesi valvolari meccaniche e la stenosi mitralica moderata-severa.',
+      'Una dose ridotta di anticoagulante orale diretto non è raccomandata se il paziente non soddisfa i criteri specifici del farmaco (classe III, livello B), per non sottodosare.',
+      'Gli antiaggreganti da soli non sono indicati per la prevenzione dell’ictus nella fibrillazione atriale, e aggiungerli all’anticoagulante per prevenire ictus o tromboembolismo non è raccomandato (classe III, livello B).',
+    ],
+    body: [
+      'Rispetto al CHA₂DS₂-VASc, nelle linee guida ESC 2024 il punteggio CHA₂DS₂-VA non considera il sesso: le soglie sono le stesse per uomini e donne, e il sesso femminile resta un modificatore del rischio nei pazienti più anziani. Il nome perde infatti la «Sc» (sex category).',
+      'I punteggi di rischio emorragico servono a individuare e correggere i fattori di rischio modificabili, non a negare l’anticoagulazione: le linee guida indicano di non usare i punteggi di rischio per non anticoagulare (classe III).',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Nell’anziano fragile l’aspirina è un’alternativa più sicura all’anticoagulante.',
+        right:
+          'Nella fibrillazione atriale l’antiaggregante da solo non è indicato per la prevenzione dell’ictus: non sostituisce l’anticoagulante, e il rischio emorragico alto va affrontato correggendo i fattori modificabili, non togliendo la protezione.',
+      },
+    ],
+    clinical:
+      'Esempio: una donna di 78 anni con ipertensione e un pregresso TIA ha già 2 punti per l’età e 2 per il TIA, quindi un punteggio molto sopra la soglia di 2: l’anticoagulazione orale è raccomandata, e l’aspirina presa dopo il TIA non la sostituisce.',
+    sources: [AF24, EUROPACE_AF],
+  }),
+  card({
+    id: 'card.cardioversion_af',
+    topicId: 'cv.clin.cardioversion',
+    title: 'Cardioversione della fibrillazione atriale',
+    summary:
+      'Ripristinare il ritmo sinusale è sicuro solo a condizioni precise: l’orologio parte dall’esordio dell’aritmia, e la soglia per la cardioversione precoce è 24 ore.',
+    keyPoints: [
+      'La cardioversione precoce non è raccomandata senza anticoagulazione adeguata o ecocardiogramma transesofageo quando la fibrillazione atriale dura da più di 24 ore, o quando c’è spazio per attendere una conversione spontanea (ESC 2024, classe III, livello C).',
+      'Nelle linee guida ESC 2024 la soglia di durata per la cardioversione precoce è stata ridotta da 48 a 24 ore rispetto all’edizione precedente.',
+      'Entro 48 ore dall’esordio, nei pazienti senza compromissione emodinamica, va considerata l’attesa della conversione spontanea come alternativa alla cardioversione immediata (classe IIa, livello B).',
+      'Nei pazienti sottoposti a cardioversione gli anticoagulanti orali diretti sono raccomandati in preferenza agli antagonisti della vitamina K (classe I, livello A).',
+      'Nei percorsi delle linee guida l’instabilità emodinamica è la condizione in cui si interviene subito (classe I), senza attendere.',
+    ],
+    body: [
+      'Il rischio della cardioversione è embolizzare un trombo formatosi nell’atrio che non si contrae: per questo le condizioni riguardano l’anticoagulazione e l’esclusione del trombo con l’ecocardiogramma transesofageo, non la tecnica con cui si cardioverte.',
+      'Ripristinare il ritmo sinusale non elimina l’indicazione all’anticoagulazione: questa dipende dal rischio tromboembolico del paziente, non dal ritmo che si vede sul monitor in quel momento.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Se la fibrillazione atriale dura da meno di 48 ore si può sempre cardiovertire subito.',
+        right:
+          'Nelle linee guida ESC 2024 la soglia per la cardioversione precoce è 24 ore, e anche sotto le 48 ore va considerata l’attesa della conversione spontanea nei pazienti stabili.',
+      },
+      {
+        wrong: 'Dopo una cardioversione riuscita l’anticoagulante si può sospendere.',
+        right:
+          'L’indicazione all’anticoagulazione dipende dal rischio tromboembolico, non dal ritmo del momento: la decisione va presa sul punteggio CHA₂DS₂-VA, non sul tracciato.',
+      },
+    ],
+    clinical:
+      'Un cardiopalmo iniziato «ieri sera» va trasformato in un’ora precisa: a 30 ore dall’esordio la cardioversione immediata senza anticoagulazione adeguata o ecocardiogramma transesofageo ricade nella raccomandazione negativa di classe III.',
+    sources: [AF24, EUROPACE_AF],
   }),
 ];
 
