@@ -8,6 +8,7 @@ const UDMI: SourceRef = { sourceId: 'src.udmi4' };
 const KATZ = (locator: string): SourceRef => ({ sourceId: 'src.katzung15', locator });
 const HF21 = (locator: string): SourceRef => ({ sourceId: 'src.esc_hf_2021', locator });
 const HF26: SourceRef = { sourceId: 'src.esc_hf_2026' };
+const ASE_TTE = (locator: string): SourceRef => ({ sourceId: 'src.ase_tte_2019', locator });
 const IVCD: SourceRef = { sourceId: 'src.aha_ecg_2009_ivcd' };
 const BRADY18: SourceRef = { sourceId: 'src.acc_aha_brady_2018' };
 const AF24: SourceRef = { sourceId: 'src.esc_af_2024' };
@@ -1050,6 +1051,33 @@ export const CARDS: KnowledgeCard[] = [
       'Anamnesi ed esame obiettivo restano decisivi: ortopnea, dispnea parossistica notturna, edemi, turgore giugulare e rantoli bilaterali orientano verso il cuore; febbre, espettorato purulento e reperti focali verso la polmonite; un esordio improvviso con fattori di rischio tromboembolico verso l’embolia polmonare.',
     ],
     sources: [{ sourceId: 'src.bates13', locator: 'cap. 8, torace e polmoni' }, HF21('diagnosi dello scompenso acuto')],
+  }),
+  card({
+    id: 'card.echo_views',
+    topicId: 'cv.clin.echocardiography',
+    title: 'Le viste ecocardiografiche transtoraciche standard',
+    summary:
+      'Tre finestre acustiche e due gesti della sonda, ruotare attorno al fascio e inclinarlo, bastano per le viste di base.',
+    keyPoints: [
+      'Parasternale (3° o 4° spazio intercostale a sinistra dello sterno): asse lungo con il repere verso la spalla destra; ruotando di 90° in senso orario si passa all’asse corto, che inclinando la sonda scorre dai grandi vasi alla punta.',
+      'Apicale (itto della punta): nella 4 camere la punta è in alto al centro e le sezioni sinistre sono a destra dello schermo; circa 60° in senso antiorario c’è la 2 camere, altri 60° circa la 3 camere (asse lungo apicale).',
+      'Sottocostale (sotto l’apofisi xifoide, paziente supino): 4 camere viste dal basso, con il repere verso il lato sinistro del paziente.',
+      'Nell’asse corto parasternale il ventricolo destro appare a mezzaluna, in alto e a sinistra del ventricolo sinistro.',
+    ],
+    body: [
+      'Ogni vista è un piano. La sonda decide dove passa con due gesti: la rotazione attorno al proprio asse e l’inclinazione del fascio. Sull’immagine la sonda è in alto, la profondità cresce verso il basso e il lato del repere compare a destra dello schermo.',
+      'Le viste si riconoscono dalle strutture che contengono: la valvola aortica tagliata di traverso con l’atrio sinistro dietro è il livello aortico dell’asse corto; i lembi mitralici dentro l’anello del ventricolo sinistro sono il livello mitralico; i due muscoli papillari il livello medio; quattro camere con mitrale e tricuspide sono una 4 camere, apicale o sottocostale.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Nella 4 camere apicale il ventricolo sinistro è a sinistra dello schermo.',
+        right:
+          'Con la convenzione dell’ecocardiografia dell’adulto le sezioni sinistre compaiono a destra dello schermo e le destre a sinistra.',
+      },
+    ],
+    clinical:
+      'Sulle stesse viste si valutano dimensioni e funzione delle camere, valvole e pericardio; misure e criteri diagnostici seguono raccomandazioni specifiche e richiedono un esaminatore esperto.',
+    sources: [ASE_TTE('§ II.A, § IV; tabella 2')],
   }),
   card({
     id: 'card.antiplatelets',

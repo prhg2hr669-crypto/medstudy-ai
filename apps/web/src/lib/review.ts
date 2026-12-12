@@ -18,6 +18,7 @@ export const REVIEW_KINDS = [
   'experiment',
   'pathology',
   'ecg',
+  'echo',
   'model',
 ] as const;
 export type ReviewKind = (typeof REVIEW_KINDS)[number];
@@ -33,6 +34,7 @@ export const KIND_LABELS: Record<ReviewKind, { one: string; many: string }> = {
   experiment: { one: 'Esperimento BioLab', many: 'Esperimenti BioLab' },
   pathology: { one: 'Patologia sul modello', many: 'Patologie sul modello' },
   ecg: { one: 'Tracciato ECG sintetico', many: 'Tracciati ECG sintetici' },
+  echo: { one: 'Vista ecocardiografica', many: 'Viste ecocardiografiche' },
   model: { one: 'Modello fisiologico', many: 'Modello fisiologico' },
 };
 
@@ -125,6 +127,16 @@ const SPECIFIC: Record<ReviewKind, ChecklistItem[]> = {
     { id: 'limits', label: 'La descrizione corrisponde alla modifica dei parametri e i limiti sono dichiarati.' },
   ],
   ecg: [{ id: 'pattern', label: 'Il tracciato sintetico rappresenta il quadro descritto, senza reperti fuorvianti.' }],
+  echo: [
+    {
+      id: 'view',
+      label: 'Come ottenere la vista e come appare sullo schermo corrispondono alla linea guida citata.',
+    },
+    {
+      id: 'section',
+      label: 'Le strutture elencate compaiono nella sezione del modello, etichettate al posto giusto.',
+    },
+  ],
   model: [
     { id: 'limits', label: 'Assunzioni, limiti e valori di riferimento del modello sono corretti e dichiarati.' },
   ],

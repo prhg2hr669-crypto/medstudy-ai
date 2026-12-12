@@ -2,6 +2,7 @@ import { ANATOMY_STRUCTURES, GRAPH, ORAL_RUBRICS, TOPICS, TOPIC_BY_ID, subtreeOf
 import { EXPERIMENTS } from '@medstudy/physio';
 import { SCENARIOS } from '@medstudy/sim';
 import { ECG_PATTERNS } from '@medstudy/sim/ecg-lab';
+import { ECHO_TOPIC, ECHO_VIEWS } from '@/lib/echo/views';
 
 /** Areas of the knowledge graph used by pickers (quiz, flashcards, documents). */
 export function topicAreas(): { id: string; title: string; topicIds: string[] }[] {
@@ -46,6 +47,15 @@ export function topicLinks(topicId: string): TopicLink[] {
     links.push({ href: `/heartlab?topic=${topicId}`, label: 'Guardalo accadere in HeartLab', environment: 'heartlab' });
   for (const p of patterns)
     links.push({ href: `/heartlab/ecg?pattern=${p.id}`, label: `Laboratorio ECG: ${p.title}`, environment: 'heartlab' });
+  if (topicId === ECHO_TOPIC) {
+    links.push({ href: '/heartlab/eco', label: 'Piani ecocardiografici in HeartLab', environment: 'heartlab' });
+    links.push({ href: '/heartlab/eco?mode=riconosci', label: 'Riconosci la vista ecocardiografica', environment: 'heartlab' });
+  }
+  // A chamber or a valve: the first standard view that shows it.
+  for (const s of ANATOMY_STRUCTURES.filter((x) => x.topicId === topicId)) {
+    const v = ECHO_VIEWS.find((x) => x.structures.includes(s.id));
+    if (v) links.push({ href: `/heartlab/eco?vista=${v.id}`, label: `${s.names.it} in ecocardiografia: ${v.title}`, environment: 'heartlab' });
+  }
   for (const e of EXPERIMENTS.filter((x) => x.topicId === topicId))
     links.push({ href: `/biolab?experiment=${e.id}`, label: `Esperimento: ${e.title}`, environment: 'biolab' });
   for (const sc of SCENARIOS) {

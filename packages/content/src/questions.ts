@@ -19,6 +19,7 @@ const AF24: SourceRef = { sourceId: 'src.esc_af_2024' };
 const SVT15: SourceRef = { sourceId: 'src.acc_aha_svt_2015' };
 const SVT19: SourceRef = { sourceId: 'src.esc_svt_2019' };
 const VA17: SourceRef = { sourceId: 'src.aha_va_2017' };
+const ASE_TTE = (locator: string): SourceRef => ({ sourceId: 'src.ase_tte_2019', locator });
 
 type Opt = [id: string, text: string, rationale: string];
 interface Base {
@@ -2003,6 +2004,116 @@ export const QUESTIONS: Question[] = [
       'L’itto si palpa di solito al V spazio intercostale sinistro sulla linea emiclaveare; uno spostamento in basso e a sinistra suggerisce dilatazione ventricolare.',
     reasoning: 'L’apice è formato dal ventricolo sinistro: la sua proiezione cade sul V spazio.',
     sources: [BATES, GRAY('cap. 3, Torace: cuore')],
+  }),
+  mcq({
+    id: 'q.clin.echo_a4c_layout',
+    topicId: 'cv.clin.echocardiography',
+    difficulty: 1,
+    stem: 'Nella vista apicale 4 camere, con la convenzione dell’ecocardiografia dell’adulto, dove compare il ventricolo sinistro?',
+    options: [
+      [
+        'a',
+        'A destra dello schermo, con la punta in alto al centro',
+        'Corretto: le sezioni sinistre sono a destra dello schermo e la punta del ventricolo sinistro è in alto al centro.',
+      ],
+      ['b', 'A sinistra dello schermo, con la punta in alto', 'A sinistra compaiono le sezioni destre.'],
+      [
+        'c',
+        'In basso al centro, con gli atri in alto',
+        'Dalla punta la sonda guarda verso la base: la punta è in alto, gli atri in basso.',
+      ],
+      [
+        'd',
+        'Al centro, tagliato di traverso come un anello',
+        'È l’aspetto del ventricolo sinistro nell’asse corto parasternale.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Nella 4 camere apicale la sonda è sull’itto della punta con il repere verso il lato sinistro del paziente: la punta del ventricolo sinistro è in alto al centro, le sezioni sinistre a destra e le destre a sinistra.',
+    reasoning:
+      'Il lato del repere compare a destra dello schermo: verso quale lato del paziente guarda il repere in apicale?',
+    sources: [ASE_TTE('§ IV.C.1; tabella 2.14')],
+  }),
+  mcq({
+    id: 'q.clin.echo_psax_from_plax',
+    topicId: 'cv.clin.echocardiography',
+    difficulty: 2,
+    stem: 'Partendo dalla parasternale asse lungo, come si ottiene l’asse corto parasternale?',
+    options: [
+      [
+        'a',
+        'Ruotando la sonda di 90° in senso orario, con il repere verso la spalla sinistra',
+        'Corretto: è il gesto descritto dalla linea guida ASE.',
+      ],
+      [
+        'b',
+        'Ruotando la sonda di 90° in senso antiorario, con il repere verso la spalla destra',
+        'Nell’asse lungo il repere guarda già la spalla destra; verso l’asse corto si ruota in senso orario.',
+      ],
+      ['c', 'Spostando la sonda sull’itto della punta', 'Così si cambia finestra e si passa alle viste apicali.'],
+      [
+        'd',
+        'Inclinando il fascio verso la punta, senza ruotare',
+        'L’inclinazione sposta il piano lungo il cuore ma non trasforma un asse lungo in un asse corto.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Dalla parasternale asse lungo (repere verso la spalla destra, ore 9–10) una rotazione di 90° in senso orario porta il repere verso la spalla sinistra: il piano diventa perpendicolare all’asse lungo del ventricolo sinistro.',
+    reasoning: 'Asse lungo e asse corto sono piani perpendicolari che condividono la direzione del fascio.',
+    sources: [ASE_TTE('§ II.A, § IV.B; tabella 2.7')],
+  }),
+  mcq({
+    id: 'q.clin.echo_a2c',
+    topicId: 'cv.clin.echocardiography',
+    difficulty: 2,
+    stem: 'Quale vista apicale mostra solo le sezioni sinistre: ventricolo sinistro, mitrale e atrio sinistro?',
+    options: [
+      [
+        'a',
+        'La 2 camere, circa 60° in senso antiorario dalla 4 camere',
+        'Corretto: la rotazione lascia fuori dal piano le sezioni destre.',
+      ],
+      [
+        'b',
+        'La 5 camere',
+        'Aggiunge alla 4 camere il tratto di efflusso e la valvola aortica, ma le sezioni destre restano nel piano.',
+      ],
+      ['c', 'La 4 camere', 'Mostra tutte e quattro le camere.'],
+      ['d', 'La sottocostale 4 camere', 'È un’altra finestra, e anch’essa mostra le quattro camere.'],
+    ],
+    correct: 'a',
+    explanation:
+      'Dalla 4 camere una rotazione di circa 60° in senso antiorario porta alla 2 camere, con ventricolo sinistro, mitrale e atrio sinistro; altri 60° circa portano alla 3 camere, che aggiunge il tratto di efflusso e la valvola aortica.',
+    reasoning:
+      'Pensa a quale piano passa per l’asse lungo del ventricolo sinistro senza attraversare il ventricolo destro.',
+    sources: [ASE_TTE('tabelle 2.19 e 2.21')],
+  }),
+  mcq({
+    id: 'q.clin.echo_psax_levels',
+    topicId: 'cv.clin.echocardiography',
+    difficulty: 2,
+    stem: 'Nell’asse corto parasternale vedi l’anello del ventricolo sinistro con i due muscoli papillari. Per arrivare al livello della valvola aortica devi:',
+    options: [
+      [
+        'a',
+        'Inclinare il fascio verso la base del cuore',
+        'Corretto: inclinando verso la base si passa dalla mitrale alla valvola aortica e ai grandi vasi.',
+      ],
+      ['b', 'Inclinare il fascio verso la punta', 'Così si scende verso l’apice del ventricolo sinistro.'],
+      ['c', 'Ruotare la sonda di 90°', 'Una rotazione di 90° trasforma l’asse corto in un piano longitudinale.'],
+      [
+        'd',
+        'Passare alla finestra sottocostale',
+        'Per scorrere i livelli dell’asse corto basta inclinare la sonda nella stessa finestra.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'I livelli dell’asse corto parasternale (grandi vasi, valvola aortica, mitrale, muscoli papillari, apice) si ottengono inclinando la sonda dalla base verso la punta, senza cambiare finestra.',
+    reasoning: 'L’inclinazione fa scorrere il piano lungo l’asse del cuore; la rotazione lo gira attorno al fascio.',
+    sources: [ASE_TTE('§ IV.B; tabelle 2.7–2.13')],
   }),
   mcq({
     id: 'q.clin.jvp',

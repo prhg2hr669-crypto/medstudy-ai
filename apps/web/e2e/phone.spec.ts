@@ -9,6 +9,8 @@ test('on a phone the main screens fit the width', async ({ page }) => {
     '/argomenti',
     '/heartlab/ecg',
     '/heartlab/ecg?mode=lettura',
+    '/heartlab/eco?vista=psax_av',
+    '/heartlab/eco?mode=riconosci&seed=4242',
   ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
