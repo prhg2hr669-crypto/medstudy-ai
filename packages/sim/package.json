@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ecg12": "./src/ecg12.ts",
+    "./case-ecg": "./src/case-ecg.ts",
     "./ecg-lab": "./src/ecg-lab.ts"
   },
   "scripts": {

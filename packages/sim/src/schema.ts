@@ -37,7 +37,7 @@ export const VitalsDelta = z
   .partial();
 export type VitalsDelta = z.infer<typeof VitalsDelta>;
 
-export const Rhythm = z.enum(['sinus', 'sinus_tachycardia', 'sinus_tachycardia_pvc']);
+export const Rhythm = z.enum(['sinus', 'sinus_tachycardia', 'sinus_tachycardia_pvc', 'af']);
 export type Rhythm = z.infer<typeof Rhythm>;
 
 export const Effect = z.object({

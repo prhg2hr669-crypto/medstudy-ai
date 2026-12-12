@@ -15,7 +15,8 @@ Build order D-007, steps 1 to 9 done (architecture → design system → core st
 - PR #5 (medical review console, D-034) is merged into `main` (6 Dec 2026).
 - PR #6 (OCR of scanned PDFs in the browser, D-035) is merged into `main` (7 Dec 2026).
 - PR #7 (the HeartLab ECG lab, D-036) is merged into `main` (7 Dec 2026).
-- PR #8: HeartLab echo section planes (D-037), 7 Dec 2026.
+- PR #8 (HeartLab echo section planes, D-037) is merged into `main` (12 Dec 2026).
+- PR #9: third clinical case, atrial fibrillation with a rapid ventricular response (D-038, D-039), 12 Dec 2026.
 - From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
@@ -24,8 +25,8 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-07 | Command |
 |---|---|---|
-| Unit tests | 249 passing: physio 42, ai 48, learning 23, sim 47, content 14, db 12, web 63 | `pnpm test` |
-| End-to-end | 32 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 20 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, and the echo planes with "Riconosci la vista"), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 258 passing: physio 42, ai 48, learning 23, sim 56, content 14, db 12, web 63 | `pnpm test` |
+| End-to-end | 33 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 21 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", and the atrial fibrillation case played to its debrief), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
 | Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026; the ECG lab at 1440 px and 390 px (explore, guided reading with feedback, the outcome with the ladder diagram and the conduction map, the review console page of a pattern) on 7 Dec 2026; the echo planes at 1440 px and 412 px (the image of every window next to the cut heart, aligned and anatomical, the sliders and the nearest view, "Riconosci la vista" before and after checking) on 7 Dec 2026 | |
@@ -62,7 +63,7 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 
 ## Content status
 
-All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments, the ECG tracings and the patterns of the ECG lab, the echo views, the physiology model: 331 items) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off in the review console (D-034). A signed item shows the reviewer's name and date, and becomes a draft again as soon as its file changes. No reviewer has been named yet, so today everything is a draft. Sources are listed per item (27 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
+All medical content (topics, cards, questions, rubrics, anatomy descriptions, the cases, the experiments, the ECG tracings and the patterns of the ECG lab, the echo views, the physiology model: 343 items) is an **educational draft** shown with a "Bozza" badge until a physician reviewer signs it off in the review console (D-034). A signed item shows the reviewer's name and date, and becomes a draft again as soon as its file changes. No reviewer has been named yet, so today everything is a draft. Sources are listed per item (28 references); nothing is presented as clinical guidance. The 12-lead ECG and the monitor traces are synthetic and labelled as such (D-015).
 
 ## Known limits
 

@@ -3,9 +3,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Rhythm } from '@medstudy/sim';
-import { sinusSpec } from '@medstudy/sim/ecg12';
+import { caseEcgSpec } from '@medstudy/sim/case-ecg';
 import { Ecg12Paper } from '@/components/ecg/Ecg12Paper';
-import { pvcEveryFor } from './rhythm';
 
 /** The 12-lead tracing in a modal (native <dialog>: focus trap, Esc and backdrop for free). */
 export function EcgDialog({
@@ -54,13 +53,18 @@ export function EcgDialog({
               <h2 className="mt-1 font-serif text-2xl text-pearl sm:text-3xl">{title}</h2>
               {subtitle ? <p className="mt-1 text-sm text-pearl-3">{subtitle}</p> : null}
             </div>
-            <button type="button" onClick={onClose} className="rounded p-1.5 text-pearl-3 hover:bg-white/5 hover:text-pearl" aria-label="Chiudi il tracciato">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded p-1.5 text-pearl-3 hover:bg-white/5 hover:text-pearl"
+              aria-label="Chiudi il tracciato"
+            >
               <X className="size-5" aria-hidden />
             </button>
           </div>
           <Ecg12Paper
-            spec={sinusSpec({ profile, hr, seconds: 10, pvcEvery: pvcEveryFor(rhythm), startAt: 0.35 })}
-            ariaDetail={`frequenza ${Math.round(hr)} al minuto`}
+            spec={caseEcgSpec({ rhythm, profile, hr, seconds: 10, startAt: 0.35 })}
+            ariaDetail={`frequenza ${rhythm === 'af' ? 'media ' : ''}${Math.round(hr)} al minuto`}
             caption="Tracciato generato dal modello, non registrato da un paziente"
           />
           {children}

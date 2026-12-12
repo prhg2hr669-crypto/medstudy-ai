@@ -2,10 +2,18 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { BellRing } from 'lucide-react';
-import { beatSchedule, beatTiming, ecgTrace } from '@medstudy/sim/ecg12';
+import { beatTiming } from '@medstudy/sim/ecg12';
+import {
+  RHYTHM_LABELS,
+  RHYTHM_TAGS,
+  beatPatternOf,
+  caseBeats,
+  caseTrace,
+  type CaseBeat,
+  type CaseEcgOptions,
+} from '@medstudy/sim/case-ecg';
 import type { Rhythm, Vitals } from '@medstudy/sim';
 import { cx } from '@/components/ui';
-import { pvcEveryFor } from './rhythm';
 
 /**
  * Bedside monitor: lead II and a pulse wave swept left to right as on a real
@@ -45,34 +53,62 @@ function plethShape(x: number): number {
 }
 
 /**
- * A seamless loop of whole beat patterns: generated with lead-in beats so the
- * window starts in steady state, then cut to a whole number of patterns.
+ * Pulse-wave size of a beat: smaller after a premature beat, and in atrial
+ * fibrillation smaller after a short R–R interval (less diastolic filling).
+ * Illustrative, not a model; a regular rhythm gives every normal beat 1.
+ */
+function plethGain(b: CaseBeat, meanRr: number): number {
+  if (b.pvc) return 0.45;
+  return Math.min(1.2, Math.max(0.35, 0.4 + 0.6 * (b.rr / meanRr)));
+}
+
+/** Seconds before a QRS onset where an irregular loop is cut: fibrillatory baseline, no P wave to split. */
+const CUT_BEFORE_QRS = 0.09;
+
+/**
+ * A seamless loop. A regular rhythm repeats exactly, so the loop is a whole
+ * number of beat patterns, generated with lead-in beats so it starts in steady
+ * state. Atrial fibrillation never repeats: the loop runs from just before
+ * one QRS to just before another, about ten seconds later.
  */
 function buildLoop(profile: string, hr: number, rhythm: Rhythm): Loop {
-  const pvcEvery = pvcEveryFor(rhythm);
   const { rr } = beatTiming(hr);
-  const patternBeats = pvcEvery ?? 1;
-  const loopBeats = patternBeats * Math.max(1, Math.ceil(8 / patternBeats));
-  const seconds = loopBeats * rr;
-  const leadIn = patternBeats * Math.ceil(2 / patternBeats) * rr;
-  const opts = { profile, hr, seconds: leadIn + seconds + 2 * rr, sampleRate: FS, pvcEvery, startAt: 0.25 };
-  const full = ecgTrace('II', opts);
-  const schedule = beatSchedule(opts);
-  const start = Math.round(leadIn * FS);
+  const pattern = beatPatternOf(rhythm);
+  let opts: CaseEcgOptions;
+  let from: number;
+  let to: number;
+  if (pattern === null) {
+    const leadIn = 2;
+    opts = { rhythm, profile, hr, seconds: leadIn + 14, sampleRate: FS, startAt: 0.25 };
+    const beats = caseBeats(opts);
+    const first = beats.find((b) => b.at >= leadIn)!;
+    const last = beats.find((b) => b.at >= first.at + 10)!;
+    from = first.at - CUT_BEFORE_QRS;
+    to = last.at - CUT_BEFORE_QRS;
+  } else {
+    const loopBeats = pattern * Math.max(1, Math.ceil(8 / pattern));
+    from = pattern * Math.ceil(2 / pattern) * rr;
+    to = from + loopBeats * rr;
+    opts = { rhythm, profile, hr, seconds: to + 2 * rr, sampleRate: FS, startAt: 0.25 };
+  }
+  const full = caseTrace('II', opts);
+  const beats = caseBeats(opts);
+  const seconds = to - from;
+  const start = Math.round(from * FS);
   const n = Math.round(seconds * FS);
   const ecg = full.slice(start, start + n);
   const pleth = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const t = (start + i) / FS;
     let v = 0;
-    for (const b of schedule) {
+    for (const b of beats) {
       const x = t - (b.at + 0.03 + 0.2);
       if (x < -0.01 || x > 1.4) continue;
-      v += (b.pvc ? 0.45 : 1) * plethShape(x);
+      v += plethGain(b, rr) * plethShape(x);
     }
     pleth[i] = v;
   }
-  const rPeaks = schedule.map((b) => b.at + 0.03 - leadIn).filter((t) => t >= 0 && t < seconds);
+  const rPeaks = beats.map((b) => b.at + 0.03 - from).filter((t) => t >= 0 && t < seconds);
   return { ecg, pleth, seconds, rPeaks };
 }
 
@@ -221,7 +257,7 @@ export function BedsideMonitor({
         segment(MONITOR_COLORS.pleth, col - 1, prev.pleth, col, pleth);
         prev = { ecg, pleth };
         if (snd) {
-          const t1 = (((t % lp.seconds) + lp.seconds) % lp.seconds);
+          const t1 = ((t % lp.seconds) + lp.seconds) % lp.seconds;
           const t0p = t1 - 1 / PX_PER_S;
           if (lp.rPeaks.some((r) => r > t0p && r <= t1)) beep(spo2);
         }
@@ -258,7 +294,10 @@ export function BedsideMonitor({
   const map = Math.round(vitals.dbp + (vitals.sbp - vitals.dbp) / 3);
   return (
     <div
-      className={cx('overflow-hidden rounded-[var(--radius-panel)] border border-hairline-strong bg-[#03070c] shadow-[inset_0_0_60px_rgb(0_0_0/0.6)]', className)}
+      className={cx(
+        'overflow-hidden rounded-[var(--radius-panel)] border border-hairline-strong bg-[#03070c] shadow-[inset_0_0_60px_rgb(0_0_0/0.6)]',
+        className,
+      )}
       role="group"
       aria-label="Monitor del paziente"
     >
@@ -267,21 +306,51 @@ export function BedsideMonitor({
           <div ref={wrapRef} className="relative h-36 w-full sm:h-44 md:h-auto md:min-h-44 md:flex-1">
             <canvas ref={canvasRef} className="absolute inset-0" aria-hidden />
           </div>
-          <span className="tabular absolute top-2 left-3 text-[10px] tracking-wider" style={{ color: MONITOR_COLORS.ecg }}>
+          <span
+            className="tabular absolute top-2 left-3 text-[10px] tracking-wider"
+            style={{ color: MONITOR_COLORS.ecg }}
+          >
             II · ×1 · 25 mm/s
+            {RHYTHM_TAGS[rhythm] ? (
+              <abbr
+                title={RHYTHM_LABELS[rhythm]}
+                className="ml-2 rounded bg-white/10 px-1 py-px font-semibold no-underline"
+              >
+                {RHYTHM_TAGS[rhythm]}
+              </abbr>
+            ) : null}
           </span>
-          <span className="tabular absolute top-[61%] left-3 text-[10px] tracking-wider" style={{ color: MONITOR_COLORS.pleth }}>
+          <span
+            className="tabular absolute top-[61%] left-3 text-[10px] tracking-wider"
+            style={{ color: MONITOR_COLORS.pleth }}
+          >
             PLETH
           </span>
           {frozen ? (
-            <span className="tabular absolute top-2 right-3 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-pearl-2">IN PAUSA</span>
+            <span className="tabular absolute top-2 right-3 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-pearl-2">
+              IN PAUSA
+            </span>
           ) : null}
         </div>
         <dl className="grid grid-cols-3 gap-px bg-white/5 md:w-60 md:grid-cols-2">
-          <Numeric label="FC" unit="bpm" color={MONITOR_COLORS.ecg} alarm={ALARMS.hr(vitals)} delta={delta?.values.hr} dkey={delta?.key}>
+          <Numeric
+            label="FC"
+            unit="bpm"
+            color={MONITOR_COLORS.ecg}
+            alarm={ALARMS.hr(vitals)}
+            delta={delta?.values.hr}
+            dkey={delta?.key}
+          >
             {Math.round(vitals.hr)}
           </Numeric>
-          <Numeric label="SpO₂" unit="%" color={MONITOR_COLORS.pleth} alarm={ALARMS.spo2(vitals)} delta={delta?.values.spo2} dkey={delta?.key}>
+          <Numeric
+            label="SpO₂"
+            unit="%"
+            color={MONITOR_COLORS.pleth}
+            alarm={ALARMS.spo2(vitals)}
+            delta={delta?.values.spo2}
+            dkey={delta?.key}
+          >
             {Math.round(vitals.spo2)}
           </Numeric>
           <Numeric
@@ -295,13 +364,27 @@ export function BedsideMonitor({
           >
             {Math.round(vitals.sbp)}/{Math.round(vitals.dbp)}
           </Numeric>
-          <Numeric label="FR" unit="atti/min" color={MONITOR_COLORS.resp} alarm={ALARMS.rr(vitals)} delta={delta?.values.rr} dkey={delta?.key}>
+          <Numeric
+            label="FR"
+            unit="atti/min"
+            color={MONITOR_COLORS.resp}
+            alarm={ALARMS.rr(vitals)}
+            delta={delta?.values.rr}
+            dkey={delta?.key}
+          >
             {Math.round(vitals.rr)}
           </Numeric>
           <Numeric label="Temp." unit="°C" color="#d7e2ec">
             {vitals.temp.toFixed(1).replace('.', ',')}
           </Numeric>
-          <Numeric label="Dolore" unit="su 10 (scala numerica riferita dal paziente)" color="#d7e2ec" delta={delta?.values.pain} dkey={delta?.key} wide>
+          <Numeric
+            label="Dolore"
+            unit="su 10 (scala numerica riferita dal paziente)"
+            color="#d7e2ec"
+            delta={delta?.values.pain}
+            dkey={delta?.key}
+            wide
+          >
             {Math.round(vitals.pain)}
           </Numeric>
         </dl>
@@ -334,7 +417,10 @@ function Numeric({
       <dt className="flex items-center justify-between gap-1 text-[10px] tracking-wider uppercase" style={{ color }}>
         <span>{label}</span>
         {alarm ? (
-          <span className="inline-flex items-center gap-0.5 text-critical animate-pulse-glow" title="Fuori dai limiti d’allarme didattici">
+          <span
+            className="inline-flex items-center gap-0.5 text-critical animate-pulse-glow"
+            title="Fuori dai limiti d’allarme didattici"
+          >
             <BellRing className="size-3" aria-hidden />
             Allarme
           </span>
