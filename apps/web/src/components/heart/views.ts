@@ -25,3 +25,20 @@ export const VIEW_LABELS: Record<Exclude<ViewName, 'hero'>, { label: string; sho
   superior: { label: 'Vista superiore (dalla base)', short: 'Sup' },
   inferior: { label: 'Vista inferiore (diaframmatica)', short: 'Inf' },
 };
+
+type V3 = [number, number, number];
+
+/** A plane through the heart for the echo views: the 3D scene cuts along it and shows the transducer. */
+export interface SceneSection {
+  /** Transducer in the model frame (cm): face centre, beam (into the patient), index-marker side. */
+  probe: { position: V3; beam: V3; lateral: V3 };
+  depth: number;
+  /** Half the opening of the fan, radians. */
+  halfAngle: number;
+  /** Remove the half of the heart between the plane and the viewer of the image. */
+  clip: boolean;
+  /** Turn the heart so the plane faces the camera with the transducer on top, as on the echo screen. */
+  align: boolean;
+  /** Closed section loops per structure (model frame), drawn as the cut faces. */
+  caps: { id: string; loops: V3[][] }[];
+}

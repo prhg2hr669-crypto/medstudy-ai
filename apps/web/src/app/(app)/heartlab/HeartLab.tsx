@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Eye, LoaderCircle, MousePointerClick, Pause, Play, RotateCcw, Table2, Tags, Volume2, VolumeX, Waves } from 'lucide-react';
+import { Activity, Eye, LoaderCircle, MousePointerClick, Pause, Play, RotateCcw, ScanHeart, Table2, Tags, Volume2, VolumeX, Waves } from 'lucide-react';
 import type { SceneAction } from '@medstudy/ai';
 import { STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import {
@@ -316,6 +316,9 @@ export function HeartLab({
             <ReviewBadge mark={modelReview} />
             <LinkButton href="/heartlab/ecg" size="sm">
               <Activity className="size-4" aria-hidden /> Laboratorio ECG
+            </LinkButton>
+            <LinkButton href="/heartlab/eco" size="sm">
+              <ScanHeart className="size-4" aria-hidden /> Piani ecocardiografici
             </LinkButton>
           </>
         }

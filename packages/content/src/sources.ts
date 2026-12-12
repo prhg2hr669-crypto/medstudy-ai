@@ -157,6 +157,13 @@ export const SOURCES: Source[] = [
     url: 'https://doi.org/10.1016/j.jacc.2017.10.054',
   },
   {
+    id: 'src.ase_tte_2019',
+    kind: 'guideline',
+    citation:
+      'Mitchell C, Rahko PS, Blauwet LA, et al. Guidelines for performing a comprehensive transthoracic echocardiographic examination in adults: recommendations from the American Society of Echocardiography. J Am Soc Echocardiogr. 2019;32(1).',
+    url: 'https://doi.org/10.1016/j.echo.2018.06.004',
+  },
+  {
     id: 'src.hra_heart',
     kind: 'model',
     citation:

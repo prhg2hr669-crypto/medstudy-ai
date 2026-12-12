@@ -1,4 +1,4 @@
-import { prng, sectionMesh } from './geometry';
+import { prng, sectionMesh, type Vec3 } from './geometry';
 import { planeNormal, toImage, type ProbeFrame } from './probe';
 import type { EchoKind, EchoScene } from './scene';
 
@@ -33,10 +33,20 @@ export interface ImageChain {
   xy: Float64Array;
 }
 
-/** The section of the scene by the image plane of a transducer, in image coordinates. */
-export function sectionInImage(scene: EchoScene, frame: ProbeFrame): ImageChain[] {
+/** A closed loop of a cut face, per structure, in the model frame (for the 3D scene). */
+export interface CapLoops {
+  id: string;
+  loops: Vec3[][];
+}
+
+/**
+ * The section of the scene by the image plane of a transducer: chains in
+ * image coordinates, and the closed loops of tissue for the 3D cut faces.
+ */
+export function sectionWithCaps(scene: EchoScene, frame: ProbeFrame): { chains: ImageChain[]; caps: CapLoops[] } {
   const n = planeNormal(frame);
-  const out: ImageChain[] = [];
+  const chains: ImageChain[] = [];
+  const caps = new Map<string, Vec3[][]>();
   for (const m of scene.meshes) {
     for (const c of sectionMesh(m, frame.position, n)) {
       const xy = new Float64Array(c.points.length * 2);
@@ -45,11 +55,16 @@ export function sectionInImage(scene: EchoScene, frame: ProbeFrame): ImageChain[
         xy[i * 2] = x;
         xy[i * 2 + 1] = y;
       });
-      out.push({ id: m.id, kind: m.kind, schematic: m.schematic, closed: c.closed, xy });
+      chains.push({ id: m.id, kind: m.kind, schematic: m.schematic, closed: c.closed, xy });
+      if (c.closed && m.kind !== 'vessel') caps.set(m.id, [...(caps.get(m.id) ?? []), c.points]);
     }
   }
-  return out;
+  return { chains, caps: [...caps].map(([id, loops]) => ({ id, loops })) };
 }
+
+/** The section of the scene by the image plane of a transducer, in image coordinates. */
+export const sectionInImage = (scene: EchoScene, frame: ProbeFrame): ImageChain[] =>
+  sectionWithCaps(scene, frame).chains;
 
 /** Visits every segment of a chain (closing the loop when closed). */
 function eachSegment(c: ImageChain, f: (ax: number, ay: number, bx: number, by: number) => void) {
@@ -101,7 +116,7 @@ export function layoutFor(width: number, height: number, sector: Sector): ImageL
 }
 
 export interface BModeImage extends ImageLayout {
-  data: Uint8ClampedArray;
+  data: Uint8ClampedArray<ArrayBuffer>;
 }
 
 /** Box blur of rows of a J × I buffer along j (lateral), with a radius per sample i. */

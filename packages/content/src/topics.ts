@@ -1041,6 +1041,16 @@ export const TOPICS: Topic[] = [
     ['clinic', 'exam'],
     'cv.clin',
   ),
+  t(
+    'cv.clin.echocardiography',
+    'Ecocardiografia: finestre e viste standard',
+    'Echocardiography: windows and standard views',
+    'skill',
+    'clinical',
+    'Le finestre parasternale, apicale e sottocostale, le viste transtoraciche standard e il loro orientamento sullo schermo.',
+    ['anatomy', 'clinic', 'exam'],
+    'cv.clin',
+  ),
 ];
 
 const e = (from: string, to: string, kind: TopicEdge['kind'] = 'prerequisite'): TopicEdge => ({ from, to, kind });
@@ -1143,6 +1153,9 @@ export const TOPIC_EDGES: TopicEdge[] = [
   e('cv.clin.chest_pain', 'cv.path.pericarditis', 'related'),
   e('cv.physio.heart_sounds', 'cv.clin.auscultation'),
   e('cv.clin.auscultation', 'cv.clin.physical_exam'),
+  e('cv.heart', 'cv.clin.echocardiography'),
+  e('cv.clin.echocardiography', 'cv.path.heart_failure', 'related'),
+  e('cv.clin.echocardiography', 'cv.path.aortic_stenosis', 'related'),
   // pharmacology
   e('cv.path.atherosclerosis', 'cv.pharm.statins', 'clinical_link'),
   e('cv.path.acs', 'cv.pharm.antiplatelets', 'clinical_link'),

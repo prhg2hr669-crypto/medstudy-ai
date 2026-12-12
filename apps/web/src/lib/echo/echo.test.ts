@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cross, deg, normalize, rotate, sectionMesh, signedAngle, weld, type MeshData, type Vec3 } from './geometry';
 import { analyzeSection, renderBMode, sectionInImage, structureAt, type SectionAnalysis } from './image';
+import { visibleStructures } from './labels';
 import { loadRawMeshes } from './node-model';
 import { planeNormal, toImage } from './probe';
 import { echoQuizCase, gradeEchoQuiz } from './quiz';
@@ -121,6 +122,8 @@ describe('echocardiographic views on the HRA heart', () => {
       expect(hit?.anchor, `${id}: ${s} label`).not.toBeNull();
       expect(structureAt(a, hit!.anchor![0], hit!.anchor![1]), `${id}: ${s} under its label`).toBe(s);
     }
+    // And each is named on the image, not dropped as a sliver.
+    expect(visibleStructures(a).map((x) => x.id)).toEqual(expect.arrayContaining(ids));
   });
 
   it('lays out the four-chamber view as the guideline describes', () => {

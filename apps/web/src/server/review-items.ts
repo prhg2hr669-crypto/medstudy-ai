@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { ANATOMY_STRUCTURES, CARDS, ORAL_RUBRICS, QUESTIONS, TOPICS, TOPIC_BY_ID } from '@medstudy/content';
+import {
+  ANATOMY_STRUCTURES,
+  CARDS,
+  ORAL_RUBRICS,
+  QUESTIONS,
+  STRUCTURE_BY_ID,
+  TOPICS,
+  TOPIC_BY_ID,
+} from '@medstudy/content';
 import { DEFAULT_PARAMS, EXPERIMENTS, MODEL_ABOUT, PATHOLOGIES, REFERENCE_RANGES } from '@medstudy/physio';
 import { SCENARIOS } from '@medstudy/sim';
 import {
@@ -12,6 +20,7 @@ import {
 } from '@medstudy/sim/ecg-lab';
 import { ECG_PROFILES, complexesFor, ecgSchedule, type Morphology } from '@medstudy/sim/ecg12';
 import { canonical, REVIEW_KINDS, stableJson, type ReviewKind } from '@/lib/review';
+import { ECHO_TOPIC, ECHO_VIEWS, ECHO_WINDOW_BY_ID, type EchoViewDef } from '@/lib/echo/views';
 import { slugOfScenario } from './catalog';
 
 /** One reviewable piece of curated content, as it is in the shipped files right now. */
@@ -78,6 +87,21 @@ function labReviewData(p: EcgPattern): object {
   };
 }
 
+/** What a reviewer signs for an echo view: the texts, with structures and window by name. */
+function echoReviewData(v: EchoViewDef): object {
+  return {
+    title: v.title,
+    abbr: v.abbr,
+    window: ECHO_WINDOW_BY_ID.get(v.window)?.title ?? v.window,
+    howTo: v.howTo,
+    shows: v.shows,
+    structures: v.structures.map((id) => STRUCTURE_BY_ID.get(id)?.names.it ?? id),
+    depth: v.depth,
+    modelNote: v.modelNote,
+    sources: [v.source],
+  };
+}
+
 function build(): ReviewItem[] {
   return [
     ...SCENARIOS.map((s) => {
@@ -102,6 +126,16 @@ function build(): ReviewItem[] {
         p.topicId,
         labReviewData(p),
         `/heartlab/ecg?pattern=${p.id}`,
+      ),
+    ),
+    ...ECHO_VIEWS.map((v) =>
+      item(
+        'echo',
+        `view.${v.id}`,
+        `Piani ecocardiografici · ${v.title}`,
+        ECHO_TOPIC,
+        echoReviewData(v),
+        `/heartlab/eco?vista=${v.id}`,
       ),
     ),
     item(

@@ -68,6 +68,9 @@ export interface EchoViewDef {
 
 const ase = (locator: string): SourceRef => ({ sourceId: 'src.ase_tte_2019', locator });
 
+/** The knowledge-graph topic the echo planes teach. */
+export const ECHO_TOPIC = 'cv.clin.echocardiography';
+
 export const ECHO_WINDOWS: EchoWindowDef[] = [
   {
     id: 'parasternal',
