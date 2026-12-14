@@ -237,6 +237,176 @@ const AF_CLINICAL_QUESTIONS: Question[] = [
   }),
 ];
 
+/** The cell laboratory: refractoriness and the classes of antiarrhythmic drug. */
+const CELL_QUESTIONS: Question[] = [
+  mcq({
+    id: 'q.ep.refractory_mechanism',
+    topicId: 'cv.ep.refractoriness',
+    difficulty: 2,
+    stem: 'Durante il plateau del potenziale d’azione ventricolare uno stimolo elettrico, per quanto intenso, non produce un nuovo potenziale d’azione. Perché?',
+    options: [
+      [
+        'a',
+        'I canali rapidi del sodio sono nello stato inattivato e tornano disponibili solo con la ripolarizzazione',
+        'Corretto: l’inattivazione dei canali del sodio, e il fatto che si recuperino solo quando la membrana si ripolarizza, è il meccanismo del periodo refrattario.',
+      ],
+      [
+        'b',
+        'La membrana è iperpolarizzata e lo stimolo non raggiunge la soglia',
+        'Durante il plateau la membrana è depolarizzata, non iperpolarizzata.',
+      ],
+      [
+        'c',
+        'Il calcio intracellulare alto impedisce l’apertura dei canali del sodio',
+        'Il calcio durante il plateau attiva la contrazione; non è ciò che rende la cellula refrattaria.',
+      ],
+      [
+        'd',
+        'Le pompe sodio-potassio sono sature e non mantengono il gradiente',
+        'Il gradiente del sodio resta ampio per molti battiti anche senza pompa: non è questo a impedire la risposta.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'I canali del sodio passano da chiuso disponibile ad aperto e poi a inattivato, e dallo stato inattivato tornano disponibili solo quando la membrana si ripolarizza. Finché sono inattivati nessuno stimolo può generare una fase 0.',
+    reasoning:
+      'Collega sempre la refrattarietà allo stato dei canali, non all’intensità dello stimolo: è una proprietà delle proteine di membrana, non del generatore.',
+    sources: [G('cap. 10'), { sourceId: 'src.boron3' }],
+  }),
+  mcq({
+    id: 'q.pharm.class_ic_qrs',
+    topicId: 'cv.pharm.antiarrhythmics',
+    difficulty: 2,
+    stem: 'Un farmaco antiaritmico riduce molto la velocità massima di salita del potenziale d’azione ventricolare senza modificarne quasi la durata. A quale classe appartiene, e che cosa ci si aspetta sull’ECG?',
+    options: [
+      [
+        'a',
+        'Classe Ic: allargamento del QRS',
+        'Corretto: i farmaci di classe Ic rallentano la fase 0 e quindi la conduzione, che sull’ECG si vede come QRS più largo.',
+      ],
+      [
+        'b',
+        'Classe III: allungamento del QT',
+        'I farmaci di classe III bloccano le correnti di potassio e allungano la ripolarizzazione, quindi il QT: qui la durata non cambia.',
+      ],
+      [
+        'c',
+        'Classe IV: allungamento del PR',
+        'I calcio-antagonisti rallentano il nodo atrioventricolare, dove la salita la fa il calcio; non riducono la fase 0 del miocardio ventricolare.',
+      ],
+      [
+        'd',
+        'Classe II: bradicardia sinusale',
+        'I beta-bloccanti agiscono sul tono simpatico dei nodi, non sulla corrente del sodio del ventricolo.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'La velocità di salita dipende dalla corrente del sodio, e la velocità di conduzione dalla velocità di salita: un bloccante del sodio di classe Ic allarga il QRS lasciando la ripolarizzazione quasi intatta.',
+    reasoning:
+      'Associa ogni classe all’intervallo che modifica: classe I al QRS attraverso la fase 0, classe III al QT attraverso la ripolarizzazione, classe II e IV al PR attraverso i nodi.',
+    sources: [{ sourceId: 'src.katzung15' }],
+  }),
+  mcq({
+    id: 'q.pharm.ikr_block',
+    topicId: 'cv.pharm.antiarrhythmics',
+    difficulty: 2,
+    stem: 'Il blocco della corrente I_Kr allunga il potenziale d’azione ventricolare. Qual è la conseguenza clinica che va sorvegliata?',
+    options: [
+      [
+        'a',
+        'Allungamento del QT, con rischio di torsione di punta',
+        'Corretto: allungare la ripolarizzazione allunga il QT, e una ripolarizzazione lunga e disomogenea è il substrato della torsione di punta.',
+      ],
+      [
+        'b',
+        'Allargamento del QRS',
+        'Il QRS dipende dalla depolarizzazione, cioè dalla corrente del sodio, non da I_Kr.',
+      ],
+      [
+        'c',
+        'Riduzione della contrattilità',
+        'La contrattilità dipende dal calcio: bloccare una corrente di potassio semmai la aumenta, prolungando il plateau.',
+      ],
+      [
+        'd',
+        'Blocco atrioventricolare di terzo grado',
+        'Il blocco atrioventricolare riguarda la conduzione nel nodo, non la durata del potenziale ventricolare.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'I_Kr è la corrente che chiude la ripolarizzazione: bloccarla allunga il potenziale d’azione e il QT. È l’effetto voluto dei farmaci di classe III e, allo stesso tempo, il loro rischio principale.',
+    reasoning:
+      'Davanti a un QT lungo acquisito, pensa sempre ai farmaci che bloccano I_Kr e agli squilibri elettrolitici, soprattutto potassio e magnesio bassi.',
+    sources: [{ sourceId: 'src.katzung15' }],
+  }),
+  mcq({
+    id: 'q.pharm.ivabradine_target',
+    topicId: 'cv.pharm.antiarrhythmics',
+    difficulty: 1,
+    stem: 'L’ivabradina riduce la frequenza cardiaca senza ridurre la contrattilità. Su che cosa agisce?',
+    options: [
+      [
+        'a',
+        'Sulla corrente I_f del nodo del seno',
+        'Corretto: blocca i canali HCN che portano la corrente «funny», rallentando la depolarizzazione diastolica.',
+      ],
+      [
+        'b',
+        'Sui recettori beta-1 del miocardio',
+        'Questo è il meccanismo dei beta-bloccanti, che riducono anche la contrattilità.',
+      ],
+      [
+        'c',
+        'Sui canali del calcio di tipo L',
+        'I calcio-antagonisti rallentano i nodi ma riducono anche la contrattilità.',
+      ],
+      ['d', 'Sulla pompa sodio-potassio', 'È il bersaglio della digossina, che agisce in modo del tutto diverso.'],
+    ],
+    correct: 'a',
+    explanation:
+      'La corrente I_f sostiene la depolarizzazione diastolica del nodo del seno: bloccarla rende la fase 4 meno ripida e abbassa la frequenza, senza toccare la forza di contrazione né la conduzione.',
+    reasoning:
+      'Quando serve rallentare la frequenza in un cuore che già contrae poco, un farmaco che agisce solo sul nodo del seno ha un senso che un beta-bloccante ad alte dosi non ha.',
+    sources: [{ sourceId: 'src.katzung15' }],
+  }),
+  mcq({
+    id: 'q.ep.hyperkalaemia_upstroke',
+    topicId: 'cv.ep.refractoriness',
+    difficulty: 3,
+    stem: 'Nell’iperkaliemia grave il QRS si allarga. Qual è il meccanismo cellulare?',
+    options: [
+      [
+        'a',
+        'Il riposo si depolarizza, quindi meno canali del sodio sono disponibili e la fase 0 rallenta',
+        'Corretto: un potenziale di riposo più alto lascia una quota maggiore di canali del sodio nello stato inattivato, la salita rallenta e con essa la conduzione.',
+      ],
+      [
+        'b',
+        'Il potenziale d’azione si allunga e la ripolarizzazione tarda',
+        'L’iperkaliemia accorcia il potenziale d’azione, non lo allunga: è l’ipokaliemia ad allungarlo.',
+      ],
+      [
+        'c',
+        'La corrente di calcio aumenta e prolunga il plateau',
+        'Il potassio extracellulare non aumenta la corrente di calcio; il plateau semmai si accorcia.',
+      ],
+      [
+        'd',
+        'Il nodo del seno accelera e la conduzione non tiene il passo',
+        'L’iperkaliemia deprime l’automatismo, non lo accelera.',
+      ],
+    ],
+    correct: 'a',
+    explanation:
+      'Il potassio extracellulare alto porta il potenziale di equilibrio del potassio verso lo zero e con esso il potenziale di riposo. Da un riposo depolarizzato una quota maggiore di canali del sodio resta inattivata: la fase 0 è più lenta, la conduzione rallenta e il QRS si allarga, mentre la maggiore conduttanza al potassio accorcia il potenziale e appuntisce l’onda T.',
+    reasoning:
+      'Parti sempre dal potenziale di riposo: è il riposo a decidere quanti canali del sodio sono disponibili, e quindi quanto è rapida la salita e quanto veloce la conduzione.',
+    sources: [G('cap. 10'), { sourceId: 'src.boron3' }],
+  }),
+];
+
 export const QUESTIONS: Question[] = [
   /* ───────────────────────── Anatomy ───────────────────────── */
   mcq({
@@ -2447,6 +2617,7 @@ export const QUESTIONS: Question[] = [
     sources: [{ sourceId: 'src.bates13', locator: 'cap. 8, torace e polmoni' }],
   }),
   ...AF_CLINICAL_QUESTIONS,
+  ...CELL_QUESTIONS,
 ];
 
 export const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));

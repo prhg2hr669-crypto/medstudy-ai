@@ -17,6 +17,7 @@ export const REVIEW_KINDS = [
   'structure',
   'experiment',
   'pathology',
+  'cell',
   'ecg',
   'echo',
   'model',
@@ -33,6 +34,7 @@ export const KIND_LABELS: Record<ReviewKind, { one: string; many: string }> = {
   structure: { one: 'Struttura anatomica', many: 'Strutture anatomiche' },
   experiment: { one: 'Esperimento BioLab', many: 'Esperimenti BioLab' },
   pathology: { one: 'Patologia sul modello', many: 'Patologie sul modello' },
+  cell: { one: 'Cellula del BioLab', many: 'Cellule del BioLab' },
   ecg: { one: 'Tracciato ECG sintetico', many: 'Tracciati ECG sintetici' },
   echo: { one: 'Vista ecocardiografica', many: 'Viste ecocardiografiche' },
   model: { one: 'Modello fisiologico', many: 'Modello fisiologico' },
@@ -125,6 +127,17 @@ const SPECIFIC: Record<ReviewKind, ChecklistItem[]> = {
   ],
   pathology: [
     { id: 'limits', label: 'La descrizione corrisponde alla modifica dei parametri e i limiti sono dichiarati.' },
+  ],
+  cell: [
+    {
+      id: 'direction',
+      label:
+        'L’effetto che il modello produce è quello giusto per il bersaglio indicato, e la spiegazione lo dice correttamente.',
+    },
+    {
+      id: 'limits',
+      label: 'Che cosa il modello lascia fuori è dichiarato, e nessun valore assoluto è presentato come misura reale.',
+    },
   ],
   ecg: [{ id: 'pattern', label: 'Il tracciato sintetico rappresenta il quadro descritto, senza reperti fuorvianti.' }],
   echo: [

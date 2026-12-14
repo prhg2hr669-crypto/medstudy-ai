@@ -98,7 +98,7 @@ Benchmarks: AMBOSS $12.50 to $19.99/month, Full Code $11.99/month, Complete Anat
 
 €0 of new spend (updated 7 Dec 2026). The Phase 0 research used 40 Firecrawl credits from the already-connected account on 29 Nov 2026; no subscription, credit purchase or paid service has been started since.
 
-## Implementation notes (2026-12-01)
+## Implementation notes (2026-12-14)
 
 What the code does about cost today:
 
@@ -114,5 +114,6 @@ What the code does about cost today:
 | ECG lab | Synthetic tracings computed in the browser by our own generator; no ECG dataset, no licence, no server work beyond saving a reading (D-036) | €0 |
 | Echo planes | Sections and B-mode images computed in the browser from the HRA heart already shipped (CC BY 4.0); no echo image library, no licence, no server work beyond saving a quiz answer (D-037) | €0 |
 | Atrial fibrillation case | Rhythm, monitor and 12-lead computed in the browser by our own generator; guideline text read from public sources, no licensed content (D-038) | €0 |
+| Cell laboratory | The cardiac cell model runs in the student's browser (about 0.2 s per simulation after tabulating the gates); no dataset, no licence, no server work beyond grading a prediction (D-040) | €0 |
 
 **Guards already in the code for when the paid model is approved.** The gateway prices every call with the verified per-token prices above (Haiku 5.5 and Sonnet 5.5, converted with `AI_USD_TO_EUR`), checks the worst-case cost of a request against the per-user plan cap and the global monthly budget before sending it, raises alerts at 50%, 80% and 100% of the budget, caches stable prompts and repeated first-turn answers, rate-limits each user, and has a kill switch (admin page or `AI_KILL_SWITCH=1`) that sends every answer back to the free offline professor. Every call is written to `ai_usage` with tokens, euros and latency, so the assumptions in this file can be replaced by measured data from the first week of use.

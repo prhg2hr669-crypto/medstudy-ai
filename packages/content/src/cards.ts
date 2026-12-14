@@ -632,6 +632,57 @@ export const CARDS: KnowledgeCard[] = [
     sources: [G('cap. 10'), { sourceId: 'src.katzung15', locator: 'cap. 13' }],
   }),
   card({
+    id: 'card.refractoriness',
+    topicId: 'cv.ep.refractoriness',
+    title: 'Periodo refrattario',
+    summary:
+      'Finché i canali del sodio non si sono recuperati dall’inattivazione, un nuovo stimolo non produce un potenziale d’azione propagato.',
+    keyPoints: [
+      'Il periodo refrattario assoluto copre la fase 0, il plateau e gran parte della fase 3: nessuno stimolo, per quanto forte, produce una risposta.',
+      'Nel periodo refrattario relativo che segue, uno stimolo più forte del normale può dare un potenziale d’azione, ma con salita più lenta e conduzione più lenta.',
+      'Il periodo refrattario efficace finisce vicino alla fine della ripolarizzazione: è questa quasi coincidenza che impedisce al cuore di tetanizzarsi.',
+      'Dove il recupero dei canali è lento, come nel tessuto nodale, nell’ischemia e nell’iperkaliemia, la refrattarietà si prolunga oltre la fine della ripolarizzazione.',
+    ],
+    body: [
+      'La refrattarietà non è una proprietà a sé: è la conseguenza di come si recuperano i canali del sodio, che esistono in tre stati (chiuso disponibile, aperto, inattivato) e tornano disponibili solo quando la membrana si è ripolarizzata.',
+      'Tutto ciò che allunga la ripolarizzazione allunga anche il periodo refrattario, e questo è insieme il meccanismo antiaritmico dei farmaci di classe III e il loro rischio: un periodo refrattario disomogeneo fra zone vicine del miocardio è il terreno su cui nasce il rientro.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Il periodo refrattario finisce quando finisce il potenziale d’azione.',
+        right:
+          'Finisce vicino a quel momento, ma non necessariamente con esso: nel nodo atrioventricolare, nell’ischemia e nell’iperkaliemia il recupero dei canali del sodio è così lento che la cellula resta refrattaria anche dopo essersi ripolarizzata.',
+      },
+    ],
+    sources: [{ sourceId: 'src.guyton14' }, { sourceId: 'src.boron3' }],
+  }),
+  card({
+    id: 'card.antiarrhythmic_classes',
+    topicId: 'cv.pharm.antiarrhythmics',
+    title: 'Antiaritmici: le classi di Vaughan Williams',
+    summary:
+      'Quattro classi, quattro bersagli: il canale del sodio, il recettore beta, le correnti di potassio e il canale del calcio.',
+    keyPoints: [
+      'Classe I: bloccanti del canale del sodio, cioè della fase 0. Si suddividono per l’effetto sulla ripolarizzazione: Ia la allunga, Ib la accorcia, Ic la lascia quasi invariata ma rallenta molto la conduzione.',
+      'Classe II: beta-bloccanti. Agiscono sul nodo del seno e su quello atrioventricolare riducendo l’effetto del tono simpatico.',
+      'Classe III: bloccanti delle correnti di potassio, soprattutto I_Kr. Allungano il potenziale d’azione e il periodo refrattario.',
+      'Classe IV: calcio-antagonisti non diidropiridinici, verapamil e diltiazem. Rallentano il nodo del seno e quello atrioventricolare, dove la salita del potenziale è fatta dal calcio.',
+    ],
+    body: [
+      'La classificazione descrive il bersaglio molecolare, non l’uso clinico: l’amiodarone ha proprietà di tutte e quattro le classi, e farmaci della stessa classe possono avere indicazioni diverse.',
+      'I bloccanti del sodio si legano di più quando il canale è aperto o inattivato, cioè a frequenze alte e nel tessuto depolarizzato: è la dipendenza dall’uso, il motivo per cui questi farmaci agiscono più sul tessuto malato o tachicardico che su quello sano a riposo.',
+      'L’ivabradina non rientra nelle quattro classi: blocca la corrente I_f del nodo del seno e riduce la frequenza senza toccare la contrattilità né la conduzione.',
+    ],
+    misconceptions: [
+      {
+        wrong: 'Un farmaco antiaritmico riduce il rischio di aritmia, quindi di morte aritmica.',
+        right:
+          'Non necessariamente: tutti gli antiaritmici possono essere anche proaritmici. Allungare il periodo refrattario in modo disomogeneo o rallentare la conduzione può creare il substrato di un’aritmia invece di prevenirla.',
+      },
+    ],
+    sources: [{ sourceId: 'src.katzung15' }, { sourceId: 'src.guyton14' }],
+  }),
+  card({
     id: 'card.ecg_basics',
     topicId: 'cv.ep.ecg_basics',
     title: 'ECG: onde e intervalli',
