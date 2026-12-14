@@ -8,7 +8,14 @@ import {
   TOPICS,
   TOPIC_BY_ID,
 } from '@medstudy/content';
-import { DEFAULT_PARAMS, EXPERIMENTS, MODEL_ABOUT, PATHOLOGIES, REFERENCE_RANGES } from '@medstudy/physio';
+import {
+  DEFAULT_PARAMS,
+  CELL_PRESETS,
+  EXPERIMENTS,
+  MODEL_ABOUT,
+  PATHOLOGIES,
+  REFERENCE_RANGES,
+} from '@medstudy/physio';
 import { SCENARIOS } from '@medstudy/sim';
 import {
   ECG_PATTERNS,
@@ -117,6 +124,7 @@ function build(): ReviewItem[] {
     ),
     ...EXPERIMENTS.map((e) => item('experiment', e.id, e.title, e.topicId, e, `/biolab?experiment=${e.id}`)),
     ...PATHOLOGIES.map((p) => item('pathology', p.id, p.title, p.topicId, p, `/biolab?pathology=${p.id}`)),
+    ...CELL_PRESETS.map((p) => item('cell', p.id, p.label, p.topicId, p, `/biolab/cellula?preset=${p.id}`)),
     ...Object.values(ECG_PROFILES).map((p) => item('ecg', p.id, p.label, null, p, null)),
     ...ECG_PATTERNS.map((p) =>
       item(

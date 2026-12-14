@@ -190,7 +190,7 @@ const rectifyK1 = (v: number, ek: number) => 1 / (1 + Math.exp((v - ek - 4) / 10
 const KR_TABLE = Float64Array.from({ length: V_N }, (_, i) => rectifyKr(vAt(i)));
 const D_MIN = -80;
 const D_N = Math.round((260 - D_MIN) / V_STEP) + 1;
-const K1_TABLE = Float64Array.from({ length: D_N }, (_, i) => 1 / (1 + Math.exp((D_MIN + i * V_STEP - 4) / 10)));
+const K1_TABLE = Float64Array.from({ length: D_N }, (_, i) => rectifyK1(D_MIN + i * V_STEP, 0));
 const k1At = (v: number, ek: number) => {
   const i = Math.round((v - ek - D_MIN) / V_STEP);
   return K1_TABLE[i < 0 ? 0 : i > D_N - 1 ? D_N - 1 : i]!;
@@ -602,10 +602,23 @@ export interface CellPreset {
   label: string;
   /** Which kind of cell the preset belongs to. */
   kind: CellParams['kind'];
+  /** The topic card this preset belongs to. */
+  topicId: string;
   /** What it represents, and what it leaves out. */
   note: string;
   /** What should be looked at in the result. */
   watch: string;
+  /** What the model actually does, shown after the student has predicted. */
+  expected: string;
+  /**
+   * The question asked before the simulation runs. The reference presets have
+   * none: there is nothing to predict about the normal cell.
+   */
+  prediction?: {
+    prompt: string;
+    options: { id: string; label: string }[];
+    correct: string;
+  };
   params: Partial<CellParams>;
 }
 
@@ -617,113 +630,251 @@ export interface CellPreset {
 export const CELL_PRESETS: CellPreset[] = [
   {
     id: 'normal',
+    topicId: 'cv.ep.ventricular_ap',
     label: 'Miocita ventricolare normale',
     kind: 'ventricular',
     note: 'Cellula del muscolo ventricolare stimolata a 1 Hz, potassio e sodio normali.',
     watch:
       'Le cinque fasi: salita rapida (I_Na), incisura (I_to), plateau (I_CaL), ripolarizzazione (I_Kr e I_Ks), riposo (I_K1).',
+    expected:
+      'Le cinque fasi si susseguono nell’ordine dei libri di testo, con un plateau che tiene la cellula depolarizzata per circa duecento millisecondi.',
     params: {},
   },
   {
     id: 'class_ic',
+    topicId: 'cv.pharm.antiarrhythmics',
     label: 'Bloccante del sodio (classe Ic)',
     kind: 'ventricular',
     note: 'Blocco del 50% di I_Na, come un antiaritmico di classe Ic. Nel modello il blocco è costante: non dipende dalla frequenza né dal voltaggio, mentre i farmaci reali si legano di più a frequenze alte.',
     watch:
       'La velocità massima di salita crolla: è quella che in vivo rallenta la conduzione e allarga il QRS. La durata del potenziale cambia poco.',
+    expected:
+      'La corrente del sodio fa la fase 0: bloccarne metà fa crollare la velocità massima di salita e abbassa il picco, mentre la durata del potenziale resta quasi la stessa. Nel cuore intero è questo rallentamento della fase 0 che rallenta la conduzione e allarga il QRS.',
+    prediction: {
+      prompt: 'Bloccando metà della corrente del sodio, la velocità massima di salita…',
+      options: [
+        { id: 'down', label: 'cala molto' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'aumenta' },
+      ],
+      correct: 'down',
+    },
     params: { block: { iNa: 0.5 } },
   },
   {
     id: 'class_iii',
+    topicId: 'cv.pharm.antiarrhythmics',
     label: 'Bloccante di I_Kr (classe III)',
     kind: 'ventricular',
     note: 'Blocco del 70% di I_Kr, il bersaglio dei farmaci di classe III e di molti farmaci non cardiologici che allungano il QT.',
     watch: 'La ripolarizzazione si allunga e con essa il periodo refrattario: è il meccanismo del QT lungo acquisito.',
+    expected:
+      'I_Kr è la corrente che chiude la ripolarizzazione: bloccarla la allunga, e con essa il periodo refrattario. È il meccanismo con cui i farmaci di classe III, e molti farmaci non cardiologici, allungano il QT.',
+    prediction: {
+      prompt: 'Bloccando I_Kr, la durata del potenziale d’azione…',
+      options: [
+        { id: 'down', label: 'si accorcia' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'si allunga' },
+      ],
+      correct: 'up',
+    },
     params: { block: { iKr: 0.7 } },
   },
   {
     id: 'class_iv',
+    topicId: 'cv.pharm.antiarrhythmics',
     label: 'Bloccante del calcio (classe IV)',
     kind: 'ventricular',
     note: 'Blocco del 50% di I_CaL, come verapamil o diltiazem.',
     watch:
       'Il plateau si abbassa e il potenziale si accorcia. Nel cuore intero questo riduce anche la contrazione, che il modello non calcola.',
+    expected:
+      'La corrente di calcio di tipo L è ciò che tiene su il plateau: ridurla lo abbassa e accorcia il potenziale. La velocità di salita, che fa il sodio, non cambia.',
+    prediction: {
+      prompt: 'Bloccando metà della corrente di calcio, il plateau…',
+      options: [
+        { id: 'down', label: 'si abbassa e il potenziale si accorcia' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'si alza' },
+      ],
+      correct: 'down',
+    },
     params: { block: { iCaL: 0.5 } },
   },
   {
     id: 'beta_agonist',
+    topicId: 'cv.physio.cardiac_cycle',
     label: 'Stimolazione adrenergica',
     kind: 'ventricular',
     note: 'Tono simpatico raddoppiato: più corrente di calcio e più I_Ks.',
     watch: 'Il plateau si alza e la ripolarizzazione finisce un poco prima, perché I_Ks guadagna più di I_CaL.',
+    expected:
+      'Il tono adrenergico aumenta sia la corrente di calcio sia I_Ks, ma I_Ks guadagna di più: il plateau si alza e la ripolarizzazione finisce un poco prima. Nel cuore intero si somma l’aumento di frequenza, che accorcia ancora.',
+    prediction: {
+      prompt: 'Con il tono adrenergico raddoppiato, la ripolarizzazione…',
+      options: [
+        { id: 'down', label: 'finisce prima' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'finisce dopo' },
+      ],
+      correct: 'down',
+    },
     params: { sympathetic: 2 },
   },
   {
     id: 'tachycardia',
+    topicId: 'cv.ep.ventricular_ap',
     label: 'Stimolazione a 3 Hz',
     kind: 'ventricular',
     note: 'La stessa cellula stimolata a 180 battiti al minuto.',
     watch:
       'Il potenziale si accorcia al salire della frequenza, e con esso il periodo refrattario: è l’adattamento alla frequenza.',
+    expected:
+      'A frequenze alte la corrente lenta di potassio non si disattiva del tutto fra un battito e l’altro, quindi parte già aperta: il potenziale si accorcia e con esso il periodo refrattario. È l’adattamento alla frequenza, ciò che permette al cuore di battere veloce senza perdere la diastole.',
+    prediction: {
+      prompt: 'Passando da 60 a 180 battiti al minuto, il potenziale d’azione…',
+      options: [
+        { id: 'down', label: 'si accorcia' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'si allunga' },
+      ],
+      correct: 'down',
+    },
     params: { paceHz: 3 },
   },
   {
     id: 'hyperkalaemia',
+    topicId: 'cv.physio.cardiac_cycle',
     label: 'Iperkaliemia (K⁺ 7,0)',
     kind: 'ventricular',
     note: 'Potassio extracellulare 7,0 mmol/L.',
     watch:
       'Il riposo si depolarizza, la salita rallenta perché meno canali del sodio sono disponibili, il potenziale si accorcia e il periodo refrattario resta lungo oltre la fine della ripolarizzazione.',
+    expected:
+      'Il potassio extracellulare alto porta il potenziale di equilibrio del potassio verso lo zero, e con esso il riposo: la cellula si depolarizza. Da un riposo più alto meno canali del sodio sono disponibili, quindi la salita rallenta; e la maggiore conduttanza al potassio accorcia il potenziale. Il periodo refrattario resta invece lungo oltre la fine della ripolarizzazione.',
+    prediction: {
+      prompt: 'Con potassio extracellulare 7,0 mmol/L, il potenziale di riposo…',
+      options: [
+        { id: 'up', label: 'si depolarizza' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'down', label: 'si iperpolarizza' },
+      ],
+      correct: 'up',
+    },
     params: { ko: 7 },
   },
   {
     id: 'hypokalaemia',
+    topicId: 'cv.physio.cardiac_cycle',
     label: 'Ipokaliemia (K⁺ 3,0)',
     kind: 'ventricular',
     note: 'Potassio extracellulare 3,0 mmol/L. Nel modello il riposo segue da vicino il potenziale di Nernst del potassio, perché non c’è la pompa sodio-potassio: in una cellula reale il riposo scende meno.',
     watch:
       'La ripolarizzazione si allunga: è la ragione per cui l’ipokaliemia allunga il QT e favorisce la torsione di punta.',
+    expected:
+      'Con poco potassio fuori, la conduttanza al potassio cala e la ripolarizzazione si allunga: è la ragione per cui l’ipokaliemia allunga il QT e favorisce la torsione di punta. Nel modello il riposo scende più di quanto farebbe in una cellula reale, perché non c’è la pompa sodio-potassio.',
+    prediction: {
+      prompt: 'Con potassio extracellulare 3,0 mmol/L, la ripolarizzazione…',
+      options: [
+        { id: 'down', label: 'si accorcia' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'si allunga' },
+      ],
+      correct: 'up',
+    },
     params: { ko: 3 },
   },
   {
     id: 'sa_normal',
+    topicId: 'cv.ep.pacemaker_ap',
     label: 'Cellula del nodo seno-atriale',
     kind: 'pacemaker',
     note: 'Cellula nodale senza stimolo esterno: batte da sola. Non ha I_Na e quasi non ha I_K1, quindi non ha un vero potenziale di riposo.',
     watch:
       'La depolarizzazione diastolica (fase 4) porta la cellula alla soglia da sola, e la salita è lenta perché la fa il calcio.',
+    expected:
+      'La cellula non ha un potenziale di riposo: dopo ogni battito risale da sola verso la soglia, e la salita la fa il calcio, non il sodio.',
     params: {},
   },
   {
     id: 'sa_vagal',
+    topicId: 'cv.ep.pacemaker_ap',
     label: 'Tono vagale',
     kind: 'pacemaker',
     note: 'Tono ridotto a 0,7: meno corrente «funny» e meno calcio, e si apre il canale del potassio attivato dall’acetilcolina. Sotto 0,5 circa questo modello si ferma del tutto, un arresto vagale più brusco di quello reale.',
     watch: 'La fase 4 diventa meno ripida e la frequenza scende.',
+    expected:
+      'Il vago riduce la corrente «funny» e quella di calcio e apre il canale del potassio attivato dall’acetilcolina: la fase 4 diventa meno ripida, la cellula arriva alla soglia più tardi e la frequenza scende.',
+    prediction: {
+      prompt: 'Con tono vagale, la frequenza della cellula nodale…',
+      options: [
+        { id: 'down', label: 'scende' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'sale' },
+      ],
+      correct: 'down',
+    },
     params: { sympathetic: 0.7 },
   },
   {
     id: 'sa_exercise',
+    topicId: 'cv.ep.pacemaker_ap',
     label: 'Tono adrenergico',
     kind: 'pacemaker',
     note: 'Tono a 1,5, come sotto sforzo moderato. Oltre 1,7 circa il modello del nodo smette di dare potenziali regolari.',
     watch: 'La fase 4 si fa più ripida e la frequenza sale.',
+    expected:
+      'Il tono adrenergico aumenta la corrente «funny» e quella di calcio: la fase 4 si fa più ripida, la soglia arriva prima e la frequenza sale.',
+    prediction: {
+      prompt: 'Con tono adrenergico, la frequenza della cellula nodale…',
+      options: [
+        { id: 'down', label: 'scende' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'sale' },
+      ],
+      correct: 'up',
+    },
     params: { sympathetic: 1.5 },
   },
   {
     id: 'sa_ivabradine',
+    topicId: 'cv.pharm.antiarrhythmics',
     label: 'Blocco della corrente «funny»',
     kind: 'pacemaker',
     note: 'Blocco del 30% di I_f, il bersaglio dell’ivabradina. In questo modello la corrente «funny» è l’unica corrente entrante della diastole, quindi conta più che in una cellula reale: oltre il 50% circa di blocco il nodo si ferma, e anche il potenziale diastolico massimo scende più di quanto farebbe in vivo.',
     watch: 'La frequenza scende senza che la forma del potenziale cambi: è un farmaco che rallenta solo il nodo.',
+    expected:
+      'L’ivabradina blocca la corrente «funny», che è la corrente entrante della diastole: la fase 4 rallenta e la frequenza scende, senza che la forma del potenziale cambi e senza toccare la contrattilità. È il senso di un farmaco che agisce solo sul nodo.',
+    prediction: {
+      prompt: 'Bloccando la corrente «funny», la frequenza…',
+      options: [
+        { id: 'down', label: 'scende' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'sale' },
+      ],
+      correct: 'down',
+    },
     params: { block: { iF: 0.3 } },
   },
   {
     id: 'sa_ccb',
+    topicId: 'cv.pharm.antiarrhythmics',
     label: 'Bloccante del calcio sul nodo',
     kind: 'pacemaker',
     note: 'Blocco del 25% di I_CaL. Oltre il 30% circa questo modello perde la salita del nodo, perché non ha la corrente di calcio di tipo T che nella cellula reale la sostiene.',
     watch: 'La frequenza scende poco e l’ampiezza del potenziale si riduce.',
+    expected:
+      'Nel nodo la salita la fa il calcio: ridurne la corrente abbassa l’ampiezza del potenziale e rallenta un poco la frequenza. È il motivo per cui verapamil e diltiazem rallentano il nodo del seno e, soprattutto, quello atrioventricolare.',
+    prediction: {
+      prompt: 'Bloccando un quarto della corrente di calcio nel nodo, la frequenza…',
+      options: [
+        { id: 'down', label: 'scende un poco' },
+        { id: 'same', label: 'resta uguale' },
+        { id: 'up', label: 'sale' },
+      ],
+      correct: 'down',
+    },
     params: { block: { iCaL: 0.25 } },
   },
 ];

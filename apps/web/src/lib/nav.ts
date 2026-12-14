@@ -20,6 +20,7 @@ import {
   Sparkles,
   Stethoscope,
   User,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -36,7 +37,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Studia',
     items: [
       { href: '/oggi', label: 'Oggi', icon: Compass, hint: 'Cosa fare adesso e perché' },
-      { href: '/professore', label: 'Professore', icon: Sparkles, hint: 'Spiegazioni con fonti, verifica, strategie', ai: true },
+      {
+        href: '/professore',
+        label: 'Professore',
+        icon: Sparkles,
+        hint: 'Spiegazioni con fonti, verifica, strategie',
+        ai: true,
+      },
       { href: '/piano', label: 'Piano', icon: CalendarDays, hint: 'Il tuo piano giorno per giorno' },
       { href: '/esami', label: 'Esami', icon: GraduationCap, hint: 'Date, programma e preparazione' },
     ],
@@ -45,10 +52,26 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Esplora',
     items: [
       { href: '/heartlab', label: 'HeartLab', icon: HeartPulse, hint: 'Il cuore 3D che batte con la fisiologia' },
-      { href: '/heartlab/ecg', label: 'Laboratorio ECG', icon: Activity, hint: 'Ritmi, blocchi e lettura guidata dell’ECG' },
-      { href: '/heartlab/eco', label: 'Piani eco', icon: ScanHeart, hint: 'Le viste ecocardiografiche, tagliando il cuore 3D' },
+      {
+        href: '/heartlab/ecg',
+        label: 'Laboratorio ECG',
+        icon: Activity,
+        hint: 'Ritmi, blocchi e lettura guidata dell’ECG',
+      },
+      {
+        href: '/heartlab/eco',
+        label: 'Piani eco',
+        icon: ScanHeart,
+        hint: 'Le viste ecocardiografiche, tagliando il cuore 3D',
+      },
       { href: '/anatomia', label: 'Anatomia', icon: Box, hint: 'Strutture, strati, relazioni' },
       { href: '/biolab', label: 'BioLab', icon: FlaskConical, hint: 'Esperimenti: prevedi, prova, osserva' },
+      {
+        href: '/biolab/cellula',
+        label: 'La cellula',
+        icon: Zap,
+        hint: 'Potenziale d’azione, correnti e farmaci, corrente per corrente',
+      },
       { href: '/universo', label: 'Universo', icon: Orbit, hint: 'La mappa della conoscenza' },
     ],
   },
@@ -78,8 +101,18 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export const ADMIN_ITEM: NavItem = { href: '/admin', label: 'Admin', icon: Shield, hint: 'AI, budget, kill switch, revisori' };
-export const REVIEW_ITEM: NavItem = { href: '/revisione', label: 'Revisione', icon: ClipboardCheck, hint: 'Revisione medica dei contenuti' };
+export const ADMIN_ITEM: NavItem = {
+  href: '/admin',
+  label: 'Admin',
+  icon: Shield,
+  hint: 'AI, budget, kill switch, revisori',
+};
+export const REVIEW_ITEM: NavItem = {
+  href: '/revisione',
+  label: 'Revisione',
+  icon: ClipboardCheck,
+  hint: 'Revisione medica dei contenuti',
+};
 
 /** The extra dock group for staff: reviewers see the review console, admins also the admin page. */
 export function staffItems(role: 'student' | 'reviewer' | 'admin'): NavItem[] {
