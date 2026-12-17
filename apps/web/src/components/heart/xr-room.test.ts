@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
 import type { Pose } from './xr-grab';
-import { LIFE_SIZE, inFrontOf, probeFrameOf, probeInReach, startPose } from './xr-room';
+import { LIFE_SIZE, PROBE_TIP, inFrontOf, probeFrameOf, probeInReach, startPose } from './xr-room';
 
 const yaw = (degrees: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (degrees * Math.PI) / 180);
 const pitch = (degrees: number) => new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (degrees * Math.PI) / 180);
@@ -33,8 +33,10 @@ describe('il controller come sonda', () => {
 
   it('mette la sonda nel sistema del cuore, in centimetri', () => {
     const frame = probeFrameOf(heart(), { position: new Vector3(0, 1.3, -0.5), quaternion: new Quaternion() });
-    // Ten centimetres in front of the heart's centre.
-    expect(frame.position[2]).toBeCloseTo(10, 4);
+    // The fist ten centimetres in front of the heart's centre, the face of the
+    // transducer seven centimetres further on: three centimetres from the centre.
+    expect(PROBE_TIP).toBe(0.07);
+    expect(frame.position[2]).toBeCloseTo(3, 4);
     expect(Math.hypot(frame.position[0], frame.position[1])).toBeCloseTo(0, 4);
   });
 
@@ -45,7 +47,7 @@ describe('il controller come sonda', () => {
     const frame = probeFrameOf(heart(), { position: new Vector3(0, 1.3, -0.5), quaternion: new Quaternion() }, centre);
     expect(frame.position[0]).toBeCloseTo(0.4, 4);
     expect(frame.position[1]).toBeCloseTo(1.2, 4);
-    expect(frame.position[2]).toBeCloseTo(10 - 0.9, 4);
+    expect(frame.position[2]).toBeCloseTo(3 - 0.9, 4);
     // Directions do not move with the origin.
     expect(frame.beam.map((v) => +v.toFixed(5))).toEqual([0, 0, -1]);
   });
@@ -68,7 +70,17 @@ describe('il controller come sonda', () => {
     // The heart's own +x now points where the room's −z does: the hand stands
     // on the patient's right and the beam fires across towards their left.
     expect(frame.beam[0]).toBeCloseTo(1, 5);
-    expect(frame.position[0]).toBeCloseTo(-20, 4);
+    // The fist 20 cm off, the face 7 cm closer.
+    expect(frame.position[0]).toBeCloseTo(-13, 4);
+  });
+
+  it('la faccia della sonda sta davanti al pugno lungo il fascio, comunque sia girata la mano', () => {
+    // The hand turned to point to the room's right (+x).
+    const grip = { position: new Vector3(-0.2, 1.3, -0.6), quaternion: yaw(-90) };
+    const frame = probeFrameOf(heart(), grip);
+    expect(frame.beam[0]).toBeCloseTo(1, 5);
+    expect(frame.position[0]).toBeCloseTo(-20 + PROBE_TIP * 100, 4);
+    expect(frame.position[2]).toBeCloseTo(0, 4);
   });
 
   it('sa quando la mano è troppo lontana perché il piano tagli qualcosa', () => {

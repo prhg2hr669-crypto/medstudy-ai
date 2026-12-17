@@ -43,11 +43,19 @@ const RIGHT = new Vector3(1, 0, 0);
 const v3 = (v: Vector3): [number, number, number] => [v.x, v.y, v.z];
 
 /**
+ * How far ahead of the fist the transducer's face sits, metres: a probe is
+ * held by its body, with the face beyond the fingers, and the grip space
+ * of a controller is centred in the fist.
+ */
+export const PROBE_TIP = 0.07;
+
+/**
  * The controller as a transducer, in the heart's own frame.
  *
  * A controller points along its local −z, which becomes the beam, and its
  * local +x becomes the index-marker side, so turning the wrist rotates the
- * image exactly as it does on a real machine.
+ * image exactly as it does on a real machine. The face is `PROBE_TIP`
+ * ahead of the grip, along the beam.
  *
  * `origin` is the model point that sits at the pose's origin: the room
  * holds the heart by its centre, while the echo scene keeps the model's
@@ -60,7 +68,7 @@ export function probeFrameOf(
 ): ProbeFrame {
   _d.copy(FORWARD).applyQuaternion(grip.quaternion);
   _l.copy(RIGHT).applyQuaternion(grip.quaternion);
-  worldToPose(heart, _p.copy(grip.position), _p);
+  worldToPose(heart, _p.copy(grip.position).addScaledVector(_d, PROBE_TIP), _p);
   if (origin) _p.add(origin);
   return {
     position: v3(_p),

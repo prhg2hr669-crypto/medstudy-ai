@@ -1,9 +1,16 @@
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 onlyBuiltDependencies:
   - esbuild
   - sharp
 # tesseract.js only prints a donation message after install.
 ignoredBuiltDependencies:
   - tesseract.js
+# @pmndrs/pointer-events (pulled in by @react-three/xr) imports three without
+# declaring it, so pnpm resolved it to whatever copy was hoisted (three 0.165,
+# from the XR emulator's UI): the XR ray pointers ran on a second Three.js.
+packageExtensions:
+  '@pmndrs/pointer-events':
+    peerDependencies:
+      three: '*'

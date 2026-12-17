@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { beginGrab, grabbedPose, worldDirToPose, worldToPose, type Grip, type Pose } from './xr-grab';
+import {
+  beginGrab,
+  followGrab,
+  grabbedPose,
+  maxGripStep,
+  worldDirToPose,
+  worldToPose,
+  type Grip,
+  type Pose,
+} from './xr-grab';
 
 const LIMITS = { minScale: 0.25, maxScale: 8 };
 
@@ -129,5 +138,71 @@ describe('dalla stanza al modello', () => {
     expect(d.length()).toBeCloseTo(1, 6);
     expect(d.x).toBeCloseTo(1, 5);
     expect(d.z).toBeCloseTo(0, 5);
+  });
+});
+
+describe('la presa sopravvive al tracciamento', () => {
+  const STEP = maxGripStep(1 / 72);
+
+  it('si rilascia quando nessuna mano stringe, e riparte quando una mano si aggiunge', () => {
+    const at = pose(0, 1.3, -0.6, 2);
+    expect(followGrab(null, [], at, STEP)).toBeNull();
+    const one = followGrab(null, [grip(-0.1, 1.3, -0.5)], at, STEP)!;
+    expect(one.grips).toHaveLength(1);
+    const two = followGrab(one, [grip(-0.1, 1.3, -0.5), grip(0.1, 1.3, -0.5)], at, STEP)!;
+    expect(two).not.toBe(one);
+    expect(two.grips).toHaveLength(2);
+  });
+
+  it('segue una mano che si muove, un fotogramma alla volta', () => {
+    const at = pose(0, 1.3, -0.6, 2);
+    let grab = followGrab(null, [grip(0, 1.3, -0.4)], at, STEP)!;
+    const first = grab;
+    for (let i = 1; i <= 10; i++) {
+      const hand = [grip(0.02 * i, 1.3, -0.4)];
+      grab = followGrab(grab, hand, at, STEP)!;
+      grabbedPose(grab, hand, LIMITS, at);
+    }
+    expect(grab).toBe(first);
+    expect(at.position.x).toBeCloseTo(0.2, 6);
+  });
+
+  it('un salto del controller non scaglia il cuore: la presa riparte da dove sono le mani', () => {
+    const at = pose(0, 1.3, -0.6, 2);
+    let grab = followGrab(null, [grip(0, 1.3, -0.4)], at, STEP)!;
+    // Tracking lost and found: the controller reappears half a metre away.
+    const jumped = [grip(0.5, 1.3, -0.4)];
+    grab = followGrab(grab, jumped, at, STEP)!;
+    grabbedPose(grab, jumped, LIMITS, at);
+    expect(at.position.toArray()).toEqual([0, 1.3, -0.6]);
+    // From there the heart follows the hand again.
+    const moved = [grip(0.55, 1.3, -0.4)];
+    grab = followGrab(grab, moved, at, STEP)!;
+    grabbedPose(grab, moved, LIMITS, at);
+    expect(at.position.x).toBeCloseTo(0.05, 6);
+  });
+
+  it('una mano registrata un fotogramma in ritardo non falsa l’ingrandimento a due mani', () => {
+    const at = pose(0, 1.3, -0.6, 2);
+    // The second grip is pressed while its pose still says where it was a frame ago...
+    let grab = followGrab(null, [grip(-0.1, 1.3, -0.5), grip(0.25, 1.48, -0.35)], at, STEP)!;
+    grabbedPose(grab, grab.grips, LIMITS, at);
+    // ...and then lands where the hand really is, 20 cm from the other.
+    let hands = [grip(-0.1, 1.3, -0.5), grip(0.1, 1.3, -0.5)];
+    grab = followGrab(grab, hands, at, STEP)!;
+    grabbedPose(grab, hands, LIMITS, at);
+    expect(at.scale).toBeCloseTo(2, 6);
+    // Spreading the hands to 40 cm, smoothly, doubles the heart.
+    for (let i = 1; i <= 20; i++) {
+      hands = [grip(-0.1 - 0.005 * i, 1.3, -0.5), grip(0.1 + 0.005 * i, 1.3, -0.5)];
+      grab = followGrab(grab, hands, at, STEP)!;
+      grabbedPose(grab, hands, LIMITS, at);
+    }
+    expect(at.scale).toBeCloseTo(4, 6);
+  });
+
+  it('un fotogramma lungo concede alla mano più strada', () => {
+    expect(maxGripStep(1 / 90)).toBe(0.1);
+    expect(maxGripStep(0.1)).toBeCloseTo(0.4, 10);
   });
 });

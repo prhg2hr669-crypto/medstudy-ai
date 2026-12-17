@@ -30,6 +30,8 @@ export interface Pose {
 export interface Grab {
   grips: Grip[];
   pose: Pose;
+  /** Where each grip was on the last frame, to tell a moving hand from a tracking jump. */
+  last: Vector3[];
 }
 
 export interface GrabLimits {
@@ -50,7 +52,36 @@ export const cloneGrip = (g: Grip): Grip => ({ position: g.position.clone(), qua
 export const beginGrab = (grips: readonly Grip[], pose: Pose): Grab => ({
   grips: grips.map(cloneGrip),
   pose: clonePose(pose),
+  last: grips.map((g) => g.position.clone()),
 });
+
+/**
+ * How far a hand can plausibly travel between two frames: ten centimetres,
+ * or four metres a second over a long frame. A grip that moves further has
+ * lost tracking and found it again (a controller out of the cameras' view
+ * snaps back), or an emulator has teleported it.
+ */
+export const maxGripStep = (dt: number): number => Math.max(0.1, 4 * dt);
+
+/**
+ * The grab to use on this frame, given the grips squeezing now.
+ *
+ * No grip: nothing is held. A hand joins or leaves: the grab starts again
+ * from the object's present pose, so nothing jumps. A grip that leaps
+ * further than `maxStep` since the last frame: the grab also starts again
+ * from where the hands are now, rather than throwing the object across the
+ * room after a tracking glitch, or measuring a two-handed stretch from a
+ * place the hand never really was.
+ */
+export function followGrab(grab: Grab | null, grips: readonly Grip[], pose: Pose, maxStep: number): Grab | null {
+  if (grips.length === 0) return null;
+  if (!grab || grab.grips.length !== grips.length) return beginGrab(grips, pose);
+  for (let i = 0; i < grips.length; i++) {
+    if (grab.last[i]!.distanceTo(grips[i]!.position) > maxStep) return beginGrab(grips, pose);
+  }
+  for (let i = 0; i < grips.length; i++) grab.last[i]!.copy(grips[i]!.position);
+  return grab;
+}
 
 const EPS = 1e-6;
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
