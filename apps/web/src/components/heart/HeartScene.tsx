@@ -164,7 +164,7 @@ interface Jet {
   forward: THREE.Color;
 }
 
-interface HeartModel {
+export interface HeartModel {
   root: THREE.Group;
   ventricles: THREE.Group;
   atria: THREE.Group;
@@ -238,7 +238,7 @@ function makeMaterial(id: string, layer: AnatomyLayer): THREE.MeshPhysicalMateri
   });
 }
 
-function buildModel(source: THREE.Object3D): HeartModel {
+export function buildModel(source: THREE.Object3D): HeartModel {
   const owned: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T): T => {
     owned.push(x);
@@ -522,7 +522,7 @@ function buildModel(source: THREE.Object3D): HeartModel {
 
 /* ───────────── Per-beat derived signals ───────────── */
 
-interface Derived {
+export interface Derived {
   /** Venous inflow into the atria from mass balance (dV/dt + outflow), mL/s. */
   inflowRA: Float32Array;
   inflowLA: Float32Array;
@@ -532,7 +532,7 @@ interface Derived {
   period: number;
 }
 
-function derive(beat: Beat): Derived {
+export function derive(beat: Beat): Derived {
   const n = beat.samples.length;
   const inflowRA = new Float32Array(n);
   const inflowLA = new Float32Array(n);
@@ -582,7 +582,7 @@ function activationGlow(id: string, t: number, d: Derived): number {
 
 /* ───────────── Frame update (outside React: plain mutation of three objects) ───────────── */
 
-interface FrameInput {
+export interface FrameInput {
   beat: Beat | null;
   clock: BeatClock | null;
   derived: Derived | null;
@@ -600,7 +600,7 @@ const residual = (own: number, group: number) => Math.min(1.08, Math.max(0.92, o
 const _color = new THREE.Color();
 const _m = new THREE.Matrix4();
 
-function updateHeart(model: HeartModel, f: FrameInput, mem: { prevT: number | null }) {
+export function updateHeart(model: HeartModel, f: FrameInput, mem: { prevT: number | null }) {
   const { beat, clock, derived } = f;
   let s: Sample | null = null;
   let t = 0;
@@ -736,7 +736,7 @@ function isShown(o: THREE.Object3D | null): boolean {
 }
 
 /** First visible structure under the pointer; through ghost shells when possible. */
-function pick(model: HeartModel, hits: THREE.Intersection[], ghost: boolean): string | null {
+export function pick(model: HeartModel, hits: THREE.Intersection[], ghost: boolean): string | null {
   let fallback: string | null = null;
   for (const h of hits) {
     const id = h.object.userData.structureId as string | undefined;
@@ -751,7 +751,7 @@ function pick(model: HeartModel, hits: THREE.Intersection[], ghost: boolean): st
   return fallback;
 }
 
-function applyAppearance(
+export function applyAppearance(
   model: HeartModel,
   o: {
     hiddenLayers?: ReadonlySet<AnatomyLayer>;
@@ -908,7 +908,7 @@ function shapesOf(loops: THREE.Vector2[][]): THREE.Shape[] {
   return [...shapes.values()];
 }
 
-interface SectionObjects {
+export interface SectionObjects {
   group: THREE.Group;
   /** The cut, in the model frame: keeps the half the normal points into. */
   plane: THREE.Plane;
@@ -917,7 +917,7 @@ interface SectionObjects {
   dispose(): void;
 }
 
-function buildSection(s: SceneSection): SectionObjects {
+export function buildSection(s: SceneSection): SectionObjects {
   const owned: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T): T => {
     owned.push(x);
@@ -1149,7 +1149,7 @@ function HeartModelView({
   );
 }
 
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -1159,7 +1159,7 @@ class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-function hasWebGL(): boolean {
+export function hasWebGL(): boolean {
   if (typeof document === 'undefined') return true;
   try {
     const canvas = document.createElement('canvas');
@@ -1171,7 +1171,7 @@ function hasWebGL(): boolean {
   }
 }
 
-function Fallback({ reason }: { reason: 'webgl' | 'error' }) {
+export function Fallback({ reason }: { reason: 'webgl' | 'error' }) {
   return (
     <div className="flex h-full min-h-64 flex-col items-center justify-center gap-3 p-8 text-center">
       <MonitorX className="size-8 text-pearl-3" aria-hidden />

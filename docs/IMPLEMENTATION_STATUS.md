@@ -2,11 +2,11 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-14 — BioLab cardiomyocyte: a conductance model of the ventricular and the sinoatrial cell whose nine currents a student can block one at a time, with the phases marked on the trace, the currents as small multiples and live sliders (D-040). Every environment in the build order (D-007) is implemented and verified up to the installable web app; native mobile and VR are planned.
+Last update: 2026-12-17 — WebXR for HeartLab: the 3D heart held in the hands in a virtual- or augmented-reality session, the left controller used as the echo probe, and the same room on an ordinary screen with the probe placed by a click (D-041). Every block of the plan of 6 Dec 2026 is done. The immersive session is tested against an emulated headset only; native mobile apps are planned.
 
 ## Current phase
 
-Build order D-007, steps 1 to 9 done (architecture → design system → core study features → AI and documents → adaptive learning → 3D/HeartLab → simulations → BioLab and Knowledge Universe → mobile as an installable web app). Step 10 (VR) is planned.
+Build order D-007, steps 1 to 10 done (architecture → design system → core study features → AI and documents → adaptive learning → 3D/HeartLab → simulations → BioLab and Knowledge Universe → mobile as an installable web app → VR and AR as a WebXR prototype, D-041). Step 10 is verified on a screen and against an emulated headset, not yet on a real device; native apps (Expo) stay planned.
 
 - PR #1 (foundations, study features, AI professor, documents, adaptive learning) is merged into `main`.
 - PR #2 (HeartLab, 3D anatomy, Virtual Hospital, BioLab, Knowledge Universe, installable app, end-to-end tests, CI, this documentation) is merged into `main` (1 Dec 2026).
@@ -17,20 +17,21 @@ Build order D-007, steps 1 to 9 done (architecture → design system → core st
 - PR #7 (the HeartLab ECG lab, D-036) is merged into `main` (7 Dec 2026).
 - PR #8 (HeartLab echo section planes, D-037) is merged into `main` (12 Dec 2026).
 - PR #9 (third clinical case, atrial fibrillation with a rapid ventricular response, D-038 and D-039) is merged into `main` (12 Dec 2026).
-- PR #10: BioLab cardiomyocyte, the cardiac action potential and the drugs that change it (D-040), 14 Dec 2026.
+- PR #10 (BioLab cardiomyocyte, the cardiac action potential and the drugs that change it, D-040) is merged into `main` (14 Dec 2026).
+- PR #11: WebXR for HeartLab, the heart in the room (D-041), 17 Dec 2026.
 - From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
 
 ## How it is verified
 
-| Check | Result on 2026-12-14 | Command |
+| Check | Result on 2026-12-17 | Command |
 |---|---|---|
-| Unit tests | 286 passing: physio 65, ai 48, learning 23, sim 56, content 14, db 12, web 68 | `pnpm test` |
-| End-to-end | 35 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 23 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, and the cell laboratory with a prediction graded by the server and a current blocked until the cell stops), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| Unit tests | 323 passing: physio 65, ai 48, learning 23, sim 56, content 14, db 12, web 105 | `pnpm test` |
+| End-to-end | 37 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
-| CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green in 3 min 15 s | `.github/workflows/ci.yml` |
-| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026; the ECG lab at 1440 px and 390 px (explore, guided reading with feedback, the outcome with the ladder diagram and the conduction map, the review console page of a pattern) on 7 Dec 2026; the echo planes at 1440 px and 412 px (the image of every window next to the cut heart, aligned and anatomical, the sliders and the nearest view, "Riconosci la vista" before and after checking) on 7 Dec 2026; the cell laboratory at 1440 px (ventricular and nodal preset, the phases over the trace, the six current panels, the measurements against the normal cell, the sliders) on 14 Dec 2026, which is how three display faults were found and fixed: the plateau band was labelled as the notch, the node's repolarisation band was placed before its upstroke, and the columns of the measurement table ran into each other | |
+| CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green before every merge | `.github/workflows/ci.yml` |
+| Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026; the ECG lab at 1440 px and 390 px (explore, guided reading with feedback, the outcome with the ladder diagram and the conduction map, the review console page of a pattern) on 7 Dec 2026; the echo planes at 1440 px and 412 px (the image of every window next to the cut heart, aligned and anatomical, the sliders and the nearest view, "Riconosci la vista" before and after checking) on 7 Dec 2026; the cell laboratory at 1440 px (ventricular and nodal preset, the phases over the trace, the six current panels, the measurements against the normal cell, the sliders) on 14 Dec 2026, which is how three display faults were found and fixed: the plateau band was labelled as the notch, the node's repolarisation band was placed before its upstroke, and the columns of the measurement table ran into each other; the immersive heart at 1440 px and 390 px (the room on a screen, the probe placed by a click and aligned to a standard view, the session and probe panels, the controls right under the scene on a phone) and a session in the emulator (the left controller as the probe, a two-handed grab) on 16 and 17 Dec 2026, which is how four faults were found and fixed: the cut made by the probe in the hand was displaced by the offset of the model's centre, the probe on a screen could not reach the parasternal window (it now lands where the student clicks), the controller layouts were fetched from a CDN that the content security policy blocks (they are now served by the app), and a second copy of three.js was loaded through a dependency that did not declare it | |
 
 The end-to-end suite fails a test on any browser console error or uncaught page error, so a scenario that "works" while logging errors does not pass.
 
@@ -60,7 +61,7 @@ The end-to-end suite fails a test on any browser console error or uncaught page 
 | Knowledge Universe | verified | 99 topics and 108 links as a 3D sky lit by the student's states, search, prerequisite path, filters, deep links, list fallback without WebGL | |
 | Subscription architecture | verified | Free, Premium and Pro plans with quotas enforced by the gateway; plan page shows usage | No payment provider (needs approval); plan switch only for admin and development |
 | Mobile experience | verified | Responsive at 390 px, installable web app (manifest, icons, service worker), offline page | Native app (Expo) planned |
-| VR architecture | planned | `xr-spatial-tracking=(self)` already allowed; scenes and entity IDs are reusable | No WebXR session or VR UI yet |
+| VR and AR (WebXR) | implemented | `/heartlab/vr` (D-041), «Cuore immersivo» in the dock: the HRA heart beating with the 0D model in a VR session, an AR session or on a screen. One squeezed controller holds and turns it, two move and scale it from a third to six times life size; the left controller is the echo probe, which cuts the heart and draws the synthetic B-mode image on a panel beside it, with the nearest standard view named; a second panel shows the card of the selected structure. On a screen the probe lands where the student clicks and can be aligned to the guideline pose. Controllers drawn by the app and controller layouts served by it, so nothing is fetched from another origin. Unit tests for the grab, the room and the probe geometry; end-to-end on a screen and in a session against iwer's emulated Meta Quest 3 | Never tried on a real headset or AR phone (Antonio has none, 14 Dec 2026): comfort, frame rate and the feel of the grab are unverified. Without controllers (hand tracking, Vision Pro) the hands are pointers only; in AR the heart is not anchored to a surface; the echo image is the same static frame as the echo planes |
 
 ## Content status
 
@@ -74,6 +75,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 - The cell model is tuned to textbook measurements, not taken from a published ionic model: no pumps or exchangers (so the resting potential tracks the potassium equilibrium), no intracellular calcium and therefore no contraction, no T-type calcium current (the node's autonomic tone is usable between about 0.5 and 1.7), no ATP-sensitive potassium channel, drug block is a constant fraction with no use- or voltage-dependence, and currents are in relative units, not picoamperes. All of it is listed on the page beside the result.
 - The ECG lab draws clean synthetic tracings: no noise, artefacts or beat-to-beat variability of real recordings, and 16 patterns (no pre-excitation, junctional rhythms, electrolyte disorders or pacemakers yet).
 - The echo planes are one static synthetic frame of the HRA heart, whose small cavities and thick walls look contracted: no Doppler, M-mode or motion, no liver or chest wall, schematic great vessels, and no measurements to be taken from them.
+- The immersive heart has been tested on a screen and against an emulated headset (iwer, Meta Quest 3) only: nobody has worn a headset or held an AR phone for it, so comfort, frame rate and how closely the heart and the probe follow the hand are unknown. Holding the heart and the probe need controllers (hand tracking gives pointers only), the AR heart floats in front of the viewer instead of resting on a detected surface, and the room shows the same static echo frame as the echo planes.
 - OCR reads printed Italian well; handwriting, tables and multi-column pages come out poorly, and a PDF whose own text layer is garbled is not re-read. Search is keyword-based, not semantic.
 
 ## Blocked on Antonio / external
@@ -98,6 +100,6 @@ Blocks in Antonio's priority order (6 Dec 2026), each one tested, documented and
 5. ~~HeartLab: echocardiographic section planes~~ (done, D-037).
 6. ~~Virtual Hospital: a third case, atrial fibrillation with a fast ventricular rate~~ (done, D-038, D-039).
 7. ~~BioLab: the cardiomyocyte (action potential and drugs)~~ (done, D-040).
-8. WebXR (virtual and augmented reality) for HeartLab.
+8. ~~WebXR (virtual and augmented reality) for HeartLab~~ (done, D-041; untested on a real device).
 
-Then whatever Antonio unblocks first (AI key with a cap, reviewers, or a public beta).
+The plan of 6 Dec 2026 is complete. What remains of the blueprint either needs Antonio (an AI key with a cap, reviewers, a closed beta on free hosting, native apps with store fees) or is new scope from the roadmap (the thorax as the second organ, Phase 4; more cases, Phase 5). The next block is Antonio's choice, asked on 17 Dec 2026; the recommendation is to prepare the closed beta, the exit gate of Phase 1 that no student has reached yet.
