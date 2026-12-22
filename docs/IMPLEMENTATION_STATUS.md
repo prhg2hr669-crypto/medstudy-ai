@@ -2,7 +2,7 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-22 — phase 1 of the quality roadmap (D-042): the safety net is in place (reference pictures of the 3D heart, HeartLab and Anatomia tested by touch on a phone) and the pressures have the shape of a healthy heart (D-043). The other seven corrections follow, one pull request each; see *Next step*.
+Last update: 2026-12-22 — phase 1 of the quality roadmap (D-042): the safety net is in place (reference pictures of the 3D heart, HeartLab and Anatomia tested by touch on a phone), the pressures have the shape of a healthy heart (D-043) and the heart scene is split into modules. The other six corrections follow, one pull request each; see *Next step*.
 
 ## Current phase
 
@@ -29,7 +29,7 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-22 | Command |
 |---|---|---|
-| Unit tests | 348 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 12, web 105 | `pnpm test` |
+| Unit tests | 360 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 12, web 117 | `pnpm test` |
 | End-to-end | 50 passing in Chromium against the production build: 7 that compare the 3D heart with 22 reference pictures, 9 on a Pixel 7 (four of them known layout faults, marked as expected failures), 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green before every merge | `.github/workflows/ci.yml` |
@@ -97,7 +97,7 @@ Phase 1 of the quality roadmap (D-042), one pull request per line, each with the
 
 1. **Safety net**: reference pictures of the heart, HeartLab and Anatomia on a phone (done).
 2. **Pressures**: one ejection peak in the healthy heart, with a test on the shape of the curve and the seven pathologies compared before and after (done, D-043).
-3. **Heart scene in modules**: `HeartScene.tsx` (1,325 lines) split by responsibility, same pictures.
+3. **Heart scene in modules**: `HeartScene.tsx` went from 1,325 lines to 324 and eleven modules in `scene/`, each with one responsibility (done). The new scene was compared with the old one node by node at twelve instants of the beat: identical, except for one fault it exposed. The mitral jet overwrote the vector the aortic and pulmonary jets were aimed with, so those two pointed the wrong way.
 4. **Anatomy**: coronary arteries in their grooves and moving with the chambers, veins on their openings, Purkinje fibres inside the wall.
 5. **Flow**: blood that follows its real direction instead of the white cones at the valves.
 6. **Texts**: structure cards describe only what the model shows, or say what is missing.

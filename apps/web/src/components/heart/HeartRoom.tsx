@@ -13,17 +13,13 @@ import type { EchoScene } from '@/lib/echo/scene';
 import { rigFrame, type EchoRig, type EchoViewId } from '@/lib/echo/views';
 import type { Beat } from './beat';
 import type { BeatClock } from './clock';
-import {
-  SceneBoundary,
-  buildModel,
-  buildSection,
-  derive,
-  pick,
-  updateHeart,
-  type HeartModel,
-  type SectionObjects,
-} from './HeartScene';
 import { HEART_MODEL_URL } from './model-url';
+import { pick } from './scene/appearance';
+import { updateHeart } from './scene/frame';
+import { buildModel, type HeartModel } from './scene/model';
+import { SceneBoundary } from './scene/SceneFallback';
+import { buildSection, type SectionObjects } from './scene/section';
+import { derive } from './scene/signals';
 import { PANEL, drawPanel, wrapText, type PanelLine } from './xr-panel';
 import {
   followGrab,

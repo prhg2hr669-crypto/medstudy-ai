@@ -10,7 +10,8 @@ import { join } from 'node:path';
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const BASE_URL = `http://localhost:${PORT}`;
 const DATA_DIR = process.env.E2E_DATA_DIR ?? join(tmpdir(), 'medstudy-e2e-db');
-export const STUDENT_STATE = 'e2e/.auth/student.json';
+// One file per port, so that two runs can go side by side (E2E_PORT and E2E_DATA_DIR).
+export const STUDENT_STATE = `e2e/.auth/student-${PORT}.json`;
 
 export default defineConfig({
   testDir: './e2e',
