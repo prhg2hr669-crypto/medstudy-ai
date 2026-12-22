@@ -162,3 +162,16 @@ Next, in order of value for cost:
 | Physician and anatomist review | Content moves from draft to reviewed | Paid (needs approval) |
 | Private beta on free tiers (Vercel, Supabase) with 20 students | Validates retention and willingness to pay | Free tiers, publishing needs approval |
 | Native mobile (Expo) and WebXR | Steps 9 and 10 of the long-term vision | €0 to build; store fees later |
+
+### Update, 22 Dec 2026: quality before breadth
+
+An audit of the whole app (D-042) found solid foundations and a gap in quality concentrated in the 3D heart and in how the interface presents it. Six phases, each with a gate before the next; a phase starts only when Antonio approves it:
+
+| Phase | What | Gate |
+|---|---|---|
+| 1. Corrections and safety net | Pressures, coronary arteries, flow, phone, account roles; reference pictures of the heart | One-peak pressure curve, HeartLab whole on a phone, every test green |
+| 2. The new heart | Continuous surface, branching vessels, complete coronary tree; materials, light, labels, quality levels | Antonio chooses side by side; frame rate measured on a real phone |
+| 3. The heart at work | Walls that thicken, valves that open, electrical wave, flow, cut and inside view | Volumes and valves match the simulation; an anatomist's opinion |
+| 4. The stage | Full-screen 3D, landing page, Universe, Oggi, shorter navigation, transitions | Every journey works, no serious accessibility problem |
+| 5. The environments | Pathologies visible in the heart, a 3D room and patient, a more visual BioLab | Cases and pathologies reviewed by a physician |
+| 6. Launch and experiments | Protections for the public, the conversational professor, thorax, Doppler echo, headset, real ECGs | Costs and publication approved by Antonio |

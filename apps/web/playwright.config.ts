@@ -15,7 +15,8 @@ export const STUDENT_STATE = 'e2e/.auth/student.json';
 export default defineConfig({
   testDir: './e2e',
   timeout: 120_000,
-  expect: { timeout: 20_000 },
+  expect: { timeout: 20_000, toHaveScreenshot: { stylePath: './e2e/heart-reference.css', maxDiffPixels: 100 } },
+  snapshotPathTemplate: '{testDir}/reference/{arg}{ext}',
   // One server, one database: tests that write (quiz, cases) run one after another.
   workers: 1,
   fullyParallel: false,
@@ -43,6 +44,13 @@ export default defineConfig({
       testMatch: /phone\.spec\.ts/,
       dependencies: ['setup'],
       use: { ...devices['Pixel 7'], storageState: STUDENT_STATE },
+    },
+    {
+      // One column, so the heart has the full width and nothing of it is out of frame.
+      name: 'reference',
+      testMatch: /heart-reference\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 760, height: 900 }, storageState: STUDENT_STATE },
     },
   ],
   webServer: {
