@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { ANATOMY_STRUCTURES, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import type { AnatomyStructure } from '@medstudy/content';
-import { buildSchematic, measureLandmarks } from '../schematic';
+import { measureLandmarks } from '../arteries';
+import { buildSchematic } from '../schematic';
+import type { SchematicPiece } from '../tubes';
 import type { AnatomyLayer } from '../views';
 import { buildJets, buildParticles, flowPathOf, type FlowPath, type Jet } from './flow';
 import { ghostable, makeMaterial } from './materials';
+import { HeartTubes, skeletonOf } from './vessels';
 
 /**
  * The heart as a tree of three objects: the segmented meshes of the atlas and
@@ -68,10 +71,11 @@ interface Pivot {
 }
 
 /**
- * Hierarchy: the ventricular mass (both ventricles, septum, valves, coronary
- * tree, His–Purkinje) scales around its own centre with total ventricular
- * volume — which also moves the valve plane towards the apex in systole —
- * and each ventricle adds a smaller scaling of its own. Same for the atria.
+ * Hierarchy: the ventricular mass (both ventricles, septum, valves) scales
+ * around its own centre with total ventricular volume — which also moves the
+ * valve plane towards the apex in systole — and each ventricle adds a smaller
+ * scaling of its own. Same for the atria. The schematic structures follow the
+ * walls they touch (vessels.ts).
  */
 function buildPivots(meshes: Map<string, THREE.Mesh>) {
   const boxOf = (id: string) => new THREE.Box3().setFromObject(meshes.get(id)!);
@@ -109,10 +113,8 @@ const PIVOT_OF: Record<string, keyof Pivots> = {
   papillary_rv_septal: 'rv',
   left_atrium: 'la',
   right_atrium: 'ra',
-  sa_node: 'ra',
 };
-const pivotOf = (s: AnatomyStructure): keyof Pivots =>
-  PIVOT_OF[s.id] ?? (s.layer === 'vessels' ? 'root' : 'ventricles');
+const pivotOf = (s: AnatomyStructure): keyof Pivots => PIVOT_OF[s.id] ?? 'ventricles';
 
 export function buildModel(source: THREE.Object3D): HeartModel {
   const owned: { dispose(): void }[] = [];
@@ -168,42 +170,41 @@ export function buildModel(source: THREE.Object3D): HeartModel {
   const flows: FlowPath[] = [];
   let jets: Jet[] = [];
   if (landmarks) {
-    const pieces = buildSchematic(landmarks, CHAMBERS.map((id) => meshes.get(id)!));
-    const seen = new Map<string, number>();
-    const capGeometry = own(new THREE.SphereGeometry(1, 20, 14));
-    for (const piece of pieces) {
-      const s = STRUCTURE_BY_ID.get(piece.structureId);
+    const pieces = new Map<string, SchematicPiece[]>();
+    for (const piece of buildSchematic(landmarks)) {
+      const same = pieces.get(piece.structureId);
+      if (same) same.push(piece);
+      else pieces.set(piece.structureId, [piece]);
+    }
+    const skeleton = own(
+      skeletonOf({
+        still: root,
+        ventricles: pivots.ventricles.g,
+        lv: pivots.lv.g,
+        rv: pivots.rv.g,
+        la: pivots.la.g,
+        ra: pivots.ra.g,
+      }),
+    );
+    for (const [id, parts] of pieces) {
+      const s = STRUCTURE_BY_ID.get(id);
       if (!s) continue;
-      const index = seen.get(s.id) ?? 0;
-      seen.set(s.id, index + 1);
       const n = nodeFor(s);
-      if (piece.node) {
-        const at = piece.curve.getPoint(0);
-        const mesh = new THREE.Mesh(capGeometry);
-        mesh.position.copy(at);
-        mesh.scale.set(piece.radius * 1.15, piece.radius * 0.8, piece.radius);
-        attach(s, mesh);
-        if (index === 0) {
-          n.anchor.copy(at);
-          n.radius = 1.5;
-        }
-        continue;
-      }
-      const tube = new THREE.Mesh(own(new THREE.TubeGeometry(piece.curve, 96, piece.radius, 14, false)));
-      attach(s, tube);
-      for (const u of [0, 1]) {
-        const cap = new THREE.Mesh(capGeometry);
-        cap.position.copy(piece.curve.getPoint(u));
-        cap.scale.setScalar(piece.radius);
-        attach(s, cap);
-      }
-      if (index === 0) {
-        piece.curve.getPointAt(0.5, n.anchor);
-        const box = new THREE.Box3().setFromPoints(piece.curve.getSpacedPoints(24));
-        n.radius = Math.max(1.5, box.getSize(new THREE.Vector3()).length() / 2);
-      }
-      const path = flowPathOf(s.id, index, piece);
-      if (path) flows.push(path);
+      const mesh = new HeartTubes(parts);
+      own(mesh.geometry);
+      mesh.material = n.material;
+      mesh.userData.structureId = id;
+      root.add(mesh);
+      mesh.bind(skeleton);
+      n.meshes.push(mesh);
+      const first = parts[0]!;
+      first.curve.getPointAt(first.node ? 0 : 0.5, n.anchor);
+      const box = new THREE.Box3().setFromPoints(first.curve.getSpacedPoints(24));
+      n.radius = Math.max(1.5, box.getSize(new THREE.Vector3()).length() / 2);
+      parts.forEach((piece, index) => {
+        const path = flowPathOf(id, index, piece);
+        if (path) flows.push(path);
+      });
     }
 
     const { ventricles, lv, rv } = pivots;

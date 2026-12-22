@@ -2,7 +2,7 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-22 — phase 1 of the quality roadmap (D-042): the safety net is in place (reference pictures of the 3D heart, HeartLab and Anatomia tested by touch on a phone), the pressures have the shape of a healthy heart (D-043) and the heart scene is split into modules. The other six corrections follow, one pull request each; see *Next step*.
+Last update: 2026-12-22 — phase 1 of the quality roadmap (D-042): the safety net is in place (reference pictures of the 3D heart, HeartLab and Anatomia tested by touch on a phone), the pressures have the shape of a healthy heart (D-043), the heart scene is split into modules, and coronary vessels, veins and conduction system lie where they belong and move with the chambers (D-044). The other five corrections follow, one pull request each; see *Next step*.
 
 ## Current phase
 
@@ -29,7 +29,7 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-22 | Command |
 |---|---|---|
-| Unit tests | 360 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 12, web 117 | `pnpm test` |
+| Unit tests | 371 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 12, web 128 | `pnpm test` |
 | End-to-end | 50 passing in Chromium against the production build: 7 that compare the 3D heart with 22 reference pictures, 9 on a Pixel 7 (four of them known layout faults, marked as expected failures), 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green before every merge | `.github/workflows/ci.yml` |
@@ -77,6 +77,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 - The cell model is tuned to textbook measurements, not taken from a published ionic model: no pumps or exchangers (so the resting potential tracks the potassium equilibrium), no intracellular calcium and therefore no contraction, no T-type calcium current (the node's autonomic tone is usable between about 0.5 and 1.7), no ATP-sensitive potassium channel, drug block is a constant fraction with no use- or voltage-dependence, and currents are in relative units, not picoamperes. All of it is listed on the page beside the result.
 - The ECG lab draws clean synthetic tracings: no noise, artefacts or beat-to-beat variability of real recordings, and 16 patterns (no pre-excitation, junctional rhythms, electrolyte disorders or pacemakers yet).
 - The echo planes are one static synthetic frame of the HRA heart, whose small cavities and thick walls look contracted: no Doppler, M-mode or motion, no liver or chest wall, schematic great vessels, and no measurements to be taken from them.
+- Vessels and conduction system are plausible courses computed on one heart, not segmented anatomy, and no anatomist has checked them (D-044). There are no diagonal, septal or marginal branches, the coronary sinus begins without the great cardiac vein, and at the end of systole a gap opens between right atrium and right ventricle, because each chamber moves on its own: the continuous surface of phase 2 closes it.
 - The immersive heart has been tested on a screen and against an emulated headset (iwer, Meta Quest 3) only: nobody has worn a headset or held an AR phone for it, so comfort, frame rate and how closely the heart and the probe follow the hand are unknown. Holding the heart and the probe need controllers (hand tracking gives pointers only), the AR heart floats in front of the viewer instead of resting on a detected surface, and the room shows the same static echo frame as the echo planes.
 - OCR reads printed Italian well; handwriting, tables and multi-column pages come out poorly, and a PDF whose own text layer is garbled is not re-read. Search is keyword-based, not semantic.
 
@@ -98,7 +99,7 @@ Phase 1 of the quality roadmap (D-042), one pull request per line, each with the
 1. **Safety net**: reference pictures of the heart, HeartLab and Anatomia on a phone (done).
 2. **Pressures**: one ejection peak in the healthy heart, with a test on the shape of the curve and the seven pathologies compared before and after (done, D-043).
 3. **Heart scene in modules**: `HeartScene.tsx` went from 1,325 lines to 324 and eleven modules in `scene/`, each with one responsibility (done). The new scene was compared with the old one node by node at twelve instants of the beat: identical, except for one fault it exposed. The mitral jet overwrote the vector the aortic and pulmonary jets were aimed with, so those two pointed the wrong way.
-4. **Anatomy**: coronary arteries in their grooves and moving with the chambers, veins on their openings, Purkinje fibres inside the wall.
+4. **Anatomy**: coronary arteries in their grooves and moving with the chambers, veins on their openings, conduction system inside the wall with a Purkinje network on both sides (done, D-044).
 5. **Flow**: blood that follows its real direction instead of the white cones at the valves.
 6. **Texts**: structure cards describe only what the model shows, or say what is missing.
 7. **Phone and graphic faults**: no sideways scroll, the credit of the atlas readable, logo, landing labels, framing.
