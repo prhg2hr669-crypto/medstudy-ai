@@ -11,7 +11,7 @@ import type { BeatClock } from './clock';
 import { HEART_MODEL_URL } from './model-url';
 import { applyAppearance, pick } from './scene/appearance';
 import { updateCamera, type RigState } from './scene/camera';
-import { updateHeart } from './scene/frame';
+import { cutOpen, updateHeart } from './scene/frame';
 import { placeLabels } from './scene/labels';
 import { buildModel } from './scene/model';
 import { Fallback, SceneBoundary, hasWebGL } from './scene/SceneFallback';
@@ -26,11 +26,11 @@ import type { AnatomyLayer, SceneFlash, SceneSection, SceneView, ViewName } from
  * plus labelled schematic tubes for what the mesh lacks (schematic.ts).
  * When a beat and a clock are passed, the scene is driven by the
  * physiological model: chamber size follows chamber volume, valves glow
- * while open, the conduction system lights up in ECG order, and particles
- * move through the great vessels at the speed the model's flows imply
- * (v = Q / A). Deformation is a uniform scaling around each chamber: it
- * shows when and how much each chamber fills and empties, not how the
- * myocardium actually deforms.
+ * while open, the conduction system lights up in ECG order, and the blood
+ * goes from the veins to the arteries in drops of about 1 mL, as many in
+ * each chamber as its volume. Deformation is a uniform scaling around each
+ * chamber: it shows when and how much each chamber fills and empties, not
+ * how the myocardium actually deforms.
  *
  * This file is the React side; what is drawn and how it moves is in scene/.
  */
@@ -44,7 +44,7 @@ export interface HeartSceneProps {
   isolated?: readonly string[] | null;
   /** Chambers drawn as translucent shells, so valves and conduction system show. */
   ghost?: boolean;
-  /** Flow particles in the great vessels and jets through the valves (needs a beat). */
+  /** The blood, from the veins to the arteries (needs a beat). */
   flow?: boolean;
   labels?: 'none' | 'selected' | 'all';
   view?: SceneView | null;
@@ -88,8 +88,7 @@ function HeartModelView({
   const worldPlane = useMemo(() => new THREE.Plane(), []);
   const clipping = !!(cut && section?.clip);
   const aligned = !!section?.align;
-  const mem = useRef<{ prevT: number | null; flashAt: number; flashNonce: number }>({
-    prevT: null,
+  const mem = useRef<{ flashAt: number; flashNonce: number }>({
     flashAt: 0,
     flashNonce: -1,
   });
@@ -108,7 +107,7 @@ function HeartModelView({
   useEffect(() => () => cut?.dispose(), [cut]);
 
   useEffect(() => {
-    for (const n of model.nodes.values()) n.material.clippingPlanes = clipping ? [worldPlane] : null;
+    cutOpen(model, clipping ? [worldPlane] : null);
   }, [model, clipping, worldPlane]);
 
   // Facing the plane: look from the front at the turned heart; back to the usual view after.
@@ -140,20 +139,16 @@ function HeartModelView({
       m.flashNonce = flash.nonce;
       m.flashAt = state.clock.elapsedTime;
     }
-    updateHeart(
-      model,
-      {
-        beat: beat ?? null,
-        clock: clock ?? null,
-        derived,
-        selected,
-        hovered,
-        flash,
-        flashAge: state.clock.elapsedTime - m.flashAt,
-        flow,
-      },
-      m,
-    );
+    updateHeart(model, {
+      beat: beat ?? null,
+      clock: clock ?? null,
+      derived,
+      selected,
+      hovered,
+      flash,
+      flashAge: state.clock.elapsedTime - m.flashAt,
+      flow,
+    });
     updateCamera(state, model, rig.current, dt);
     placeLabels(state, model, labelEls.current);
   });

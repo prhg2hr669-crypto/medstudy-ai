@@ -15,7 +15,7 @@ import type { Beat } from './beat';
 import type { BeatClock } from './clock';
 import { HEART_MODEL_URL } from './model-url';
 import { pick } from './scene/appearance';
-import { updateHeart } from './scene/frame';
+import { cutOpen, updateHeart } from './scene/frame';
 import { buildModel, type HeartModel } from './scene/model';
 import { SceneBoundary } from './scene/SceneFallback';
 import { buildSection, type SectionObjects } from './scene/section';
@@ -340,7 +340,6 @@ function Room({
   /** Where a click (or a snap to a standard view) put the transducer on a screen; model frame. */
   const pointed = useRef<ProbeFrame | null>(null);
   const lastFrame = useRef('');
-  const mem = useRef<{ prevT: number | null }>({ prevT: null });
   const clipPlane = useMemo(() => new THREE.Plane(), []);
   const statusDue = useRef(0);
   const sectionDue = useRef(0);
@@ -368,8 +367,7 @@ function Room({
 
   // The heart is cut open only while the transducer is on it.
   useEffect(() => {
-    const planes = section ? [clipPlane] : null;
-    for (const n of model.nodes.values()) n.material.clippingPlanes = planes;
+    cutOpen(model, section ? [clipPlane] : null);
   }, [model, section, clipPlane]);
 
   useEffect(() => {
@@ -414,11 +412,7 @@ function Room({
     floorAt.current?.position.set(pose.position.x, mode === 'screen' ? pose.position.y - 0.42 : 0.002, pose.position.z);
 
     /* 3. The heart itself: chambers, valves, conduction, flow. */
-    updateHeart(
-      model,
-      { beat: beat ?? null, clock: clock ?? null, derived, selected, hovered: null, flash: null, flashAge: 0, flow },
-      mem.current,
-    );
+    updateHeart(model, { beat: beat ?? null, clock: clock ?? null, derived, selected, hovered: null, flash: null, flashAge: 0, flow });
 
     /* 4. The transducer, a dozen times a second: the cut is cheap, the image is not. */
     sectionDue.current -= dt;

@@ -1,254 +1,248 @@
 import * as THREE from 'three';
-import type { Sample } from '@medstudy/physio';
-import type { Landmarks } from '../arteries';
-import { radiusAt, type SchematicPiece } from '../tubes';
-import type { HeartModel } from './model';
-import { REGURGITANT, type ValveKey } from './palette';
-import type { Derived } from './signals';
+import { valueAt, type Half, type HalfBlood } from '../blood';
+import { GROUPS, type Group, type SchematicPiece } from '../tubes';
+import { REGURGITANT } from './palette';
+import { COURSE, Way, type Room } from './way';
 
 /**
- * Blood in motion: particles along the great vessels at the speed the model's
- * flows imply (v = Q / A), and a jet through each open valve.
+ * Blood in motion: drops of about 1 mL each, that go from the veins to the
+ * arteries through the chambers and the openings of the valves. How many are
+ * in each chamber, and how fast they run, comes from the volumes, flows and
+ * pressures of the model (blood.ts); the way they take is in way.ts.
  */
 
-type FlowSource = 'qav' | 'qpv' | 'ra' | 'la';
+const RED = new THREE.Color('#ff5b4a');
+const BLUE = new THREE.Color('#6f93ff');
+/** Radius of a drop at rest, cm, and the time its tail looks back, s. */
+const RADIUS = 0.125;
+const TAIL = 0.012;
+const LONGEST = 3.2;
+const MOST = 1400;
 
-export interface FlowPath {
-  id: string;
-  source: FlowSource;
-  /** +1 when blood moves along the curve direction, −1 against it. */
-  sign: 1 | -1;
-  share: number;
-  /** Cross-section, cm². */
-  area: number;
-  length: number;
-  segs: number;
-  points: Float32Array;
-  normals: Float32Array;
-  binormals: Float32Array;
-  first: number;
-  count: number;
-  size: number;
-  spread: number;
+/** A part of the heart that moves and what it turns around at rest, model frame. */
+export interface Mover {
+  group: THREE.Object3D;
+  at: THREE.Vector3;
+  parent?: Mover;
 }
 
-export interface Jet {
-  valve: ValveKey;
-  mesh: THREE.Mesh;
-  material: THREE.MeshBasicMaterial;
-  forward: THREE.Color;
+/** A drop that is drawn, for the tests. */
+export interface Drop {
+  half: Half;
+  /** Its number in the queue, mL. */
+  number: number;
+  room: Room;
+  line: number;
+  /** Whether it has come back through a leaking valve. */
+  back: boolean;
 }
 
-type Own = <T extends { dispose(): void }>(x: T) => T;
-
-const FLOW_OF: Record<ValveKey, 'qmv' | 'qtv' | 'qav' | 'qpv'> = {
-  mitral: 'qmv',
-  tricuspid: 'qtv',
-  aortic: 'qav',
-  pulmonary: 'qpv',
-};
-
-const FLOW_PATHS: Record<string, { source: FlowSource; sign: 1 | -1; share: number[] }> = {
-  aorta: { source: 'qav', sign: 1, share: [1] },
-  pulmonary_trunk: { source: 'qpv', sign: 1, share: [1, 0.5, 0.5] },
-  // Roughly a third of the venous return comes through the SVC.
-  superior_vena_cava: { source: 'ra', sign: -1, share: [0.35] },
-  inferior_vena_cava: { source: 'ra', sign: -1, share: [0.65] },
-  pulmonary_veins: { source: 'la', sign: -1, share: [0.25, 0.25, 0.25, 0.25] },
-};
-const OXYGENATED_FLOW = new Set(['aorta', 'pulmonary_veins']);
-
-/** Small deterministic PRNG, so particle layout is stable between renders. */
-function prng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** The path of the blood inside one vessel tube, or null when nothing flows through it. */
-export function flowPathOf(id: string, index: number, piece: SchematicPiece): FlowPath | null {
-  const spec = FLOW_PATHS[id];
-  if (!spec) return null;
-  const segs = 120;
-  const frames = piece.curve.computeFrenetFrames(segs, false);
-  const points = new Float32Array((segs + 1) * 3);
-  const normals = new Float32Array((segs + 1) * 3);
-  const binormals = new Float32Array((segs + 1) * 3);
-  const p = new THREE.Vector3();
-  for (let i = 0; i <= segs; i++) {
-    piece.curve.getPointAt(i / segs, p);
-    p.toArray(points, i * 3);
-    frames.normals[i]!.toArray(normals, i * 3);
-    frames.binormals[i]!.toArray(binormals, i * 3);
-  }
-  const length = piece.curve.getLength();
-  const radius = radiusAt(piece, 0.5);
-  return {
-    id,
-    source: spec.source,
-    sign: spec.sign,
-    share: spec.share[index] ?? spec.share[0]!,
-    area: Math.PI * radius * radius,
-    length,
-    segs,
-    points,
-    normals,
-    binormals,
-    first: 0,
-    count: Math.max(6, Math.min(70, Math.round(length * radius * 3.4))),
-    size: 0.075 + 0.05 * radius,
-    spread: radius * 0.62,
-  };
-}
-
-/** Jets through the four valves, oriented from the upstream chamber and placed in the frame of `origin`. */
-export function buildJets(
-  landmarks: Landmarks,
-  ventricles: { lv: THREE.Vector3; rv: THREE.Vector3; origin: THREE.Vector3 },
-  own: Own,
-): Jet[] {
-  const geometry = own(new THREE.ConeGeometry(1, 1, 28, 1, true));
-  geometry.translate(0, 0.5, 0);
-  const { lv, rv, origin } = ventricles;
-  const away = (from: THREE.Vector3, chamber: THREE.Vector3) => from.clone().multiplyScalar(2).sub(chamber);
-  const valves: { valve: ValveKey; from: THREE.Vector3; to: THREE.Vector3; left: boolean }[] = [
-    { valve: 'mitral', from: landmarks.mitralValve, to: lv, left: true },
-    { valve: 'tricuspid', from: landmarks.tricuspidValve, to: rv, left: false },
-    { valve: 'aortic', from: landmarks.aorticValve, to: away(landmarks.aorticValve, lv), left: true },
-    { valve: 'pulmonary', from: landmarks.pulmonaryValve, to: away(landmarks.pulmonaryValve, rv), left: false },
-  ];
-  return valves.map((v) => {
-    const material = own(
-      new THREE.MeshBasicMaterial({
-        color: v.left ? '#ffb2a6' : '#b4c6ff',
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        toneMapped: false,
-      }),
-    );
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.copy(v.from).sub(origin);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.to.clone().sub(v.from).normalize());
-    mesh.visible = false;
-    mesh.raycast = () => {};
-    mesh.renderOrder = 3;
-    return { valve: v.valve, mesh, material, forward: material.color.clone() };
+/** An egg of length 1 with its front at the origin, pointing along +z. */
+function dropGeometry(): THREE.BufferGeometry {
+  const steps = 8;
+  const outline = Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = (Math.PI * i) / steps;
+    return new THREE.Vector2(Math.max(1e-4, Math.sin(angle) * (1 + 0.18 * Math.cos(angle))), (Math.cos(angle) - 1) / 2);
   });
+  return new THREE.LatheGeometry(outline.reverse(), 10).rotateX(Math.PI / 2);
 }
 
-/** One instanced mesh for the particles of every vessel; gives each path its range of instances. */
-export function buildParticles(flows: FlowPath[], own: Own) {
-  let total = 0;
-  for (const f of flows) {
-    f.first = total;
-    total += f.count;
-  }
-  const geometry = own(new THREE.SphereGeometry(1, 10, 8));
-  const material = own(new THREE.MeshBasicMaterial({ toneMapped: false }));
-  const particles = new THREE.InstancedMesh(geometry, material, Math.max(1, total));
-  particles.frustumCulled = false;
-  particles.raycast = () => {};
-  particles.visible = false;
-  particles.renderOrder = 1;
-  const particleU = new Float32Array(total);
-  const particleOffset = new Float32Array(total * 2);
-  const rand = prng(20261201);
-  const red = new THREE.Color('#ff6f5e');
-  const blue = new THREE.Color('#7d9bff');
-  for (const f of flows) {
-    for (let i = 0; i < f.count; i++) {
-      const k = f.first + i;
-      particleU[k] = (i + rand() * 0.8) / f.count;
-      const r = Math.sqrt(rand()) * f.spread;
-      const a = rand() * Math.PI * 2;
-      particleOffset[k * 2] = Math.cos(a) * r;
-      particleOffset[k * 2 + 1] = Math.sin(a) * r;
-      particles.setColorAt(k, OXYGENATED_FLOW.has(f.id) ? red : blue);
-    }
-  }
-  return { particles, particleU, particleOffset };
+function dropMaterial(): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ toneMapped: false });
+  material.onBeforeCompile = (shader) => {
+    // The tail bends along the way of the drop: straight, it would cut through a wall or a leaflet.
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 bend;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed -= 4.0 * position.z * (1.0 + position.z) * bend;');
+    // They carry some light of their own, to show through the walls.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += 0.55 * diffuseColor.rgb;',
+    );
+  };
+  return material;
 }
 
-/** Jets through the valves, forward or regurgitant. */
-export function updateJets(jets: Jet[], sample: Sample | null, flow: boolean) {
-  for (const j of jets) {
-    const q = sample ? sample[FLOW_OF[j.valve]] : 0;
-    const a = Math.abs(q);
-    if (!sample || !flow || a < 5) {
-      j.mesh.visible = false;
-      continue;
-    }
-    const r = Math.min(1.5, a / 420);
-    const length = 0.7 + 2.8 * r;
-    j.mesh.visible = true;
-    j.mesh.scale.set(0.62, q >= 0 ? length : -length, 0.62);
-    j.material.color.copy(q >= 0 ? j.forward : REGURGITANT);
-    j.material.opacity = Math.min(0.62, 0.12 + 0.5 * r);
-  }
-}
-
+const _at = new THREE.Vector3();
+const _was = new THREE.Vector3();
+const _bend = new THREE.Vector3();
+const _x = new THREE.Vector3();
+const _y = new THREE.Vector3();
+const _z = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
-/** Particles in the great vessels, moved by the model's flows. `at` is null when there is no beat to follow. */
-export function updateParticles(
-  model: HeartModel,
-  at: { sample: Sample; index: number; t: number; derived: Derived } | null,
-  flow: boolean,
-  mem: { prevT: number | null },
-) {
-  const show = !!at && flow && model.flows.length > 0;
-  model.particles.visible = show;
-  if (!show || !at) {
-    mem.prevT = null;
-    return;
+export class Bloodstream {
+  readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  readonly ways: Record<Half, Way>;
+  /** How far the middle of each tail lies from its chord, in the frame of the drop. */
+  private readonly bend: THREE.InstancedBufferAttribute;
+  /** How each group has moved: a factor and a shift. */
+  private readonly moved = GROUPS.map(() => ({ factor: 1, shift: new THREE.Vector3() }));
+  private readonly queue: Float64Array;
+  private readonly before: Float64Array;
+  private readonly thin: Float32Array;
+
+  constructor(
+    pieces: Map<string, SchematicPiece[]>,
+    private readonly movers: Record<Group, Mover>,
+  ) {
+    this.ways = { right: new Way('right', pieces), left: new Way('left', pieces) };
+    const most = Math.max(this.ways.right.stations, this.ways.left.stations);
+    this.queue = new Float64Array(most);
+    this.before = new Float64Array(most);
+    this.thin = new Float32Array(most);
+    const geometry = dropGeometry();
+    this.bend = new THREE.InstancedBufferAttribute(new Float32Array(3 * MOST), 3);
+    this.bend.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('bend', this.bend);
+    this.mesh = new THREE.InstancedMesh(geometry, dropMaterial(), MOST);
+    this.mesh.frustumCulled = false;
+    this.mesh.raycast = () => {};
+    this.mesh.visible = false;
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.setColorAt(0, RED);
+    this.mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
   }
-  const { sample: s, index, t, derived } = at;
-  let dt = 0;
-  if (mem.prevT !== null) {
-    dt = t - mem.prevT;
-    if (dt < -derived.period / 2) dt += derived.period;
-    if (dt < 0 || dt > 0.1) dt = 0; // scrubbing: do not teleport particles
+
+  dispose() {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.mesh.dispose();
   }
-  mem.prevT = t;
-  const flowOf: Record<FlowSource, number> = {
-    qav: s.qav,
-    qpv: s.qpv,
-    ra: derived.inflowRA[index]!,
-    la: derived.inflowLA[index]!,
-  };
-  for (const p of model.flows) {
-    const du = (((p.sign * flowOf[p.source] * p.share) / p.area) * dt) / p.length; // v = Q/A, cm/s
-    const visible = model.nodes.get(p.id)?.meshes[0]?.visible ?? false;
-    for (let i = 0; i < p.count; i++) {
-      const k = p.first + i;
-      let u = model.particleU[k]! + du;
-      u -= Math.floor(u);
-      model.particleU[k] = u;
-      if (!visible) {
-        _m.makeScale(0, 0, 0);
-        model.particles.setMatrixAt(k, _m);
-        continue;
+
+  /**
+   * Draws the blood at an instant of the beat, or none. `shown` tells whether a structure is drawn: its blood is hidden
+   * with it. `seen` receives the drops that are drawn.
+   */
+  update(now: { blood: Record<Half, HalfBlood>; t: number } | null, shown: (structure: string) => boolean, seen?: Drop[]) {
+    this.mesh.visible = !!now;
+    if (!now) return;
+    this.readMovers();
+    let n = 0;
+    for (const half of ['right', 'left'] as const) n = this.fill(half, now.blood[half], now.t, shown, n, seen);
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceColor!.needsUpdate = true;
+    this.bend.needsUpdate = true;
+  }
+
+  /** The groups only scale around a point. */
+  private readMovers() {
+    GROUPS.forEach((g, i) => {
+      const chain: Mover[] = [];
+      for (let m: Mover | undefined = this.movers[g]; m; m = m.parent) chain.unshift(m);
+      const to = this.moved[i]!;
+      to.factor = 1;
+      to.shift.set(0, 0, 0);
+      for (const m of chain) {
+        to.shift.addScaledVector(m.group.position, to.factor);
+        to.factor *= m.group.scale.x;
       }
-      const x = u * p.segs;
-      const i0 = Math.min(p.segs - 1, Math.floor(x));
-      const w = x - i0;
-      const ox = model.particleOffset[k * 2]!;
-      const oy = model.particleOffset[k * 2 + 1]!;
-      const lerp = (arr: Float32Array, c: number) => arr[i0 * 3 + c]! * (1 - w) + arr[(i0 + 1) * 3 + c]! * w;
-      const px = lerp(p.points, 0) + lerp(p.normals, 0) * ox + lerp(p.binormals, 0) * oy;
-      const py = lerp(p.points, 1) + lerp(p.normals, 1) * ox + lerp(p.binormals, 1) * oy;
-      const pz = lerp(p.points, 2) + lerp(p.normals, 2) * ox + lerp(p.binormals, 2) * oy;
-      _m.makeScale(p.size, p.size, p.size).setPosition(px, py, pz);
-      model.particles.setMatrixAt(k, _m);
-    }
+      to.shift.addScaledVector(this.movers[g].at, -to.factor);
+    });
   }
-  model.particles.instanceMatrix.needsUpdate = true;
+
+  /** Draws the blood of one half from instance `n` on, and returns the first instance left. */
+  private fill(half: Half, blood: HalfBlood, t: number, shown: (structure: string) => boolean, n: number, seen?: Drop[]): number {
+    const way = this.ways[half];
+    const course = COURSE[half];
+    const visible = {
+      vein: course.veins.map((v) => shown(v.id)),
+      atrium: shown(course.atrium),
+      ventricle: shown(course.ventricle),
+      artery: shown(course.artery),
+    };
+    const { queue, before } = this;
+    way.queue(blood, t, queue);
+    way.queue(blood, t - TAIL, before);
+    way.pinch(blood, t, this.thin);
+    const reached = {
+      atrium: blood.inlet.leak ? valueAt(blood.inlet.reached, t, blood.stroke) : -Infinity,
+      ventricle: blood.outlet.leak ? valueAt(blood.outlet.reached, t, blood.stroke) : -Infinity,
+    };
+    const size = blood.stroke / blood.drops;
+    const last = way.stations - 1;
+    let [x, y] = [0, 0];
+    for (let drop = Math.floor(queue[0]! / size - 0.5); (drop + 0.5) * size > queue[last]! && n < MOST; drop--) {
+      const number = (drop + 0.5) * size;
+      // One line after the other, and the same ones at every beat.
+      const line = (((drop % blood.drops) + blood.drops) % blood.drops) % way.lines;
+      x = way.whereIs(queue, number, Math.floor(x));
+      const room = way.room(x);
+      if (!(room === 'vein' ? visible.vein[way.from[line]!] : visible[room])) continue;
+      const whole = way.sizeAt(line, x);
+      if (whole < 0.02) continue;
+      y = way.whereIs(before, number, Math.floor(y));
+      this.draw(n, way, line, x, y, whole);
+      const back = (room === 'atrium' || room === 'ventricle') && number <= reached[room];
+      this.mesh.setColorAt(n, back ? REGURGITANT : half === 'left' ? RED : BLUE);
+      seen?.push({ half, number, room, line, back });
+      n++;
+    }
+    return n;
+  }
+
+  /** Draws a drop where it is, `x`, with a tail along its line back to where it was a moment ago, `y`. */
+  private draw(n: number, way: Way, line: number, x: number, y: number, whole: number) {
+    const { points, stations } = way;
+    const s = 3 * (line * stations + Math.min(stations - 2, Math.floor(x)));
+    this.place(way, line, x, _at);
+    _z.set(points[s + 3]! - points[s]!, points[s + 4]! - points[s + 1]!, points[s + 5]! - points[s + 2]!);
+    let length = _z.length() * Math.abs(x - y);
+    _bend.set(0, 0, 0);
+    if (Math.abs(x - y) < 0.5) _z.multiplyScalar(y > x ? -1 : 1);
+    else {
+      this.place(way, line, y, _was);
+      length = _at.distanceTo(_was);
+      if (length > LONGEST) {
+        y = x + ((y - x) * LONGEST) / length;
+        this.place(way, line, y, _was);
+        length = _at.distanceTo(_was);
+      }
+      this.place(way, line, (x + y) / 2, _bend);
+      _z.copy(_at).sub(_was);
+      _bend.sub(_was.add(_at).multiplyScalar(0.5));
+    }
+    _z.normalize();
+    _x.set(-_z.y, _z.x, 0);
+    if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0);
+    _x.normalize();
+    _y.crossVectors(_z, _x);
+    // A drop that stretches gets thinner.
+    const radius = RADIUS * whole * (1 + length / (2 * RADIUS)) ** -0.2;
+    const long = 2 * radius + length * whole;
+    this.bend.setXYZ(n, _bend.dot(_x) / radius, _bend.dot(_y) / radius, _bend.dot(_z) / long);
+    // The front goes beyond the place of the drop by a radius.
+    _at.addScaledVector(_z, radius);
+    _m.makeBasis(_x.multiplyScalar(radius), _y.multiplyScalar(radius), _z.multiplyScalar(long)).setPosition(_at);
+    this.mesh.setMatrixAt(n, _m);
+  }
+
+  /** Point of a line at a place between two stations, moved with the heart. */
+  private place({ points, middle, follow, stations }: Way, line: number, x: number, to: THREE.Vector3) {
+    const i = Math.min(stations - 2, Math.floor(x));
+    const f = x - i;
+    const s = line * stations + i;
+    const pinch = mix(this.thin, i, 1, f);
+    const across = (c: number) => {
+      const m = mix(middle, 3 * i + c, 3, f);
+      return m + pinch * (mix(points, 3 * s + c, 3, f) - m);
+    };
+    to.set(across(0), across(1), across(2));
+    let factor = 0;
+    let [dx, dy, dz] = [0, 0, 0];
+    for (let g = 0; g < GROUPS.length; g++) {
+      const w = mix(follow, GROUPS.length * s + g, GROUPS.length, f);
+      if (w === 0) continue;
+      const { factor: k, shift } = this.moved[g]!;
+      factor += w * k;
+      dx += w * shift.x;
+      dy += w * shift.y;
+      dz += w * shift.z;
+    }
+    to.set(to.x * factor + dx, to.y * factor + dy, to.z * factor + dz);
+  }
 }
+
+/** Between a value and the one `stride` further on. */
+const mix = (values: Float32Array, i: number, stride: number, f: number) => values[i]! + (values[i + stride]! - values[i]!) * f;
