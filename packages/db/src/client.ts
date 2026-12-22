@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
 import { MIGRATIONS } from './migrations.generated';
@@ -19,11 +20,21 @@ export interface DatabaseHandle {
  * Postgres driver; see docs/TECH_ARCHITECTURE.md, "Runtime modes".
  */
 export async function createDatabase(opts: { dataDir?: string } = {}): Promise<DatabaseHandle> {
+  if (opts.dataDir) prepareFolder(opts.dataDir);
   const client = opts.dataDir ? new PGlite(opts.dataDir) : new PGlite();
   await client.waitReady;
   await applyMigrations(client);
   const db = drizzle(client, { schema });
   return { db, client, close: () => client.close() };
+}
+
+/**
+ * PGlite makes the folder of its data but not the ones above it, and `.data`
+ * is not in the repository. Addresses such as `memory://` are not folders.
+ */
+function prepareFolder(dataDir: string) {
+  const folder = dataDir.replace(/^file:\/\//, '');
+  if (!folder.includes('://')) mkdirSync(folder, { recursive: true });
 }
 
 /** Apply embedded migrations that have not run yet, each in a transaction. */
