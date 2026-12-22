@@ -189,7 +189,7 @@ export const PATHOLOGIES: PathologyPreset[] = [
     topicId: 'cv.path.mitral_regurgitation',
     title: 'Insufficienza mitralica',
     description:
-      'La mitrale non chiude: durante la sistole circa il 45% della gittata torna in atrio sinistro (rigurgito moderato-severo). Il ventricolo si svuota di più, ma la gittata anterograda cala.',
+      'La mitrale non chiude: durante la sistole circa il 48% della gittata torna in atrio sinistro (rigurgito moderato-severo). Il ventricolo si svuota di più, ma la gittata anterograda cala.',
     patch: { valves: { mitral: { rBack: 0.5 } } },
     limit:
       'Rigurgito come conduttanza costante; nessun rimodellamento atriale o ventricolare. Le fasi a valvole chiuse qui non sono davvero isovolumetriche: il volume cambia attraverso la valvola che perde.',
@@ -233,7 +233,7 @@ export const PATHOLOGIES: PathologyPreset[] = [
     id: 'hemorrhage',
     topicId: 'cv.path.shock',
     title: 'Emorragia (riduzione della volemia)',
-    description: 'Volume "stressed" ridotto di 400 mL: precarico e gittata scendono.',
+    description: 'Volume "stressed" ridotto di 370 mL: precarico e gittata scendono.',
     patch: { stressedVolume: 600 },
     limit: 'Nessuna risposta compensatoria (tachicardia riflessa, vasocostrizione).',
   },

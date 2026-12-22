@@ -11,6 +11,7 @@ import {
   runToSteadyState,
   stressedVolumeOf,
   timingFor,
+  type CardioParamsPatch,
   type Sample,
   type SimEvent,
 } from './index';
@@ -119,6 +120,63 @@ describe('cardiac cycle phases', () => {
       const nearest = Math.min(...onsets.map((t) => Math.abs(t - s1.t)));
       expect(nearest).toBeLessThan(0.03);
     }
+  });
+});
+
+describe('shape of the curves', () => {
+  /** Local maxima that stand out from their surroundings by at least `prominence`. */
+  function peaks(values: number[], prominence: number): number[] {
+    const found: number[] = [];
+    for (let i = 1; i < values.length - 1; i++) {
+      const top = values[i]!;
+      if (values[i - 1]! >= top || values[i + 1]! > top) continue;
+      let left = top;
+      for (let j = i - 1; j >= 0 && values[j]! <= top; j--) left = Math.min(left, values[j]!);
+      let right = top;
+      for (let j = i + 1; j < values.length && values[j]! <= top; j++) right = Math.min(right, values[j]!);
+      if (top - Math.max(left, right) >= prominence) found.push(top);
+    }
+    return found;
+  }
+
+  const ejectionOf = (samples: Sample[]) => samples.filter((s) => s.valves.aortic);
+
+  const configurations: [string, CardioParamsPatch][] = [
+    ['resting adult', {}],
+    ...PATHOLOGIES.map((p): [string, CardioParamsPatch] => [p.title, p.patch]),
+    ...EXPERIMENTS.flatMap((e) =>
+      [e.control.min, e.suggested, e.control.max].map((v): [string, CardioParamsPatch] => [
+        `${e.title}, ${v} ${e.control.unit}`,
+        e.control.set(v, DEFAULT_PARAMS),
+      ]),
+    ),
+  ];
+
+  for (const [name, patch] of configurations) {
+    it(`has a single ejection peak: ${name}`, () => {
+      const ejection = ejectionOf(runToSteadyState(patch, { maxBeats: 40, sampleEvery: 0.001 }).beatSamples);
+      expect(peaks(ejection.map((s) => s.plv), 1)).toHaveLength(1);
+      expect(peaks(ejection.map((s) => s.pao), 1)).toHaveLength(1);
+    });
+  }
+
+  it('ejects in a single wave, fastest in the first third', () => {
+    const flow = ejectionOf(rest.beatSamples).map((s) => s.qav);
+    expect(peaks(flow, 10)).toHaveLength(1);
+    expect(flow.indexOf(Math.max(...flow)) / flow.length).toBeLessThan(1 / 3);
+  });
+
+  it('lets aortic pressure fall without ripples after the dicrotic wave', () => {
+    const close = rest.beatSamples.findIndex((s, i) => i > 0 && rest.beatSamples[i - 1]!.valves.aortic && !s.valves.aortic);
+    const runoff = rest.beatSamples.slice(close + 60).map((s) => s.pao);
+    for (let i = 1; i < runoff.length; i++) expect(runoff[i]!).toBeLessThan(runoff[i - 1]!);
+  });
+
+  it('keeps the aortic segment matched, with the impedance measured in mammals', () => {
+    const { cAo, rAo, lAo, rSys } = DEFAULT_PARAMS.systemic;
+    expect(rAo / rSys).toBeGreaterThanOrEqual(0.05);
+    expect(rAo / rSys).toBeLessThanOrEqual(0.07);
+    expect(Math.sqrt(lAo / cAo) / rAo).toBeCloseTo(1, 1);
   });
 });
 
@@ -250,6 +308,19 @@ describe('pathology presets', () => {
     const pp0 = rest.metrics.aorticSystolic - rest.metrics.aorticDiastolic;
     expect(r.metrics.aorticRegurgitantVolume).toBeGreaterThan(10);
     expect(pp).toBeGreaterThan(pp0 + 10);
+  });
+
+  it('states the share of blood that leaks back as the model computes it', () => {
+    const stated = (id: string) => Number(/(\d+)% della gittata/.exec(PATHOLOGIES.find((p) => p.id === id)!.description)![1]);
+    const mitral = runToSteadyState(get('mitral_regurgitation')).metrics;
+    expect(Math.abs((100 * mitral.mitralRegurgitantVolume) / mitral.sv - stated('mitral_regurgitation'))).toBeLessThan(2.5);
+    const aortic = runToSteadyState(get('aortic_regurgitation')).metrics;
+    expect(Math.abs((100 * aortic.aorticRegurgitantVolume) / aortic.sv - stated('aortic_regurgitation'))).toBeLessThan(2.5);
+  });
+
+  it('aortic regurgitation blunts the dicrotic notch', () => {
+    const r = runToSteadyState(get('aortic_regurgitation'), { sampleEvery: 0.001 });
+    expect(aorticNotch(r.beatSamples)).toBeLessThan(aorticNotch(rest.beatSamples) / 2);
   });
 
   it('systolic failure lowers ejection fraction', () => {
