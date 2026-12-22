@@ -2,47 +2,17 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyAppearance, pick } from './appearance';
 import type { HeartModel } from './model';
-import { beat, loadHeart, phase, pose } from './testing';
+import { beat, loadHeart, phase, pose, surfaceOf, type Surface } from './testing';
 import type { HeartTubes } from './vessels';
 
 /** The schematic structures against the walls of the atlas, at rest and while the heart beats. */
 
 let model: HeartModel;
-let wall: Record<string, (p: THREE.Vector3) => number>;
+let wall: Record<string, Surface>;
 const CHAMBERS = ['left_ventricle', 'right_ventricle', 'left_atrium', 'right_atrium'] as const;
 const VENTRICLES = ['left_ventricle', 'right_ventricle', 'interventricular_septum'] as const;
 /** Full ventricles, mid-ejection, full atria, filling. */
 const INSTANTS = [0, phase('rapid_ejection').start + 0.1, phase('isovolumetric_relaxation').start, phase('rapid_filling').start + 0.08];
-
-/** Distance from the wall of a chamber as it is now, negative inside the muscle. */
-function distanceTo(mesh: THREE.Mesh): (p: THREE.Vector3) => number {
-  const position = mesh.geometry.getAttribute('position');
-  const index = mesh.geometry.getIndex()!;
-  const corner = (i: number) => new THREE.Vector3().fromBufferAttribute(position, index.getX(i));
-  const faces = Array.from({ length: index.count / 3 }, (_, f) => {
-    const face = new THREE.Triangle(corner(f * 3), corner(f * 3 + 1), corner(f * 3 + 2));
-    const centre = face.getMidpoint(new THREE.Vector3());
-    return { face, centre, reach: Math.max(...[face.a, face.b, face.c].map((p) => p.distanceTo(centre))) };
-  });
-  // Not along an axis, where a ray could run through an edge.
-  const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0.83, 0.41, 0.37).normalize());
-  const toLocal = new THREE.Matrix4();
-  const local = new THREE.Vector3();
-  const near = new THREE.Vector3();
-  return (p) => {
-    local.copy(p).applyMatrix4(toLocal.copy(mesh.matrixWorld).invert());
-    ray.origin.copy(local);
-    let best = Infinity;
-    let crossings = 0;
-    for (const { face, centre, reach } of faces) {
-      if (centre.distanceTo(local) - reach < best)
-        best = Math.min(best, face.closestPointToPoint(local, near).distanceTo(local));
-      if (ray.distanceSqToPoint(centre) <= reach * reach && ray.intersectTriangle(face.a, face.b, face.c, false, near))
-        crossings++;
-    }
-    return (crossings % 2 ? -best : best) * mesh.matrixWorld.getMaxScaleOnAxis();
-  };
-}
 
 const tubes = (id: string) => model.nodes.get(id)!.meshes[0] as HeartTubes;
 /** Every centre line of a structure as it is now, with the radius at each point. */
@@ -50,13 +20,13 @@ const lines = (id: string) =>
   tubes(id)
     .axesNow()
     .map((a) => a.points.map((p, i) => ({ p, r: a.radii[i]! })));
-const from = (ids: readonly string[], p: THREE.Vector3) => Math.min(...ids.map((id) => wall[id]!(p)));
+const from = (ids: readonly string[], p: THREE.Vector3) => Math.min(...ids.map((id) => wall[id]!.distance(p)));
 const lengthOf = (line: { p: THREE.Vector3 }[]) => line.slice(1).reduce((s, q, i) => s + q.p.distanceTo(line[i]!.p), 0);
 
 beforeAll(async () => {
   model = await loadHeart();
   wall = Object.fromEntries(
-    [...CHAMBERS, 'interventricular_septum'].map((id) => [id, distanceTo(model.nodes.get(id)!.meshes[0]!)]),
+    [...CHAMBERS, 'interventricular_septum'].map((id) => [id, surfaceOf(model.nodes.get(id)!.meshes[0]!)]),
   );
 });
 
@@ -117,7 +87,7 @@ describe('veins', () => {
           expect(count).toBeGreaterThan(8);
           for (let i = first; i < first + count; i++) {
             mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
-            expect(wall[atrium]!(p), `${id}, edge ${i - first} at ${t.toFixed(2)} s`).toBeLessThan(0.12);
+            expect(wall[atrium]!.distance(p), `${id}, edge ${i - first} at ${t.toFixed(2)} s`).toBeLessThan(0.12);
           }
         }
       }
@@ -160,15 +130,13 @@ describe('conduction system', () => {
 
   it('spreads under the endocardium, not under the outer surface', () => {
     pose(model, 0, { beat: null });
-    const muscle = VENTRICLES.map((id) => model.nodes.get(id)!.meshes[0]!);
-    const caster = new THREE.Raycaster();
     // Seen from a cavity there is muscle all around; from outside only on one side.
     const directions = Array.from({ length: 14 }, (_, i) => {
       const z = 1 - (2 * (i + 0.5)) / 14;
       return new THREE.Vector3(Math.sqrt(1 - z * z) * Math.cos(i * 2.4), Math.sqrt(1 - z * z) * Math.sin(i * 2.4), z);
     });
     const enclosed = (p: THREE.Vector3) =>
-      directions.filter((d) => (caster.set(p, d), caster.intersectObjects(muscle, false).length > 0)).length / directions.length;
+      directions.filter((d) => VENTRICLES.some((id) => wall[id]!.meets(p, d))).length / directions.length;
     /** The shortest way out of the wall: where the distance grows fastest. */
     const wayOut = (p: THREE.Vector3) => {
       const slope = (axis: THREE.Vector3) =>
@@ -188,8 +156,8 @@ describe('conduction system', () => {
   it('has a branch on each side of the septum', () => {
     pose(model, 0, { beat: null });
     for (const line of lines('left_bundle_branch'))
-      for (const { p } of line) expect(wall.left_ventricle!(p)).toBeLessThan(wall.right_ventricle!(p));
-    for (const { p } of lines('right_bundle_branch')[0]!.slice(4)) expect(wall.right_ventricle!(p)).toBeLessThan(wall.left_ventricle!(p));
+      for (const { p } of line) expect(wall.left_ventricle!.distance(p)).toBeLessThan(wall.right_ventricle!.distance(p));
+    for (const { p } of lines('right_bundle_branch')[0]!.slice(4)) expect(wall.right_ventricle!.distance(p)).toBeLessThan(wall.left_ventricle!.distance(p));
   });
 });
 
