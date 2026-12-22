@@ -5,3 +5,9 @@ nav,
 header {
   visibility: hidden !important;
 }
+
+/* Letters are drawn differently from one machine to the next, curves are not: the labels are read by the test instead. */
+#diagram-wiggers svg text,
+#diagram-pv_loop svg text {
+  visibility: hidden !important;
+}

@@ -111,8 +111,12 @@ test('HeartLab: the outer surface with full and with empty ventricles', async ({
 test('HeartLab: the diagrams of the healthy heart', async ({ page }) => {
   await page.goto('/heartlab?phase=reduced_ejection');
   await sceneReady(page);
-  await matches(page, page.locator('#diagram-wiggers svg').last(), 'diagram-wiggers');
-  await matches(page, page.locator('#diagram-pv_loop svg').last(), 'diagram-pv-loop');
+  const wiggers = page.locator('#diagram-wiggers svg').last();
+  await matches(page, wiggers, 'diagram-wiggers');
+  for (const label of ['CM', 'AA', 'CA', 'AM', 'S1', 'S2']) await expect(wiggers).toContainText(label);
+  const loop = page.locator('#diagram-pv_loop svg').last();
+  await matches(page, loop, 'diagram-pv-loop');
+  for (const label of ['CM', 'AA', 'CA', 'AM', 'ESPVR', 'EDPVR', /GS \d+ mL/]) await expect(loop).toContainText(label);
 });
 
 test('Piani eco: the heart cut along the four-chamber plane', async ({ page }) => {
