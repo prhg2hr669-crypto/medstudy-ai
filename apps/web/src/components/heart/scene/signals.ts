@@ -1,11 +1,11 @@
 import { timingFor } from '@medstudy/physio';
-import { SAMPLE_DT, type Beat } from '../beat';
+import type { Beat } from '../beat';
+import { bloodOf, type Half, type HalfBlood } from '../blood';
 
 /** Signals computed once per beat, read at every frame. */
 export interface Derived {
-  /** Venous inflow into the atria from mass balance (dV/dt + outflow), mL/s. */
-  inflowRA: Float32Array;
-  inflowLA: Float32Array;
+  /** Where the blood of each half of the heart is. */
+  blood: Record<Half, HalfBlood>;
   /** P-wave onset in beat time (the beat starts at ventricular onset), s. */
   tP: number;
   pr: number;
@@ -13,18 +13,13 @@ export interface Derived {
 }
 
 export function derive(beat: Beat): Derived {
-  const n = beat.samples.length;
-  const inflowRA = new Float32Array(n);
-  const inflowLA = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const a = beat.samples[(i - 1 + n) % n]!;
-    const b = beat.samples[(i + 1) % n]!;
-    const s = beat.samples[i]!;
-    inflowRA[i] = (b.vra - a.vra) / (2 * SAMPLE_DT) + s.qtv;
-    inflowLA[i] = (b.vla - a.vla) / (2 * SAMPLE_DT) + s.qmv;
-  }
   const tm = timingFor(beat.params.hr, beat.params.pr);
-  return { inflowRA, inflowLA, tP: beat.period - tm.pr, pr: tm.pr, period: beat.period };
+  return {
+    blood: { right: bloodOf(beat, 'right'), left: bloodOf(beat, 'left') },
+    tP: beat.period - tm.pr,
+    pr: tm.pr,
+    period: beat.period,
+  };
 }
 
 /** Smooth 0→1→0 bump while (t − start) mod period is within [0, dur]. */

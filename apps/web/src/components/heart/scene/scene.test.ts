@@ -16,7 +16,6 @@ beforeAll(async () => {
 
 const at = (...args: Parameters<typeof pose> extends [unknown, ...infer Rest] ? Rest : never) => pose(model, ...args);
 const glowOf = (id: string) => model.nodes.get(id)!.material.emissiveIntensity;
-const jet = (valve: string) => model.jets.find((j) => j.valve === valve)!;
 
 describe('signals of a beat', () => {
   it('lights the conduction system in ECG order', () => {
@@ -38,13 +37,6 @@ describe('signals of a beat', () => {
     const times = order.map((ids) => ids.map(onsetOf));
     for (const t of times) expect(new Set(t).size).toBe(1);
     for (let i = 1; i < times.length; i++) expect(times[i]![0]!).toBeGreaterThan(times[i - 1]![0]!);
-  });
-
-  it('returns to the atria the blood the ventricles eject', () => {
-    const mean = (xs: ArrayLike<number>) => Array.from(xs).reduce((a, b) => a + b, 0) / xs.length;
-    const output = beat.metrics.forwardSv / beat.period;
-    expect(mean(derived.inflowRA) / output).toBeCloseTo(1, 1);
-    expect(mean(derived.inflowLA) / output).toBeCloseTo(1, 1);
   });
 });
 
@@ -70,46 +62,20 @@ describe('the heart in the scene', () => {
     expect(width('left_atrium')).toBeGreaterThan(emptyLa);
   });
 
-  it('lights the valves that are open, and sends blood through them', () => {
+  it('lights the valves that are open', () => {
     at(phase('rapid_ejection').start + 0.05);
     expect(glowOf('aortic_valve')).toBeGreaterThan(glowOf('mitral_valve'));
-    expect(jet('aortic').mesh.visible).toBe(true);
-    expect(jet('mitral').mesh.visible).toBe(false);
     at(phase('rapid_filling').start + 0.05);
     expect(glowOf('mitral_valve')).toBeGreaterThan(glowOf('aortic_valve'));
-    expect(jet('aortic').mesh.visible).toBe(false);
-    expect(jet('mitral').mesh.visible).toBe(true);
-    at(phase('rapid_filling').start + 0.05, { flow: false });
-    expect(jet('mitral').mesh.visible).toBe(false);
-    expect(model.particles.visible).toBe(false);
   });
 
-  it('aims the jets along the blood: into the ventricles, or out of them', () => {
-    at(0);
-    const centreOf = (id: string) =>
-      new THREE.Box3().setFromObject(model.nodes.get(id)!.meshes[0]!).getCenter(new THREE.Vector3());
-    for (const [valve, chamber, inward] of [
-      ['mitral', 'left_ventricle', 1],
-      ['tricuspid', 'right_ventricle', 1],
-      ['aortic', 'left_ventricle', -1],
-      ['pulmonary', 'right_ventricle', -1],
-    ] as const) {
-      const towards = centreOf(chamber).sub(centreOf(`${valve}_valve`)).normalize().multiplyScalar(inward);
-      const aim = new THREE.Vector3(0, 1, 0).applyQuaternion(jet(valve).mesh.quaternion);
-      expect(aim.dot(towards), valve).toBeGreaterThan(0.999);
-    }
-  });
-
-  it('moves the blood of the aorta forward during ejection', () => {
-    const aorta = model.flows.find((f) => f.id === 'aorta')!;
-    const mem = { prevT: null };
-    const t = phase('rapid_ejection').start + 0.05;
-    at(t, {}, mem);
-    const before = model.particleU[aorta.first]!;
-    at(t + 0.01, {}, mem);
-    const step = (model.particleU[aorta.first]! - before + 1) % 1;
-    const flow = beat.samples[Math.floor((t + 0.01) / (beat.period / beat.samples.length))]!.qav;
-    expect((step * aorta.length) / 0.01).toBeCloseTo(flow / aorta.area, 0);
+  it('shows the blood only when asked, and only in a beating heart', () => {
+    at(0.1);
+    expect(model.blood!.mesh.visible).toBe(true);
+    at(0.1, { flow: false });
+    expect(model.blood!.mesh.visible).toBe(false);
+    at(0.1, { beat: null });
+    expect(model.blood!.mesh.visible).toBe(false);
   });
 
   it('marks the selected structure', () => {

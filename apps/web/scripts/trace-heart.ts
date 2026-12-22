@@ -1,7 +1,8 @@
 /**
  * Traces, on the heart of the atlas, the course of the vessels and of the
- * conduction system that the atlas does not contain, and writes it to
- * src/components/heart/traced.json.
+ * conduction system that the atlas does not contain, and the way of the blood
+ * through its cavities. Writes traced.json and blood.json in
+ * src/components/heart.
  *
  *   pnpm --filter @medstudy/web assets:trace
  *
@@ -17,8 +18,9 @@ import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { ANATOMY_STRUCTURES, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import { greatArteries, measureLandmarks } from '../src/components/heart/arteries';
-import { GROUPS, followAt, type Group } from '../src/components/heart/tubes';
+import { GROUPS, followAt, through, type Group } from '../src/components/heart/tubes';
 import { loadRawMeshes } from '../src/lib/echo/node-model';
+import { END, START, traceBlood, type BloodWay, type HalfHeart } from './trace/blood';
 import { growNetwork, type Sheet } from './trace/network';
 import { measureOpening } from './trace/opening';
 import {
@@ -40,7 +42,7 @@ import {
   type Vec,
 } from './trace/voxels';
 
-const OUTPUT = new URL('../src/components/heart/traced.json', import.meta.url);
+const output = (file: string) => new URL(`../src/components/heart/${file}`, import.meta.url);
 const started = Date.now();
 const log = (...x: unknown[]) => console.log(`${((Date.now() - started) / 1000).toFixed(1)} s`, ...x);
 const show = (p: Vec) => p.map((x) => x.toFixed(2)).join(', ');
@@ -587,7 +589,7 @@ const rounded = (p: Vec) => p.map((x) => Number(x.toFixed(2)));
 const weights = (f: Follow) => GROUPS.map((g) => Math.round(100 * (f[g] ?? 0)));
 const same = (rows: number[][]) => rows.every((r) => r.join() === rows[0]!.join());
 writeFileSync(
-  OUTPUT,
+  output('traced.json'),
   `${JSON.stringify({
     about:
       'Courses computed on the chambers of the atlas by scripts/trace-heart.ts. Not segmented anatomy. Geometry: HuBMAP HRA, VH_M_Heart, CC BY 4.0. Centimetres; "follow" is the share in hundredths of each group.',
@@ -605,7 +607,105 @@ writeFileSync(
     }),
   })}\n`,
 );
-log('written', OUTPUT.pathname.split('/').slice(-3).join('/'));
+log('written traced.json');
+
+/* ── The way of the blood ── */
+
+/** The far end of a ventricle, from a point between its valves. */
+const farEnd = (side: Ventricle, base: Vec): Vec => {
+  let best = base;
+  for (let i = 0; i < grid.size; i++)
+    if (cavity[i] && dist(at(i), base) > dist(best, base) && CHAMBERS.every((c) => wall[c][i]! >= wall[side][i]!)) best = at(i);
+  return best;
+};
+/** Papillary muscles and leaflets. Some are open at the base or thinner than a voxel: their surface counts too. */
+const obstacles = union(
+  ANATOMY_STRUCTURES.filter((s) => s.mesh && /^papillary|_valve$/.test(s.id)).flatMap((s) => [grid.solid(meshOf(s.id)), grid.shell(meshOf(s.id))]),
+);
+const hollows = { grid, muscle, cavity, obstacles };
+/** The veins of an atrium. Roughly a third of the blood comes back through the superior vena cava. */
+const veinsOf = (ids: RegExp, shares: number[]) =>
+  traced
+    .filter((t) => ids.test(t.id))
+    .map((t, i) => ({ curve: through(t.points.map((p) => new THREE.Vector3(...p))), radius: t.radius[0], share: shares[i]! }));
+const pulmonary = arteries.find((a) => a.structureId === 'pulmonary_trunk')!;
+const { mitralValve, tricuspidValve, aorticValve, pulmonaryValve } = landmarks;
+const halves: Record<'right' | 'left', HalfHeart> = {
+  right: {
+    toAtrium: wall.right_atrium,
+    veins: veinsOf(/vena_cava/, [0.35, 0.65]),
+    artery: pulmonary,
+    others: [aorta],
+    inlet: vec(tricuspidValve),
+    outlet: vec(pulmonaryValve),
+    apex: farEnd('right_ventricle', midpoint(tricuspidValve, pulmonaryValve)),
+    // Along the crest between the inflow and the outflow tract, then beside the septum.
+    curtain: [
+      [-0.1, 0.3],
+      [1.2, -0.3],
+      [3, -0.9],
+      [4.8, -1],
+    ],
+  },
+  left: {
+    toAtrium: wall.left_atrium,
+    veins: veinsOf(/pulmonary_veins/, [0.25, 0.25, 0.25, 0.25]),
+    artery: aorta,
+    others: [pulmonary],
+    inlet: vec(mitralValve),
+    outlet: vec(aorticValve),
+    apex: farEnd('left_ventricle', midpoint(mitralValve, aorticValve)),
+    // Goes on from the edge of the anterior mitral leaflet.
+    curtain: [
+      [1.6, -1],
+      [3, -1.05],
+      [5.6, -0.75],
+    ],
+  },
+};
+const LINES = 40;
+const ways = Object.entries(halves).map(([side, half]) => {
+  const way = traceBlood(hollows, half, LINES);
+  log(`blood of the ${side} heart`, way.lines.length, 'lines,', `${way.distance.at(-1)!.toFixed(1)} cm`, '| apex', show(half.apex));
+  return [side, { half, way }] as const;
+});
+
+/** The blood moves with the chamber it is in, and with the ventricles as a whole where it goes through a valve. */
+const bloodFollows = (side: string, { artery }: HalfHeart, { distance, inlet, outlet }: BloodWay) => {
+  const [atrium, ventricle]: Follow[] = side === 'left' ? [{ la: 1 }, { lv: 1 }] : [{ ra: 1 }, { rv: 1 }];
+  const length = artery.curve.getLength();
+  return distance.map((d, i) => {
+    const [past, before] = [d - distance[inlet]!, distance[outlet]! - d];
+    if (i < inlet) return mix({ ventricles: 1 }, atrium!, smoothstep(0.1, 0.9, -past));
+    if (i < outlet) return mix({ ventricles: 1 }, ventricle!, Math.min(smoothstep(0.5, 2, past), smoothstep(0.5, 2, before)));
+    return Object.fromEntries(followAt(artery === aorta ? aorta : pulmonary, -before / length).map((w, g) => [GROUPS[g]!, w]));
+  });
+};
+const hundredths = (p: Vec) => p.map((x) => Math.round(100 * x));
+writeFileSync(
+  output('blood.json'),
+  `${JSON.stringify({
+    about:
+      'Way of the blood from the veins to the arteries: lines of an ideal fluid in the cavities of the atlas, computed by scripts/trace-heart.ts. Geometry: HuBMAP HRA, VH_M_Heart, CC BY 4.0. Hundredths of a centimetre: the first point of each line, then the steps from one to the next. "area" is the section of the stream, cm²; "start" and "end" are places along the veins and the artery, cm.',
+    groups: GROUPS,
+    start: START,
+    end: END,
+    ...Object.fromEntries(
+      ways.map(([side, { half, way }]) => [
+        side,
+        {
+          from: way.from,
+          inlet: way.inlet,
+          outlet: way.outlet,
+          area: way.area.map((a) => Number(a.toFixed(1))),
+          follow: bloodFollows(side, half, way).map(weights),
+          lines: way.lines.map((line) => line.map(hundredths).flatMap((p, i, all) => (i ? p.map((x, a) => x - all[i - 1]![a]!) : p))),
+        },
+      ]),
+    ),
+  })}\n`,
+);
+log('written blood.json');
 
 if (process.env.TRACE_DEBUG)
   writeFileSync(

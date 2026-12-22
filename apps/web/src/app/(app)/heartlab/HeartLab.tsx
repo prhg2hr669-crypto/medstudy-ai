@@ -347,7 +347,7 @@ export function HeartLab({
             />
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <Toggle on={ghost} onClick={() => setGhost((g) => !g)} icon={<Eye className="size-3.5" aria-hidden />} label="Interno" title="Camere trasparenti: mostra valvole e sistema di conduzione" />
-              <Toggle on={flow} onClick={() => setFlow((f) => !f)} icon={<Waves className="size-3.5" aria-hidden />} label="Flusso" title="Particelle nei grandi vasi (velocità = portata / sezione) e getti attraverso le valvole" />
+              <Toggle on={flow} onClick={() => setFlow((f) => !f)} icon={<Waves className="size-3.5" aria-hidden />} label="Flusso" title="Il sangue in movimento: ogni goccia vale circa 1 mL. In ambra quello che torna indietro da una valvola che perde" />
               <Toggle on={labels} onClick={() => setLabels((l) => !l)} icon={<Tags className="size-3.5" aria-hidden />} label="Etichette" title="Nome della struttura selezionata" />
               <Toggle
                 on={sound}
@@ -563,7 +563,15 @@ export function HeartLab({
                 <li>Geometria delle camere, delle valvole e dei muscoli papillari: atlante HuBMAP HRA (cuore maschile, dati Visible Human), CC BY 4.0.</li>
                 <li>Grandi vasi, coronarie e sistema di conduzione sono schematici: posizionati sui punti di repere delle camere, non segmentati.</li>
                 <li>La deformazione è una scalatura uniforme guidata dai volumi del modello: mostra quando e quanto si riempiono le camere, non come si deforma il miocardio.</li>
-                <li>Le particelle nei vasi si muovono a velocità = portata del modello / sezione del tubo; i getti valvolari sono proporzionali al flusso (ambra se rigurgitante).</li>
+                <li>
+                  Ogni goccia di sangue vale circa 1 mL: rossa nel cuore sinistro, azzurra nel destro, ambra se è tornata indietro da una valvola che perde.
+                  Quante ce ne sono in una camera lo dicono i volumi del modello. Nei grandi vasi corrono a velocità = portata / sezione della valvola sana; in
+                  una valvola stretta o che perde alla velocità data dal salto di pressione (Δp = 4v²).
+                </li>
+                <li>
+                  Le gocce seguono percorsi calcolati nelle cavità dell’atlante, dalle vene alle arterie, come un flusso ideale. Mancano i vortici e il
+                  rimescolamento: qui chi entra per primo esce per primo, nel cuore vero una parte del sangue resta e si mescola. I lembi delle valvole non si muovono.
+                </li>
               </ul>
             </div>
           </div>

@@ -3,7 +3,6 @@ import type { Sample } from '@medstudy/physio';
 import { SAMPLE_DT, type Beat } from '../beat';
 import type { BeatClock } from '../clock';
 import type { SceneFlash } from '../views';
-import { updateJets, updateParticles } from './flow';
 import type { HeartModel } from './model';
 import { BLACK, CRITICAL, GOLD, ICE, OK, VALVE_OF } from './palette';
 import { activationGlow, type Derived } from './signals';
@@ -85,18 +84,21 @@ function applyGlow(model: HeartModel, f: FrameInput, s: Sample | null, t: number
   }
 }
 
-export function updateHeart(model: HeartModel, f: FrameInput, mem: { prevT: number | null }) {
+export function updateHeart(model: HeartModel, f: FrameInput) {
   const { beat, clock, derived } = f;
   let s: Sample | null = null;
   let t = 0;
-  let index = 0;
   if (beat && clock && derived && beat.samples.length) {
     t = clock.t;
-    index = Math.min(beat.samples.length - 1, Math.max(0, Math.floor(t / SAMPLE_DT)));
-    s = beat.samples[index]!;
+    s = beat.samples[Math.min(beat.samples.length - 1, Math.max(0, Math.floor(t / SAMPLE_DT)))]!;
   }
   applyVolumes(model, beat, s);
   applyGlow(model, f, s, t);
-  updateJets(model.jets, s, f.flow);
-  updateParticles(model, s && derived ? { sample: s, index, t, derived } : null, f.flow, mem);
+  model.blood?.update(s && derived && f.flow ? { blood: derived.blood, t } : null, (id) => !!model.nodes.get(id)?.meshes[0]?.visible);
+}
+
+/** Cuts the heart open along some planes, blood included; null closes it. */
+export function cutOpen({ nodes, blood }: HeartModel, planes: THREE.Plane[] | null) {
+  for (const n of nodes.values()) n.material.clippingPlanes = planes;
+  if (blood) blood.mesh.material.clippingPlanes = planes;
 }

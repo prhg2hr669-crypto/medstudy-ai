@@ -5,7 +5,7 @@ import { measureLandmarks } from '../arteries';
 import { buildSchematic } from '../schematic';
 import type { SchematicPiece } from '../tubes';
 import type { AnatomyLayer } from '../views';
-import { buildJets, buildParticles, flowPathOf, type FlowPath, type Jet } from './flow';
+import { Bloodstream, type Mover } from './flow';
 import { ghostable, makeMaterial } from './materials';
 import { HeartTubes, skeletonOf } from './vessels';
 
@@ -32,11 +32,8 @@ export interface HeartModel {
   atria: THREE.Group;
   pivots: { lv: THREE.Group; rv: THREE.Group; la: THREE.Group; ra: THREE.Group };
   nodes: Map<string, StructureNode>;
-  jets: Jet[];
-  flows: FlowPath[];
-  particles: THREE.InstancedMesh;
-  particleU: Float32Array;
-  particleOffset: Float32Array;
+  /** The drops of blood; none when the model lacks a chamber or a valve they go through. */
+  blood: Bloodstream | null;
   center: THREE.Vector3;
   radius: number;
   owned: { dispose(): void }[];
@@ -64,10 +61,9 @@ function readMeshes(source: THREE.Object3D): Map<string, THREE.Mesh> {
   return meshes;
 }
 
-/** A group that scales around a point, and that point at rest (model frame). */
-interface Pivot {
-  g: THREE.Group;
-  at: THREE.Vector3;
+/** A group that scales around a point. */
+interface Pivot extends Mover {
+  group: THREE.Group;
 }
 
 /**
@@ -81,12 +77,12 @@ function buildPivots(meshes: Map<string, THREE.Mesh>) {
   const boxOf = (id: string) => new THREE.Box3().setFromObject(meshes.get(id)!);
   const centreOf = (id: string) => boxOf(id).getCenter(new THREE.Vector3());
   const midOf = (a: string, b: string) => boxOf(a).union(boxOf(b)).getCenter(new THREE.Vector3());
-  const root: Pivot = { g: new THREE.Group(), at: new THREE.Vector3() };
+  const root: Pivot = { group: new THREE.Group(), at: new THREE.Vector3() };
   const under = (parent: Pivot, at: THREE.Vector3): Pivot => {
-    const g = new THREE.Group();
-    g.position.copy(at).sub(parent.at);
-    parent.g.add(g);
-    return { g, at };
+    const group = new THREE.Group();
+    group.position.copy(at).sub(parent.at);
+    parent.group.add(group);
+    return { group, at, parent };
   };
   const ventricles = under(root, midOf('left_ventricle', 'right_ventricle'));
   const atria = under(root, midOf('left_atrium', 'right_atrium'));
@@ -124,7 +120,7 @@ export function buildModel(source: THREE.Object3D): HeartModel {
   };
   const meshes = readMeshes(source);
   const pivots = buildPivots(meshes);
-  const root = pivots.root.g;
+  const root = pivots.root.group;
 
   const nodes = new Map<string, StructureNode>();
   const nodeFor = (s: AnatomyStructure): StructureNode => {
@@ -151,7 +147,7 @@ export function buildModel(source: THREE.Object3D): HeartModel {
     mesh.material = n.material;
     mesh.userData.structureId = s.id;
     mesh.position.sub(p.at);
-    p.g.add(mesh);
+    p.group.add(mesh);
     n.meshes.push(mesh);
   };
 
@@ -167,8 +163,7 @@ export function buildModel(source: THREE.Object3D): HeartModel {
   /* Schematic structures, placed against the chambers at rest. */
   root.updateMatrixWorld(true);
   const landmarks = measureLandmarks(meshes);
-  const flows: FlowPath[] = [];
-  let jets: Jet[] = [];
+  let blood: Bloodstream | null = null;
   if (landmarks) {
     const pieces = new Map<string, SchematicPiece[]>();
     for (const piece of buildSchematic(landmarks)) {
@@ -179,11 +174,11 @@ export function buildModel(source: THREE.Object3D): HeartModel {
     const skeleton = own(
       skeletonOf({
         still: root,
-        ventricles: pivots.ventricles.g,
-        lv: pivots.lv.g,
-        rv: pivots.rv.g,
-        la: pivots.la.g,
-        ra: pivots.ra.g,
+        ventricles: pivots.ventricles.group,
+        lv: pivots.lv.group,
+        rv: pivots.rv.group,
+        la: pivots.la.group,
+        ra: pivots.ra.group,
       }),
     );
     for (const [id, parts] of pieces) {
@@ -201,32 +196,21 @@ export function buildModel(source: THREE.Object3D): HeartModel {
       first.curve.getPointAt(first.node ? 0 : 0.5, n.anchor);
       const box = new THREE.Box3().setFromPoints(first.curve.getSpacedPoints(24));
       n.radius = Math.max(1.5, box.getSize(new THREE.Vector3()).length() / 2);
-      parts.forEach((piece, index) => {
-        const path = flowPathOf(id, index, piece);
-        if (path) flows.push(path);
-      });
     }
-
-    const { ventricles, lv, rv } = pivots;
-    jets = buildJets(landmarks, { lv: lv.at, rv: rv.at, origin: ventricles.at }, own);
-    for (const jet of jets) ventricles.g.add(jet.mesh);
+    // The root never moves within the model: what is still counts as unscaled.
+    blood = own(new Bloodstream(pieces, { ...pivots, still: { group: new THREE.Group(), at: new THREE.Vector3() } }));
+    root.add(blood.mesh);
   }
-  const { particles, particleU, particleOffset } = buildParticles(flows, own);
-  root.add(particles);
 
   root.updateMatrixWorld(true);
   const sphere = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
   return {
     root,
-    ventricles: pivots.ventricles.g,
-    atria: pivots.atria.g,
-    pivots: { lv: pivots.lv.g, rv: pivots.rv.g, la: pivots.la.g, ra: pivots.ra.g },
+    ventricles: pivots.ventricles.group,
+    atria: pivots.atria.group,
+    pivots: { lv: pivots.lv.group, rv: pivots.rv.group, la: pivots.la.group, ra: pivots.ra.group },
     nodes,
-    jets,
-    flows,
-    particles,
-    particleU,
-    particleOffset,
+    blood,
     center: sphere.center,
     radius: sphere.radius,
     owned,

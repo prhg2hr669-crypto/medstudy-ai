@@ -26,27 +26,18 @@ export async function loadHeart(): Promise<HeartModel> {
 }
 
 /** Puts the heart at an instant of the healthy beat, s from the start of ventricular contraction. */
-export function pose(
-  model: HeartModel,
-  t: number,
-  over: Partial<FrameInput> = {},
-  mem: { prevT: number | null } = { prevT: null },
-) {
-  updateHeart(
-    model,
-    {
-      beat,
-      clock: { t } as BeatClock,
-      derived,
-      selected: null,
-      hovered: null,
-      flash: null,
-      flashAge: 0,
-      flow: true,
-      ...over,
-    },
-    mem,
-  );
+export function pose(model: HeartModel, t: number, over: Partial<FrameInput> = {}) {
+  updateHeart(model, {
+    beat,
+    clock: { t } as BeatClock,
+    derived,
+    selected: null,
+    hovered: null,
+    flash: null,
+    flashAge: 0,
+    flow: true,
+    ...over,
+  });
   model.root.updateMatrixWorld(true);
 }
 
@@ -78,11 +69,15 @@ export function surfaceOf(mesh: THREE.Mesh, size = 0.6): Surface {
   const local = new THREE.Vector3();
   const near = new THREE.Vector3();
   const ray = new THREE.Ray();
-  // Not along an axis, where a ray could run through an edge.
-  const oblique = new THREE.Vector3(0.83, 0.41, 0.37).normalize();
+  // Not along an axis, where a ray could run through an edge. Three, because some surfaces of the atlas have a small hole.
+  const oblique = [
+    [0.83, 0.41, 0.37],
+    [-0.35, 0.79, -0.5],
+    [-0.27, -0.46, 0.85],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z).normalize());
 
-  /** Times the ray goes through the surface; it stops at `most`. */
-  const crossings = (most = Infinity) => {
+  /** Times a ray goes through the surface; it stops at `most`. */
+  const crossings = (ray: THREE.Ray, most = Infinity) => {
     let n = 0;
     for (const { faces, sphere } of cubes.values()) {
       if (ray.distanceSqToPoint(sphere.center) > sphere.radius ** 2) continue;
@@ -99,12 +94,12 @@ export function surfaceOf(mesh: THREE.Mesh, size = 0.6): Surface {
         if (sphere.distanceToPoint(local) > best) continue;
         for (const face of faces) best = Math.min(best, face.closestPointToPoint(local, near).distanceTo(local));
       }
-      ray.set(local, oblique);
-      return (crossings() % 2 ? -best : best) * mesh.matrixWorld.getMaxScaleOnAxis();
+      const [one, two, three] = oblique.map((d) => () => crossings(ray.set(local, d)) % 2 === 1);
+      const [a, b] = [one!(), two!()];
+      return ((a === b ? a : three!()) ? -best : best) * mesh.matrixWorld.getMaxScaleOnAxis();
     },
     meets: (p, direction) => {
-      ray.set(p, direction).applyMatrix4(toLocal.copy(mesh.matrixWorld).invert());
-      return crossings(1) > 0;
+      return crossings(ray.set(p, direction).applyMatrix4(toLocal.copy(mesh.matrixWorld).invert()), 1) > 0;
     },
   };
 }

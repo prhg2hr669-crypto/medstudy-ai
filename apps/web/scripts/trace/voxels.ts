@@ -113,6 +113,20 @@ export class Grid {
     return out;
   }
 
+  /** Voxels that a surface goes through: also a sheet too thin to have an inside here. */
+  shell(mesh: Triangles): Uint8Array {
+    const out = new Uint8Array(this.size);
+    const { positions: p, indices: t } = mesh;
+    const corner = (i: number): Vec => [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!];
+    for (let f = 0; f < t.length; f += 3) {
+      const [a, b, c] = [corner(t[f]!), corner(t[f + 1]!), corner(t[f + 2]!)];
+      const n = Math.max(1, Math.ceil((2 * Math.max(dist(a, b), dist(b, c), dist(a, c))) / this.h));
+      for (let i = 0; i <= n; i++)
+        for (let j = 0; j <= n - i; j++) out[this.nearest(add(add(scale(a, 1 - (i + j) / n), b, i / n), c, j / n))] = 1;
+    }
+    return out;
+  }
+
   /** Adds the tube around a line, with a radius that may change along it. */
   addTube(set: Uint8Array, line: Vec[], radius: (u: number) => number) {
     const { h, lo, n } = this;
