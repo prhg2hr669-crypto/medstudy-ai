@@ -2,9 +2,11 @@
 
 > **Resume here.** This file says what exists, what has been verified, what is missing, and the exact next step. It is updated at the end of every work block. Statuses: **verified** (implemented and covered by passing tests or a recorded manual check), **implemented** (code exists, verification incomplete), **in progress**, **planned**, **blocked** (needs Antonio or an external dependency).
 
-Last update: 2026-12-17 — WebXR for HeartLab: the 3D heart held in the hands in a virtual- or augmented-reality session, the left controller used as the echo probe, and the same room on an ordinary screen with the probe placed by a click (D-041). Every block of the plan of 6 Dec 2026 is done. The immersive session is tested against an emulated headset only; native mobile apps are planned.
+Last update: 2026-12-22 — phase 1 of the quality roadmap (D-042): the safety net is in place (reference pictures of the 3D heart, HeartLab and Anatomia tested by touch on a phone). The other eight corrections follow, one pull request each; see *Next step*.
 
 ## Current phase
+
+**Quality roadmap (D-042), phase 1 of 6.** After the audit of 22 Dec 2026 the work is on raising what exists, not on new environments. The state before phase 1 is commit `0584976`.
 
 Build order D-007, steps 1 to 10 done (architecture → design system → core study features → AI and documents → adaptive learning → 3D/HeartLab → simulations → BioLab and Knowledge Universe → mobile as an installable web app → VR and AR as a WebXR prototype, D-041). Step 10 is verified on a screen and against an emulated headset, not yet on a real device; native apps (Expo) stay planned.
 
@@ -18,17 +20,17 @@ Build order D-007, steps 1 to 10 done (architecture → design system → core s
 - PR #8 (HeartLab echo section planes, D-037) is merged into `main` (12 Dec 2026).
 - PR #9 (third clinical case, atrial fibrillation with a rapid ventricular response, D-038 and D-039) is merged into `main` (12 Dec 2026).
 - PR #10 (BioLab cardiomyocyte, the cardiac action potential and the drugs that change it, D-040) is merged into `main` (14 Dec 2026).
-- PR #11: WebXR for HeartLab, the heart in the room (D-041), 17 Dec 2026.
+- PR #11 (WebXR for HeartLab, the heart in the room, D-041) is merged into `main` (17 Dec 2026).
 - From 6 Dec 2026 Antonio has authorised merging each work block as soon as CI is green; the blocks planned are listed under *Next step*.
 
 Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), own authentication (D-011), the free offline professor (D-012). Nothing has been bought or activated.
 
 ## How it is verified
 
-| Check | Result on 2026-12-17 | Command |
+| Check | Result on 2026-12-22 | Command |
 |---|---|---|
 | Unit tests | 323 passing: physio 65, ai 48, learning 23, sim 56, content 14, db 12, web 105 | `pnpm test` |
-| End-to-end | 37 passing in Chromium against the production build: 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), 3 on a Pixel 7, plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
+| End-to-end | 50 passing in Chromium against the production build: 7 that compare the 3D heart with 22 reference pictures, 9 on a Pixel 7 (four of them known layout faults, marked as expected failures), 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green before every merge | `.github/workflows/ci.yml` |
 | Manual | Every environment screenshotted at 1440 px and 390 px, no console errors; the review console (queue, every kind of item, the differences of a changed item, the admin panel, the badges students see) on 6 Dec 2026; the OCR uploader at 1440 px and 390 px (scan notice, progress per page, cancel, a second document read in about 2 s once the model is cached) on 7 Dec 2026; the ECG lab at 1440 px and 390 px (explore, guided reading with feedback, the outcome with the ladder diagram and the conduction map, the review console page of a pattern) on 7 Dec 2026; the echo planes at 1440 px and 412 px (the image of every window next to the cut heart, aligned and anatomical, the sliders and the nearest view, "Riconosci la vista" before and after checking) on 7 Dec 2026; the cell laboratory at 1440 px (ventricular and nodal preset, the phases over the trace, the six current panels, the measurements against the normal cell, the sliders) on 14 Dec 2026, which is how three display faults were found and fixed: the plateau band was labelled as the notch, the node's repolarisation band was placed before its upstroke, and the columns of the measurement table ran into each other; the immersive heart at 1440 px and 390 px (the room on a screen, the probe placed by a click and aligned to a standard view, the session and probe panels, the controls right under the scene on a phone) and a session in the emulator (the left controller as the probe, a two-handed grab) on 16 and 17 Dec 2026, which is how four faults were found and fixed: the cut made by the probe in the hand was displaced by the offset of the model's centre, the probe on a screen could not reach the parasternal window (it now lands where the student clicks), the controller layouts were fetched from a CDN that the content security policy blocks (they are now served by the app), and a second copy of three.js was loaded through a dependency that did not declare it | |
@@ -91,15 +93,18 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 
 ## Next step
 
-Blocks in Antonio's priority order (6 Dec 2026), each one tested, documented and merged on green CI, all at no cost:
+Phase 1 of the quality roadmap (D-042), one pull request per line, each with the pictures of the heart before and after:
 
-1. ~~Security: content security policy and rate limits in the database~~ (done, D-032, D-033).
-2. ~~Medical review console: a reviewer role that signs off draft content item by item, with an audit trail~~ (done, D-034).
-3. ~~Documents: OCR of scanned PDFs in the browser~~ (done, D-035).
-4. ~~HeartLab: an ECG lab (rhythms, blocks, guided reading) on the synthetic 12-lead generator~~ (done, D-036).
-5. ~~HeartLab: echocardiographic section planes~~ (done, D-037).
-6. ~~Virtual Hospital: a third case, atrial fibrillation with a fast ventricular rate~~ (done, D-038, D-039).
-7. ~~BioLab: the cardiomyocyte (action potential and drugs)~~ (done, D-040).
-8. ~~WebXR (virtual and augmented reality) for HeartLab~~ (done, D-041; untested on a real device).
+1. **Safety net**: reference pictures of the heart, HeartLab and Anatomia on a phone (done).
+2. **Pressures**: one ejection peak in the healthy heart, with a test on the shape of the curve and the seven pathologies compared before and after.
+3. **Heart scene in modules**: `HeartScene.tsx` (1,325 lines) split by responsibility, same pictures.
+4. **Anatomy**: coronary arteries in their grooves and moving with the chambers, veins on their openings, Purkinje fibres inside the wall.
+5. **Flow**: blood that follows its real direction instead of the white cones at the valves.
+6. **Texts**: structure cards describe only what the model shows, or say what is missing.
+7. **Phone and graphic faults**: no sideways scroll, the credit of the atlas readable, logo, landing labels, framing.
+8. **Account roles**: hardening of how they are assigned.
+9. **Drawing only when needed**: the 3D stops when paused or off screen.
 
-The plan of 6 Dec 2026 is complete. What remains of the blueprint either needs Antonio (an AI key with a cap, reviewers, a closed beta on free hosting, native apps with store fees) or is new scope from the roadmap (the thorax as the second organ, Phase 4; more cases, Phase 5). The next block is Antonio's choice, asked on 17 Dec 2026; the recommendation is to prepare the closed beta, the exit gate of Phase 1 that no student has reached yet.
+Then stop: phase 2 (the new heart: continuous surface, branching vessels, tissue materials) starts only when Antonio approves it.
+
+The blocks of the plan of 6 Dec 2026 (D-032 to D-041) are all done. What remains of the blueprint needs Antonio (an AI key with a cap, reviewers, a closed beta on free hosting, native apps with store fees) or comes later in the roadmap.

@@ -1,0 +1,7 @@
+/* Reference pictures show the drawing alone: no buttons, labels, credits or navigation over it. */
+[aria-label='Cuore 3D'] :is(button, a, [aria-hidden='true'], [aria-live]),
+[aria-label='Il piano nel cuore 3D'] :is(button, a, [aria-hidden='true']),
+nav,
+header {
+  visibility: hidden !important;
+}
