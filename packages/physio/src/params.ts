@@ -55,9 +55,18 @@ export interface CardioParams {
   systemic: {
     /** Aortic root compliance. */
     cAo: number;
-    /** Characteristic impedance between aortic root and distal arteries. */
+    /**
+     * Characteristic impedance between aortic root and distal arteries. In
+     * mammals it is about 5–7 % of the peripheral resistance (Westerhof,
+     * Lankhaar & Westerhof, 2009).
+     */
     rAo: number;
-    /** Inertance of the blood column between root and distal arteries. */
+    /**
+     * Inertance of the blood column between root and distal arteries. Keep it
+     * at rAo² · cAo: with a larger value the two compliances ring against
+     * each other and the curves show a second systolic peak that no healthy
+     * heart has.
+     */
     lAo: number;
     /** Distal systemic arterial compliance. */
     cArt: number;
@@ -94,15 +103,15 @@ export const DEFAULT_PARAMS: CardioParams = {
   ra: { emax: 0.3, emin: 0.12, v0: 5 },
   valves: {
     mitral: { r: 0.004, rBack: Infinity },
-    aortic: { r: 0.011, rBack: Infinity, l: 0.0003, closingVolume: 1.4 },
+    aortic: { r: 0.011, rBack: Infinity, l: 0.0003, closingVolume: 0.7 },
     tricuspid: { r: 0.003, rBack: Infinity },
     pulmonary: { r: 0.003, rBack: Infinity },
   },
   systemic: {
-    cAo: 0.26,
-    rAo: 0.036,
-    lAo: 0.002,
-    cArt: 1.7,
+    cAo: 0.12,
+    rAo: 0.06,
+    lAo: 0.00043,
+    cArt: 1.84,
     rSys: 1.0,
     cVen: 60,
     rVen: 0.035,
