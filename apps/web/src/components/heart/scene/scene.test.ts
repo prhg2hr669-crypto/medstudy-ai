@@ -1,55 +1,20 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ANATOMY_STRUCTURES } from '@medstudy/content/anatomy';
-import { loadRawMeshes } from '@/lib/echo/node-model';
-import { computeBeat } from '../beat';
-import type { BeatClock } from '../clock';
 import { applyAppearance, pick } from './appearance';
-import { scaleFor, updateHeart, type FrameInput } from './frame';
-import { buildModel, type HeartModel } from './model';
+import { scaleFor } from './frame';
+import type { HeartModel } from './model';
 import { shapesOf } from './section';
-import { activationGlow, derive } from './signals';
+import { activationGlow } from './signals';
+import { beat, derived, loadHeart, phase, pose } from './testing';
 
-/** The scene without a browser: the shipped model, the healthy beat and the functions that move one with the other. */
-
-const beat = computeBeat();
-const derived = derive(beat);
 let model: HeartModel;
 
 beforeAll(async () => {
-  const source = new THREE.Group();
-  for (const [name, raw] of await loadRawMeshes()) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(raw.positions), 3));
-    geometry.setIndex(Array.from(raw.indices));
-    const mesh = new THREE.Mesh(geometry);
-    mesh.name = name;
-    source.add(mesh);
-  }
-  model = buildModel(source);
+  model = await loadHeart();
 });
 
-/** The heart at an instant of the healthy beat, s from the start of ventricular contraction. */
-function at(t: number, over: Partial<FrameInput> = {}, mem: { prevT: number | null } = { prevT: null }) {
-  updateHeart(
-    model,
-    {
-      beat,
-      clock: { t } as BeatClock,
-      derived,
-      selected: null,
-      hovered: null,
-      flash: null,
-      flashAge: 0,
-      flow: true,
-      ...over,
-    },
-    mem,
-  );
-  model.root.updateMatrixWorld(true);
-}
-
-const phase = (name: string) => beat.phases.find((p) => p.phase === name)!;
+const at = (...args: Parameters<typeof pose> extends [unknown, ...infer Rest] ? Rest : never) => pose(model, ...args);
 const glowOf = (id: string) => model.nodes.get(id)!.material.emissiveIntensity;
 const jet = (valve: string) => model.jets.find((j) => j.valve === valve)!;
 

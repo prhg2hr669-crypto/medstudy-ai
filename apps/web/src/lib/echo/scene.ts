@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { ANATOMY_STRUCTURES, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
-import { buildSchematic, measureLandmarks } from '@/components/heart/schematic';
+import { measureLandmarks } from '@/components/heart/arteries';
+import { buildSchematic } from '@/components/heart/schematic';
+import { tubeShape } from '@/components/heart/tubes';
 import { weld, type MeshData } from './geometry';
 
 /**
@@ -74,17 +76,10 @@ export function buildEchoScene(byMeshName: Map<string, RawMesh>): EchoScene {
 
   const landmarks = measureLandmarks(three);
   if (landmarks) {
-    const chambers = ['left_ventricle', 'right_ventricle', 'left_atrium', 'right_atrium'].flatMap((id) => {
-      const m = three.get(id);
-      return m ? [m] : [];
-    });
-    for (const piece of buildSchematic(landmarks, chambers)) {
+    for (const piece of buildSchematic(landmarks)) {
       if (piece.node || !(ECHO_VESSELS as readonly string[]).includes(piece.structureId)) continue;
-      const tube = new THREE.TubeGeometry(piece.curve, 96, piece.radius, 16, false);
-      const pos = tube.getAttribute('position');
-      const w = weld(pos.array as Float32Array, tube.getIndex()!.array);
-      tube.dispose();
-      meshes.push({ id: piece.structureId, kind: 'vessel', schematic: true, ...w });
+      const tube = tubeShape(piece, { around: 16, caps: false });
+      meshes.push({ id: piece.structureId, kind: 'vessel', schematic: true, ...weld(tube.positions, tube.indices) });
     }
   }
   for (const m of three.values()) m.geometry.dispose();

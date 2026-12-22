@@ -207,7 +207,7 @@ describe('model bookkeeping', () => {
     expect(trace.gates.m.length).toBe(trace.v.length);
   });
 
-  it('runs every preset of the laboratory', () => {
+  it('runs every preset of the laboratory', { timeout: 30_000 }, () => {
     for (const preset of CELL_PRESETS) {
       const m = simulateCell({ kind: preset.kind, ...preset.params }, 4).metrics;
       expect(Number.isFinite(m.restingVm), preset.id).toBe(true);

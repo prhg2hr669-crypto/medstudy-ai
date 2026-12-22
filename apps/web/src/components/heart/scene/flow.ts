@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Sample } from '@medstudy/physio';
-import type { Landmarks, SchematicPiece } from '../schematic';
+import type { Landmarks } from '../arteries';
+import { radiusAt, type SchematicPiece } from '../tubes';
 import type { HeartModel } from './model';
 import { REGURGITANT, type ValveKey } from './palette';
 import type { Derived } from './signals';
@@ -86,21 +87,22 @@ export function flowPathOf(id: string, index: number, piece: SchematicPiece): Fl
     frames.binormals[i]!.toArray(binormals, i * 3);
   }
   const length = piece.curve.getLength();
+  const radius = radiusAt(piece, 0.5);
   return {
     id,
     source: spec.source,
     sign: spec.sign,
     share: spec.share[index] ?? spec.share[0]!,
-    area: Math.PI * piece.radius * piece.radius,
+    area: Math.PI * radius * radius,
     length,
     segs,
     points,
     normals,
     binormals,
     first: 0,
-    count: Math.max(6, Math.min(70, Math.round(length * piece.radius * 3.4))),
-    size: 0.075 + 0.05 * piece.radius,
-    spread: piece.radius * 0.62,
+    count: Math.max(6, Math.min(70, Math.round(length * radius * 3.4))),
+    size: 0.075 + 0.05 * radius,
+    spread: radius * 0.62,
   };
 }
 
