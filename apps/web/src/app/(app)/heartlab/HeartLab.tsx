@@ -22,7 +22,7 @@ import { computeBeat, heartSoundTimes, phaseStart, sampleAt, type Beat } from '@
 import { BeatClock, useClockLoop } from '@/components/heart/clock';
 import { BeatMetricsPanel, PHASE_SHORT, PVLoop, WiggersDiagram, displayOffset, displayPhases } from '@/components/heart/CycleCharts';
 import { heartSound, unlockAudio } from '@/components/heart/sounds';
-import { LookMenu, SceneToggle, useLook, ViewButtons } from '@/components/heart/SceneControls';
+import { LookMenu, SceneToggle, useLook, useMargins, ViewButtons } from '@/components/heart/SceneControls';
 import { StructureInfo } from '@/components/heart/StructureInfo';
 import { useTransparency } from '@/components/heart/use-transparency';
 import type { SceneView } from '@/components/heart/views';
@@ -150,6 +150,7 @@ export function HeartLab({
   /** The blood shows through see-through walls only. */
   const [flow, setFlow] = useState(true);
   const look = useLook();
+  const margins = useMargins('above');
   const [labels, setLabels] = useState(true);
   const [sound, setSound] = useState(false);
   const [table, setTable] = useState(false);
@@ -337,7 +338,7 @@ export function HeartLab({
         </Notice>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="panel overflow-hidden" aria-label="Cuore 3D">
           <div className="relative h-[min(66vh,600px)] min-h-[360px] bg-[radial-gradient(ellipse_at_50%_40%,rgb(88_213_232/0.08),transparent_60%)]">
             <HeartScene
@@ -351,6 +352,7 @@ export function HeartLab({
               colours={look.colours}
               labels={labels ? 'selected' : 'none'}
               view={view}
+              margins={margins}
               className="absolute inset-0"
             />
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
@@ -390,7 +392,7 @@ export function HeartLab({
               />
               <LookMenu {...look.menu} />
             </div>
-            <ViewButtons onView={(name) => setView({ name, nonce: Date.now() })} className="absolute right-3 bottom-7 sm:top-3 sm:bottom-auto" />
+            <ViewButtons place="above" onView={(name) => setView({ name, nonce: Date.now() })} />
             {isolated ? (
               <button
                 type="button"
@@ -428,7 +430,7 @@ export function HeartLab({
 
       <PhaseStrip beat={beat} clock={clock} onJump={jumpTo} />
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div id="diagram-wiggers" className={cx('rounded-[var(--radius-panel)] transition-shadow', diagram && diagram.id !== 'pv_loop' && 'ring-1 ring-ice/40')}>
           <Panel
             eyebrow="Pressioni, volume, ECG, toni"
@@ -446,8 +448,8 @@ export function HeartLab({
           >
             <WiggersDiagram beat={beat} clock={clock} onScrub={scrub} table={table} />
             <p className="mt-3 text-xs text-pearl-3">
-              I numeri in alto sono le fasi (vedi sotto il cuore). Passa sopra il diagramma per leggere i valori; clicca o trascina per portare il cuore in
-              quell’istante.
+              I numeri in alto sono le fasi (vedi sotto il cuore). Passa sopra il diagramma per leggere i valori; clicca, tocca o trascina per portare il
+              cuore in quell’istante.
             </p>
           </Panel>
         </div>
@@ -460,7 +462,7 @@ export function HeartLab({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel
           eyebrow="Parametri e patologie"
           title="Cambia la fisiologia"
@@ -554,7 +556,7 @@ export function HeartLab({
           {MODEL_ABOUT.title} <span className="ml-2 text-xs font-normal text-pearl-3">v{MODEL_ABOUT.version}</span>
           <ReviewBadge mark={modelReview} signed className="ml-2 align-middle" />
         </summary>
-        <div className="mt-4 grid gap-6 text-sm leading-relaxed text-pearl-2 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-6 text-sm leading-relaxed text-pearl-2 lg:grid-cols-2">
           <div className="flex flex-col gap-3">
             <p>{MODEL_ABOUT.summary}</p>
             <div>

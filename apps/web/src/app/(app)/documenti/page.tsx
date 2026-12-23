@@ -21,7 +21,7 @@ export default async function DocumentsPage() {
         title="I tuoi appunti, trasformati in studio attivo."
         description="Carica dispense e appunti: individuo gli argomenti, estraggo le frasi chiave con il numero di pagina, propongo flashcard e domande, e il Professore può citarli nelle risposte."
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
           <Uploader used={used} limit={plan.quotas.documentsPerMonth} maxPages={plan.quotas.documentMaxPages} planName={plan.name} />
           <Panel title="Libreria" eyebrow={docs.length === 1 ? '1 documento' : `${docs.length} documenti`}>

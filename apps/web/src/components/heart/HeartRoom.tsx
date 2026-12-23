@@ -589,6 +589,7 @@ export function HeartRoom({ store, className, onReady, ...props }: HeartRoomProp
             setRenderer(gl);
           }}
           onPointerMissed={missed}
+          role="img"
           aria-label="Il cuore nella stanza: trascina per girarci intorno, clic per selezionare una struttura"
         >
           <XR store={store}>

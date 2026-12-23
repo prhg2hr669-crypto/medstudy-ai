@@ -4,7 +4,7 @@ import { requireStudent } from '@/server/session';
 import { progressFor } from '@/server/progress';
 import { topicAreas } from '@/server/catalog';
 import { formatDate, inDays, daysUntilIso, todayIso } from '@/lib/format';
-import { Badge, Notice, PageHeader, Panel, Stat, StateChip } from '@/components/ui';
+import { Badge, Notice, PageHeader, Panel, Stat, StateChip, inlineLink } from '@/components/ui';
 import { ActivityHeatmap, STATE_ORDER, StateBar, StateLegend, WeeklyAnswers } from '@/components/viz/ProgressCharts';
 
 export const metadata: Metadata = { title: 'Progressi' };
@@ -59,7 +59,7 @@ export default async function ProgressPage() {
         <Stat label="Argomenti consolidati" value={`${counts.consolidated ?? 0} di ${p.states.length}`} hint={`${(counts.weak ?? 0) + (counts.needs_review ?? 0)} da rinforzare o ripassare`} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Panel title="Costanza" eyebrow="Ultime 18 settimane">
           <ActivityHeatmap minutesByDay={s.minutesByDay} today={today} />
         </Panel>
@@ -83,7 +83,7 @@ export default async function ProgressPage() {
         }
       >
         <StateLegend counts={counts} />
-        <div className="mt-6 grid gap-x-8 gap-y-8 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2">
           {areas.map((a) => (
             <section key={a.id} className="flex flex-col gap-3">
               <div className="flex items-baseline justify-between gap-3">
@@ -111,7 +111,7 @@ export default async function ProgressPage() {
         </div>
       </Panel>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel title="Dove studi" eyebrow="Ambienti">
           {p.environments.length === 0 ? (
             <p className="text-sm text-pearl-3">Nessuna attività registrata.</p>
@@ -167,7 +167,7 @@ export default async function ProgressPage() {
         <Panel title="Esami" eyebrow="Preparazione" actions={<Link href="/esami" className="text-sm text-ice hover:underline">Dettagli</Link>}>
           {p.readiness.length === 0 ? (
             <p className="text-sm text-pearl-3">
-              Nessun esame in programma. <Link href="/esami" className="text-ice hover:underline">Aggiungine uno</Link> per vedere la preparazione.
+              Nessun esame in programma. <Link href="/esami" className={inlineLink}>Aggiungine uno</Link> per vedere la preparazione.
             </p>
           ) : (
             <ul className="flex flex-col gap-3">

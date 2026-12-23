@@ -213,7 +213,7 @@ export function VrLab({ emulator, modelReview }: VrLabProps) {
         </Notice>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
         <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-1">
           <div
             className="relative overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-black/40"
@@ -374,7 +374,7 @@ export function VrLab({ emulator, modelReview }: VrLabProps) {
 
         <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2">
           <Panel title="Come si tiene" eyebrow="Mani">
-            <ul className="grid gap-3 text-sm text-pearl-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 text-sm text-pearl-2 sm:grid-cols-2">
               <Gesture icon={<Hand className="size-4" aria-hidden />} title="Una mano">
                 Stringi il grilletto laterale e il cuore ti segue, come se lo tenessi.
               </Gesture>

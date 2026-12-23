@@ -48,7 +48,7 @@ export function BioLab({
   const pathology = sel.kind === 'pathology' ? PATHOLOGIES.find((p) => p.id === sel.id) : undefined;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <nav aria-label="Esperimenti" className="flex min-w-0 flex-col gap-4">
         <div>
           <div className="eyebrow mb-2">Esperimenti guidati</div>
@@ -199,7 +199,7 @@ function Notebook({ exp, review, topicTitle, onScored }: { exp: Experiment; revi
         <Step n={2} title="La tua ipotesi" state={prediction ? 'done' : 'active'}>
           <fieldset disabled={!!result}>
             <legend className="mb-2 text-[15px] text-pearl-2">{exp.prediction.prompt}</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {exp.prediction.options.map((o) => (
                 <label
                   key={o.id}
@@ -283,7 +283,7 @@ function Notebook({ exp, review, topicTitle, onScored }: { exp: Experiment; revi
                   <PhaseDumbbell before={before.metrics} after={result.beat.metrics} labels={labels} />
                 </Chart>
               ) : null}
-              <div className="grid gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Chart title="Loop pressione-volume">
                   <PVCompare before={before} after={result.beat} labels={labels} />
                 </Chart>
@@ -379,7 +379,7 @@ function PathologyBench({ preset, review, topicTitle }: { preset: PathologyPrese
       ) : before ? (
         <div className="mt-6 flex flex-col gap-5">
           <Legend before={labels[0]} after={labels[1]} />
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Chart title="Loop pressione-volume">
               <PVCompare before={before} after={beat} labels={labels} />
             </Chart>

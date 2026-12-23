@@ -7,7 +7,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { requireStaff } from '@/server/session';
 import { nextInQueue, reviewDetail, reviewOverview } from '@/server/review';
 import { reviewItem } from '@/server/review-items';
-import { Badge, Notice, Panel, buttonClass, cx } from '@/components/ui';
+import { Badge, Notice, Panel, buttonClass, cx, inlineLink } from '@/components/ui';
 import { ChangeList, ReviewContent } from '@/components/review/ReviewContent';
 import { STATE_STYLE } from '@/components/review/ReviewProgress';
 import { ReviewForm } from './ReviewForm';
@@ -85,7 +85,7 @@ export default async function ReviewItemPage({ params }: { params: Params }) {
         </Notice>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex flex-col gap-6">
           {state === 'stale' && latest ? (
             <Panel
@@ -116,7 +116,7 @@ export default async function ReviewItemPage({ params }: { params: Params }) {
               <p className="text-sm leading-relaxed text-pearl-2">
                 Le decisioni le firmano i revisori medici, con il proprio nome: da amministratore puoi leggere il
                 contenuto e lo storico. Per nominare un revisore vai alla{' '}
-                <Link href="/admin#revisori" className="text-ice hover:underline">
+                <Link href="/admin#revisori" className={inlineLink}>
                   pagina Admin
                 </Link>
                 .

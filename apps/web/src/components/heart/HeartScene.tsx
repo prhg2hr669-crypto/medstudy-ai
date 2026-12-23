@@ -271,6 +271,7 @@ export default function HeartScene({ view = null, className, labels = 'selected'
                 const d = down.current;
                 if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) props.onSelect?.(null);
               }}
+              role="img"
               aria-label="Cuore 3D interattivo: trascina per ruotare, rotella per zoom, clic per selezionare una struttura"
             >
               <Suspense fallback={null}>

@@ -68,7 +68,7 @@ export function ProfileForm({
           void save();
         }}
       >
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label="Ateneo">
             <select value={v.universityId} onChange={(e) => set('universityId', e.target.value)} className={inputClass}>
               <option value="">Non indicato</option>
@@ -119,7 +119,7 @@ export function ProfileForm({
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-pearl-2">Come preferisci che ti spieghi il Professore</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {strategies.map((s) => (
               <label
                 key={s.id}
@@ -230,7 +230,7 @@ export function DangerZone() {
         </Button>
       ) : (
         <form
-          className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end"
+          className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             void remove();

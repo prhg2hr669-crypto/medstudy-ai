@@ -187,10 +187,10 @@ export function OralRoom({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex flex-col gap-4">
         {error ? <Notice tone="warn">{error}</Notice> : null}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {rubrics.map((r) => (
             <article
               key={r.id}
@@ -494,7 +494,7 @@ function OralResult({
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <ListPanel title="Punti che hai toccato" tone="ok" items={report.strengths} empty="Nessun punto chiave riconosciuto." />
         <ListPanel title="Punti da aggiungere" tone="warn" items={report.gaps} empty="Hai coperto tutti i punti chiave." />
         <ListPanel title="Imprecisioni" tone="critical" items={report.inaccuracies} empty="Nessuna imprecisione segnalata." />

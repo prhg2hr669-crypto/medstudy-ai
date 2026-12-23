@@ -300,7 +300,7 @@ function Explore({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <ViewNav current={onStandard ? near!.id : null} chosen={state.viewId} onChoose={choose} />
 
       <div className="flex min-w-0 flex-col gap-5">
@@ -315,7 +315,7 @@ function Explore({
           <p className="max-w-3xl text-[15px] leading-relaxed text-pearl-2">{view.shows}</p>
         </header>
 
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <section aria-label="Immagine ecografica" className="relative">
             <EchoImage
               chains={chains}
@@ -381,7 +381,7 @@ function Explore({
             </Button>
           }
         >
-          <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-3">
             <Slider
               label="Rotazione"
               min={-180}
@@ -445,7 +445,7 @@ function Explore({
           </div>
         </Panel>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Panel eyebrow="Come si ottiene" title={win.place}>
             <p className="text-sm leading-relaxed text-pearl">
               {view.howTo} <Cite sourceId={view.source.sourceId} locator={view.source.locator} />
@@ -704,7 +704,7 @@ function Quiz({
 
   const done = !!result;
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex min-w-0 flex-col gap-5">
         <div className="relative">
           <EchoImage

@@ -15,8 +15,8 @@ const VARIANTS: Record<Variant, string> = {
   primary: 'bg-ice text-canvas hover:bg-[#7fe2f0] font-medium shadow-[0_0_0_1px_rgb(88_213_232/0.4),0_8px_24px_-12px_rgb(88_213_232/0.6)]',
   secondary: 'bg-surface-2 text-pearl hover:bg-surface-3 border border-hairline',
   ghost: 'text-pearl-2 hover:text-pearl hover:bg-white/5',
-  danger: 'bg-critical/15 text-critical hover:bg-critical/25 border border-critical/30',
-  ai: 'bg-violet/15 text-violet hover:bg-violet/25 border border-violet/35',
+  danger: 'bg-critical/10 text-critical hover:bg-critical/20 hover:text-pearl border border-critical/30',
+  ai: 'bg-violet/10 text-violet hover:bg-violet/20 hover:text-pearl border border-violet/35',
 };
 const SIZES: Record<Size, string> = {
   sm: 'h-8 px-3 text-sm gap-1.5',
@@ -240,6 +240,9 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
     </div>
   );
 }
+
+/** A link inside a sentence: the colour alone does not tell it from the words around it. */
+export const inlineLink = 'text-ice underline decoration-ice/50 underline-offset-2 hover:decoration-ice';
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
