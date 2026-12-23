@@ -30,7 +30,7 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-23 | Command |
 |---|---|---|
-| Unit tests | 394 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 13, web 150 | `pnpm test` |
+| Unit tests | 401 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 13, web 157 | `pnpm test` |
 | End-to-end | 50 passing in Chromium against the production build: 7 that compare the 3D heart with 22 reference pictures, 9 on a Pixel 7 (four of them known layout faults, marked as expected failures), 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green before every merge | `.github/workflows/ci.yml` |

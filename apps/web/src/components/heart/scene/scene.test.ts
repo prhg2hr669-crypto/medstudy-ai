@@ -83,20 +83,18 @@ describe('the heart in the scene', () => {
     }
   });
 
-  it('holds in each chamber the blood of the simulation', () => {
+  it.each([{ id: 'healthy', patch: {} }, ...PATHOLOGIES])('holds in each chamber the blood of the simulation: $id', ({ patch }) => {
     const { volumes, extra } = assetOf(source).displacements.file;
-    for (const { id, patch } of [{ id: 'healthy', patch: {} }, ...PATHOLOGIES]) {
-      const sick = computeBeat(patch);
-      const signals = derive(sick);
-      for (let part = 0; part < 1; part += 0.125) {
-        const i = Math.floor((part * sick.period) / SAMPLE_DT);
-        pose(model, i * SAMPLE_DT, { beat: sick, derived: signals, flow: false });
-        const { vlv, vrv, vla, vra } = sick.samples[i]!;
-        [vlv, vrv, vla, vra].forEach((ml, c) => {
-          const drawn = volumeAt(volumes[c]!, model.movement.amplitudes) - extra[CHAMBERS[c]!];
-          expect(Math.abs(drawn - ml), `${id}, ${CHAMBERS[c]}, ${part} of the beat`).toBeLessThan(0.5);
-        });
-      }
+    const sick = computeBeat(patch);
+    const signals = derive(sick);
+    for (let part = 0; part < 1; part += 0.125) {
+      const i = Math.floor((part * sick.period) / SAMPLE_DT);
+      pose(model, i * SAMPLE_DT, { beat: sick, derived: signals, flow: false });
+      const { vlv, vrv, vla, vra } = sick.samples[i]!;
+      [vlv, vrv, vla, vra].forEach((ml, c) => {
+        const drawn = volumeAt(volumes[c]!, model.movement.amplitudes) - extra[CHAMBERS[c]!];
+        expect(Math.abs(drawn - ml), `${CHAMBERS[c]}, ${part} of the beat`).toBeLessThan(0.5);
+      });
     }
   });
 
