@@ -1,8 +1,9 @@
 import type { Browser, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-/** Must match MEDSTUDY_ADMIN_EMAILS in playwright.config.ts. */
 const ADMIN_EMAIL = 'admin.e2e@medstudy.test';
+/** Must match MEDSTUDY_ADMIN_CODE in playwright.config.ts. */
+const ADMIN_CODE = 'codice-delle-prove-nel-browser';
 const PASSWORD = 'una-password-lunga';
 
 /** A second person in the same test: own browser context, signed up (or back in, on a retry), console errors collected. */
@@ -48,8 +49,18 @@ test('an admin names a physician reviewer, who signs off a card that students th
   ).toBe(true);
   const reviewer = await person(browser, baseURL, reviewerEmail, 'Dott.ssa Elena Bianchi');
 
+  // The role goes to whoever knows the code of the server (on a retry this account has it already).
   await admin.page.goto('/admin');
+  const code = admin.page.getByLabel('Codice');
   const panel = admin.page.locator('#revisori');
+  await expect(code.or(panel)).toBeVisible();
+  if (await code.isVisible()) {
+    await code.fill('un-codice-sbagliato-qualsiasi');
+    await admin.page.getByRole('button', { name: 'Diventa amministratore' }).click();
+    await expect(admin.page.getByText('Il codice non è quello impostato sul server.')).toBeVisible();
+    await code.fill(ADMIN_CODE);
+    await admin.page.getByRole('button', { name: 'Diventa amministratore' }).click();
+  }
   await panel.getByPlaceholder('Email dell’account del revisore').fill(reviewerEmail);
   await panel.getByRole('button', { name: 'Nomina revisore' }).click();
   await expect(panel.getByText('Dott.ssa Elena Bianchi')).toBeVisible();
@@ -97,6 +108,8 @@ test('an admin names a physician reviewer, who signs off a card that students th
 
   // Students cannot reach the console; admins read it but cannot sign.
   expect((await page.request.get('/api/v1/review')).status()).toBe(403);
+  // Nor does the code of the server open anything to them, once there is an administrator.
+  expect((await page.request.post('/api/v1/admin/claim', { data: { code: ADMIN_CODE } })).status()).toBe(404);
   const card = await admin.context.request.get('/api/v1/review/card/card.left_ventricle');
   expect(card.ok()).toBe(true);
   const signed = await admin.context.request.post('/api/v1/review/card/card.left_ventricle', {

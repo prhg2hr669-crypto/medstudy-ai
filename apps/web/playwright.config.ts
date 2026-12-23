@@ -71,8 +71,8 @@ export default defineConfig({
       MEDSTUDY_DATA_DIR: DATA_DIR,
       // Plain http on localhost: the session cookie cannot be Secure here.
       MEDSTUDY_INSECURE_COOKIES: '1',
-      // The review test signs up this admin (e2e/review.spec.ts).
-      MEDSTUDY_ADMIN_EMAILS: 'admin.e2e@medstudy.test',
+      // The review test takes the administrator's role with this code (e2e/review.spec.ts).
+      MEDSTUDY_ADMIN_CODE: 'codice-delle-prove-nel-browser',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

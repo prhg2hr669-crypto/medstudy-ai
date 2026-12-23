@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { hashPassword, verifyPassword } from './auth';
 import { getDb, schema as s } from './db';
@@ -15,13 +15,7 @@ export const RegisterInput = z.object({
 });
 export type RegisterInput = z.infer<typeof RegisterInput>;
 
-const isAdminEmail = (email: string) =>
-  (process.env.MEDSTUDY_ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email.toLowerCase());
-
+/** Every account starts as a student's: an address nobody has verified says nothing about who is behind it (server/admin.ts names the administrator). */
 export async function registerUser(input: RegisterInput): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
   const db = await getDb();
   const [existing] = await db.select({ id: s.users.id }).from(s.users).where(sql`lower(${s.users.email}) = ${input.email}`);
@@ -30,7 +24,7 @@ export async function registerUser(input: RegisterInput): Promise<{ ok: true; us
   const userId = await db.transaction(async (tx) => {
     const [u] = await tx
       .insert(s.users)
-      .values({ email: input.email, passwordHash, displayName: input.displayName, role: isAdminEmail(input.email) ? 'admin' : 'student' })
+      .values({ email: input.email, passwordHash, displayName: input.displayName })
       .returning({ id: s.users.id });
     await tx.insert(s.profiles).values({ userId: u!.id });
     await tx.insert(s.subscriptions).values({ userId: u!.id, plan: 'free', status: 'active', provider: 'none' });
@@ -52,6 +46,5 @@ export async function authenticate(emailRaw: string, password: string): Promise<
   // Hash anyway so timing does not reveal whether the account exists.
   const ok = u ? await verifyPassword(password, u.passwordHash) : (await hashPassword(password), false);
   if (!u || !ok) return null;
-  if (u.role !== 'admin' && isAdminEmail(email)) await db.update(s.users).set({ role: 'admin' }).where(eq(s.users.id, u.id));
   return u.id;
 }

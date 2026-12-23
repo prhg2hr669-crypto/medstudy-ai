@@ -6,7 +6,7 @@ Last update: 2026-12-23 — the 3D heart is rebuilt from the atlas as one piece 
 
 ## Current phase
 
-**Quality roadmap (D-042), phases 1 and 2 of 6.** After the audit of 22 Dec 2026 the work is on raising what exists, not on new environments. Points 1 to 7 and 9 of phase 1 are done, and so is the new heart, the largest part of phase 2; point 8 is next. The state before phase 1 is commit `0584976`, the one before the new heart `e0e566f`.
+**Quality roadmap (D-042), phases 1 and 2 of 6.** After the audit of 22 Dec 2026 the work is on raising what exists, not on new environments. All nine points of phase 1 are done, and so is the new heart, the largest part of phase 2. The state before phase 1 is commit `0584976`, the one before the new heart `e0e566f`.
 
 Build order D-007, steps 1 to 10 done (architecture → design system → core study features → AI and documents → adaptive learning → 3D/HeartLab → simulations → BioLab and Knowledge Universe → mobile as an installable web app → VR and AR as a WebXR prototype, D-041). Step 10 is verified on a screen and against an emulated headset, not yet on a real device; native apps (Expo) stay planned.
 
@@ -30,7 +30,7 @@ Everything runs locally at zero cost: Postgres in WebAssembly (PGlite, D-010), o
 
 | Check | Result on 2026-12-23 | Command |
 |---|---|---|
-| Unit tests | 401 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 13, web 157 | `pnpm test` |
+| Unit tests | 406 passing: physio 90, ai 48, learning 23, sim 56, content 14, db 13, web 162 | `pnpm test` |
 | End-to-end | 49 passing in Chromium against the production build: 7 that compare the 3D heart with 22 reference pictures, 8 on a Pixel 7 (no page wider than the screen, navigation by touch and by keyboard, the credit of the atlas readable), 8 public (including the content security policy and the sign-in limit), 25 on desktop 1440×900 (including the review console with an admin, a reviewer and a student, a scanned PDF read by OCR, the ECG lab with a guided reading graded again by the server, the echo planes with "Riconosci la vista", the atrial fibrillation case played to its debrief, the cell laboratory with a prediction graded by the server and a current blocked until the cell stops, and the immersive heart on a screen and in a session against an emulated Meta Quest 3), plus sign-up and onboarding | `pnpm e2e` (after `pnpm --filter @medstudy/web build`) |
 | Lint and types | 0 errors, strict TypeScript in all 7 workspaces | `pnpm lint`, `pnpm typecheck` |
 | CI | GitHub Actions on every pull request and on `main`: lint, typecheck, unit, build, end-to-end; green before every merge | `.github/workflows/ci.yml` |
@@ -97,8 +97,7 @@ All medical content (topics, cards, questions, rubrics, anatomy descriptions, th
 ## Next step
 
 1. **The body and the other organs** with the same look and the same material (`components/tissue`): skeleton, muscles, vessels, nervous system, organs, skin, each selectable with its names in Italian, English and Latin, its card and its sources. The geometry comes from BodyParts3D and from the Human Reference Atlas, both CC BY 4.0 and approved by Antonio on 22 Dec 2026 (D-049).
-2. **What is left of phase 1**: only point 8, *account roles* (hardening of how they are assigned). Point 7, phone and graphic faults, is done (D-050); points 6 and 9 came with the new heart: the cards describe only what the model shows, or say what is missing, and a still or hidden scene of the heart draws nothing.
-3. **The rest of the roadmap**: labels and camera, valves that open and close, cut and inside views in HeartLab, an echo image that beats, the simulation off the main thread, scenes that fill the page, visible pathologies, a landing page with the living heart.
+2. **The rest of the roadmap**: labels and camera, valves that open and close, cut and inside views in HeartLab, an echo image that beats, the simulation off the main thread, scenes that fill the page, visible pathologies, a landing page with the living heart.
 
 On 22 Dec 2026 Antonio asked for the heart, the organs and the body to look as real as the trial of the audit, before anything else, and then to go on with the whole roadmap without stopping at each phase. Spending, publishing, data under a new licence, steps that cannot be undone and removing a function still need a yes.
 
