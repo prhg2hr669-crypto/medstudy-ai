@@ -268,7 +268,7 @@ export function VrLab({ emulator, modelReview }: VrLabProps) {
               </button>
             ) : null}
             <span className="ml-auto">
-              Geometria: HuBMAP Human Reference Atlas, CC BY 4.0 · vasi, coronarie e conduzione schematici
+              Geometria: HuBMAP Human Reference Atlas, CC BY 4.0 · conduzione, grasso e rami minori schematici
             </span>
           </div>
         </div>
@@ -396,16 +396,17 @@ export function VrLab({ emulator, modelReview }: VrLabProps) {
             </summary>
             <div className="mt-4 flex flex-col gap-3">
               <p>
-                Il cuore che vedi è la geometria segmentata dell’atlante HuBMAP (HRA), mossa dal modello didattico a
-                parametri concentrati di MedStudy AI, che segue le fasi del ciclo cardiaco descritte nei manuali{' '}
-                <Cite sourceId="src.guyton14" locator="cap. 9" />. Vasi, coronarie e tessuto di conduzione sono
-                schematici: servono a orientarsi, non a misurare.
+                Il cuore che vedi viene dall’atlante HuBMAP (HRA) ed è mosso dal modello didattico a parametri
+                concentrati di MedStudy AI, che segue le fasi del ciclo cardiaco descritte nei manuali{' '}
+                <Cite sourceId="src.guyton14" locator="cap. 9" />. Sistema di conduzione, grasso epicardico e rami
+                minori di coronarie e vene sono schematici: servono a orientarsi, non a misurare.
               </p>
               <p>
-                L’immagine ecografica è sintetica: nasce dall’intersezione del piano della sonda con le superfici del
-                modello, non da ultrasuoni. Non ha speckle, né ombre, né artefatti, e le pareti hanno uno spessore
-                costante. Serve a capire il rapporto fra sonda, piano e anatomia; non sostituisce l’esercizio su
-                immagini vere.
+                L’immagine ecografica è sintetica: nasce dall’intersezione del piano della sonda con il modello fermo a
+                metà del battito, non da ultrasuoni. La grana del tessuto e le pareti che sbiadiscono quando sono
+                parallele al fascio sono imitate in modo semplice. Ombre acustiche e altri artefatti non ci sono, e
+                non compaiono coronarie, pericardio, polmoni e parete del torace. Serve a capire il rapporto fra sonda,
+                piano e anatomia; non sostituisce l’esercizio su immagini vere.
               </p>
               <p>
                 <strong className="text-pearl">Non provato su un dispositivo.</strong> La logica immersiva (presa a due

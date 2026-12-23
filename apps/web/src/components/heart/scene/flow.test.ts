@@ -6,7 +6,7 @@ import type { Half } from '../blood';
 import type { Bloodstream, Drop } from './flow';
 import type { HeartModel } from './model';
 import { derive, type Derived } from './signals';
-import { beat, derived, loadHeart, phase, pose, surfaceOf } from './testing';
+import { beat, derived, loadHeart, phase, pose, Solids } from './testing';
 import type { Room } from './way';
 
 /** A drop as it is drawn. */
@@ -17,11 +17,13 @@ interface Seen extends Drop {
 
 let model: HeartModel;
 let blood: Bloodstream;
+let solids: Solids;
 const cases: Record<string, { beat: Beat; derived: Derived }> = { healthy: { beat, derived } };
 
 beforeAll(async () => {
   model = await loadHeart();
-  blood = model.blood!;
+  blood = model.blood;
+  solids = await Solids.load(model);
   for (const p of PATHOLOGIES) {
     const sick = computeBeat(p.patch);
     cases[p.id] = { beat: sick, derived: derive(sick) };
@@ -29,6 +31,7 @@ beforeAll(async () => {
 });
 
 const everything = () => true;
+const centreOf = (id: string) => new THREE.Box3().setFromArray(model.nodes.get(id)!.shape as number[]).getCenter(new THREE.Vector3());
 
 /** The drops at an instant of a beat. */
 function drops(id: string, t: number, shown: (structure: string) => boolean = everything): Seen[] {
@@ -98,7 +101,6 @@ describe('the blood in the scene', () => {
   });
 
   it('enters the ventricles through the inlet valves and leaves them through the outlet ones', () => {
-    const centreOf = (id: string) => new THREE.Box3().setFromObject(model.nodes.get(id)!.meshes[0]!).getCenter(new THREE.Vector3());
     pose(model, 0, { beat: null });
     for (const [valve, half, room, inward] of [
       ['mitral', 'left', 'ventricle', 1],
@@ -131,11 +133,13 @@ describe('the blood in the scene', () => {
   });
 
   it('shoots a jet through a narrow or leaking valve', () => {
-    const fastest = (id: string, t: number, room: Room) => Math.max(...speeds(id, t, 'left', room).map((x) => x.speed));
-    const t = phase('rapid_ejection').start + 0.09;
-    expect(fastest('aortic_stenosis', t, 'artery')).toBeGreaterThan(1.8 * fastest('healthy', t, 'artery'));
-    expect(fastest('mitral_regurgitation', t, 'atrium')).toBeGreaterThan(200);
-    expect(fastest('healthy', t, 'atrium')).toBeLessThan(60);
+    // Over 40 ms, because a drop is in the narrowest stretch for a moment only.
+    const instants = Array.from({ length: 8 }, (_, i) => phase('rapid_ejection').start + 0.06 + 0.005 * i);
+    const fastest = (id: string, room: Room) =>
+      Math.max(...instants.flatMap((t) => speeds(id, t, 'left', room).map((x) => x.speed)));
+    expect(fastest('aortic_stenosis', 'artery')).toBeGreaterThan(1.8 * fastest('healthy', 'artery'));
+    expect(fastest('mitral_regurgitation', 'atrium')).toBeGreaterThan(250);
+    expect(fastest('healthy', 'atrium')).toBeLessThan(60);
   });
 
   it('marks the blood that has come back', () => {
@@ -155,7 +159,8 @@ describe('the blood in the scene', () => {
 
   it('depends on the instant only: the beat can be stopped, scrubbed and repeated', () => {
     const [first, , again] = [0.2, 0.61, 0.2].map((t) => drops('healthy', t));
-    expect(again!.map((d) => d.at.toArray())).toEqual(first!.map((d) => d.at.toArray()));
+    expect(again).toHaveLength(first!.length);
+    again!.forEach((d, i) => expect(d.at.distanceTo(first![i]!.at)).toBeLessThan(1e-4));
     // The end of a beat is the start of the next one.
     const { stroke } = derived.blood.left;
     const end = new Map(inRoom(drops('healthy', beat.period - 1e-9), 'left', 'ventricle').map((d) => [(d.number - stroke).toFixed(2), d.at]));
@@ -166,9 +171,10 @@ describe('the blood in the scene', () => {
     const all = drops('healthy', 0.2, (id) => id !== 'left_ventricle' && id !== 'inferior_vena_cava');
     expect(inRoom(all, 'left', 'ventricle')).toHaveLength(0);
     expect(inRoom(all, 'left', 'artery').length).toBeGreaterThan(0);
-    // What is left in the veins of the right heart comes down the superior vena cava.
-    const top = model.nodes.get('superior_vena_cava')!.anchor.y;
-    for (const d of inRoom(all, 'right', 'vein')) expect(d.at.y).toBeGreaterThan(top - 4);
+    // What is left in the veins of the right heart comes from above, down the superior vena cava.
+    const veins = inRoom(all, 'right', 'vein');
+    expect(veins.length).toBeGreaterThan(0);
+    for (const d of veins) expect(d.at.y).toBeGreaterThan(centreOf('right_atrium').y);
   });
 
   it('has room for the blood of the fullest heart of the laboratory', () => {
@@ -181,37 +187,28 @@ describe('the blood in the scene', () => {
 });
 
 describe('the way of the blood', () => {
-  /** Walls, valves and papillary muscles that have an inside. */
-  const CLOSED = [
-    'left_ventricle',
-    'right_ventricle',
-    'left_atrium',
-    'right_atrium',
-    'interventricular_septum',
-    'mitral_valve',
-    'tricuspid_valve',
-    'pulmonary_valve',
-    'papillary_lv_anterolateral',
-    'papillary_lv_posteromedial',
-  ];
-  /** Shells that are open at the base. */
-  const OPEN = ['aortic_valve', 'papillary_rv_anterior', 'papillary_rv_posterior', 'papillary_rv_septal'];
-  /** The atlas was measured on voxels of 0.8 mm. */
-  const VOXEL = 0.08;
-  const solids = (ids: string[]) => ids.flatMap((id) => model.nodes.get(id)!.meshes.map((mesh) => ({ id, surface: surfaceOf(mesh) })));
+  /** The leaflets of the aortic valve are a sheet without an inside. */
+  const OPEN = 'aortic_valve';
+  /** Detail of the solids, cm. */
+  const DETAIL = 0.05;
+  const VESSELS = ['aorta', 'pulmonary_trunk', 'superior_vena_cava', 'inferior_vena_cava', 'pulmonary_veins'];
 
   it('goes through the cavities and the openings of the valves, never through a wall or a leaflet', { timeout: 30_000 }, () => {
     pose(model, 0, { beat: null });
-    const [closed, open] = [solids(CLOSED), solids(OPEN)];
+    const walls = solids.ids.map((id) => ({ id, surface: solids.now(id) }));
     const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
     for (const way of Object.values(blood.ways))
       for (let line = 0; line < way.lines; line++)
-        for (let i = way.rooms.atrium + (line % 3); i < way.rooms.artery + 2; i += 3) {
+        for (let i = 1 + (line % 3); i < way.stations - 2; i += 3) {
           a.fromArray(way.points, 3 * (line * way.stations + i));
           b.fromArray(way.points, 3 * (line * way.stations + i + 1));
           a.lerp(b, (line % 4) / 4);
-          for (const { id, surface } of closed) expect(surface.distance(a), id).toBeGreaterThan(-VOXEL / 2);
-          for (const { id, surface } of open) expect(Math.abs(surface.distance(a)), id).toBeGreaterThan(0.02);
+          for (const { id, surface } of walls) {
+            const off = surface.distance(a);
+            // A drop has a size: it does not even graze a leaflet.
+            if (id.endsWith('_valve')) expect(id === OPEN ? Math.abs(off) : off, id).toBeGreaterThan(DETAIL);
+            else expect(off, id).toBeGreaterThan(-DETAIL);
+          }
         }
   });
 
@@ -224,10 +221,10 @@ describe('the way of the blood', () => {
       ['hemorrhage', 0],
     ] as const) {
       const all = drops(id, t).filter((d) => d.room === 'atrium' || d.room === 'ventricle');
-      const walls = solids(CLOSED);
+      const walls = solids.ids.filter((x) => x !== OPEN && !VESSELS.includes(x)).map((x) => solids.now(x));
       for (const d of all) {
-        const depth = -Math.min(...walls.map(({ surface }) => surface.distance(d.at)));
-        // Walls and blood do not move quite alike near the valves: a drop can graze a wall, not go through it.
+        const depth = -Math.min(...walls.map((surface) => surface.distance(d.at)));
+        // A drop can graze a wall, not go through it.
         expect(depth, `${id}, ${d.half} ${d.room}`).toBeLessThan(0.15);
         if (depth > 0) inside++;
         total++;

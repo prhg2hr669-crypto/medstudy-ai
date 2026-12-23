@@ -22,8 +22,10 @@ import { computeBeat, heartSoundTimes, phaseStart, sampleAt, type Beat } from '@
 import { BeatClock, useClockLoop } from '@/components/heart/clock';
 import { BeatMetricsPanel, PHASE_SHORT, PVLoop, WiggersDiagram, displayOffset, displayPhases } from '@/components/heart/CycleCharts';
 import { heartSound, unlockAudio } from '@/components/heart/sounds';
+import { LookMenu, SceneToggle, useLook, ViewButtons } from '@/components/heart/SceneControls';
 import { StructureInfo } from '@/components/heart/StructureInfo';
-import { VIEW_LABELS, type SceneView, type ViewName } from '@/components/heart/views';
+import { useTransparency } from '@/components/heart/use-transparency';
+import type { SceneView } from '@/components/heart/views';
 import { EducationalOnly, LinkButton, Notice, PageHeader, Panel, PrototypeBadge, ReviewBadge, cx } from '@/components/ui';
 
 const HeartScene = dynamic(() => import('@/components/heart/HeartScene'), {
@@ -143,8 +145,11 @@ export function HeartLab({
   const [selected, setSelected] = useState<string | null>(init.selected);
   const [isolated, setIsolated] = useState<string[] | null>(init.isolated);
   const [view, setView] = useState<SceneView | null>(init.view);
-  const [ghost, setGhost] = useState(true);
+  const inside = useTransparency(init.isolated ?? (init.selected ? [init.selected] : []));
+  const { reveal } = inside;
+  /** The blood shows through see-through walls only. */
   const [flow, setFlow] = useState(true);
+  const look = useLook();
   const [labels, setLabels] = useState(true);
   const [sound, setSound] = useState(false);
   const [table, setTable] = useState(false);
@@ -253,10 +258,12 @@ export function HeartLab({
         case 'highlight':
           setIsolated(null);
           setSelected(a.structureId);
+          reveal([a.structureId]);
           setView({ focus: a.structureId, nonce: Date.now() });
           return true;
         case 'isolate':
           setIsolated([...a.structureIds]);
+          reveal(a.structureIds);
           setView({ name: 'hero', nonce: Date.now() });
           return true;
         case 'set_view':
@@ -278,7 +285,7 @@ export function HeartLab({
           return false;
       }
     },
-    [apply, config, jumpTo],
+    [apply, config, jumpTo, reveal],
   );
 
   const pathology = PATHOLOGIES.find((p) => p.id === config.pathology) ?? null;
@@ -339,17 +346,39 @@ export function HeartLab({
               selected={selected}
               onSelect={setSelected}
               isolated={isolated}
-              ghost={ghost}
-              flow={flow}
+              ghost={inside.on}
+              flow={flow && inside.on}
+              colours={look.colours}
               labels={labels ? 'selected' : 'none'}
               view={view}
               className="absolute inset-0"
             />
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <Toggle on={ghost} onClick={() => setGhost((g) => !g)} icon={<Eye className="size-3.5" aria-hidden />} label="Interno" title="Camere trasparenti: mostra valvole e sistema di conduzione" />
-              <Toggle on={flow} onClick={() => setFlow((f) => !f)} icon={<Waves className="size-3.5" aria-hidden />} label="Flusso" title="Il sangue in movimento: ogni goccia vale circa 1 mL. In ambra quello che torna indietro da una valvola che perde" />
-              <Toggle on={labels} onClick={() => setLabels((l) => !l)} icon={<Tags className="size-3.5" aria-hidden />} label="Etichette" title="Nome della struttura selezionata" />
-              <Toggle
+              <SceneToggle
+                on={inside.on}
+                onClick={() => inside.set(!inside.on)}
+                icon={<Eye className="size-3.5" aria-hidden />}
+                label="Interno"
+                title="Pareti trasparenti: mostra valvole, sangue e sistema di conduzione"
+              />
+              <SceneToggle
+                on={flow && inside.on}
+                onClick={() => {
+                  setFlow(!(flow && inside.on));
+                  if (!inside.on) inside.set(true);
+                }}
+                icon={<Waves className="size-3.5" aria-hidden />}
+                label="Flusso"
+                title="Il sangue in movimento: ogni goccia vale circa 1 mL. In ambra quello che torna indietro da una valvola che perde"
+              />
+              <SceneToggle
+                on={labels}
+                onClick={() => setLabels((l) => !l)}
+                icon={<Tags className="size-3.5" aria-hidden />}
+                label="Etichette"
+                title="Nome della struttura selezionata"
+              />
+              <SceneToggle
                 on={sound}
                 onClick={() => {
                   if (!sound) unlockAudio();
@@ -359,30 +388,9 @@ export function HeartLab({
                 label="Toni"
                 title="S1 e S2 sintetizzati alla chiusura delle valvole nel modello"
               />
+              <LookMenu {...look.menu} />
             </div>
-            <div className="absolute right-3 bottom-7 flex flex-wrap justify-end gap-1 sm:top-3 sm:bottom-auto">
-              {(Object.keys(VIEW_LABELS) as Exclude<ViewName, 'hero'>[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  title={VIEW_LABELS[v].label}
-                  aria-label={VIEW_LABELS[v].label}
-                  onClick={() => setView({ name: v, nonce: Date.now() })}
-                  className="rounded-[var(--radius-control)] border border-hairline bg-canvas/70 px-2 py-1 text-[11px] text-pearl-2 backdrop-blur hover:border-ice/40 hover:text-pearl"
-                >
-                  {VIEW_LABELS[v].short}
-                </button>
-              ))}
-              <button
-                type="button"
-                title="Vista iniziale"
-                aria-label="Vista iniziale"
-                onClick={() => setView({ name: 'hero', nonce: Date.now() })}
-                className="rounded-[var(--radius-control)] border border-hairline bg-canvas/70 px-2 py-1 text-pearl-2 backdrop-blur hover:border-ice/40 hover:text-pearl"
-              >
-                <RotateCcw className="size-3" aria-hidden />
-              </button>
-            </div>
+            <ViewButtons onView={(name) => setView({ name, nonce: Date.now() })} className="absolute right-3 bottom-7 sm:top-3 sm:bottom-auto" />
             {isolated ? (
               <button
                 type="button"
@@ -560,16 +568,29 @@ export function HeartLab({
             <div>
               <div className="eyebrow mb-1.5">La scena 3D</div>
               <ul className="flex list-disc flex-col gap-1 pl-5">
-                <li>Geometria delle camere, delle valvole e dei muscoli papillari: atlante HuBMAP HRA (cuore maschile, dati Visible Human), CC BY 4.0.</li>
-                <li>Grandi vasi, coronarie e sistema di conduzione sono schematici: posizionati sui punti di repere delle camere, non segmentati.</li>
-                <li>La deformazione è una scalatura uniforme guidata dai volumi del modello: mostra quando e quanto si riempiono le camere, non come si deforma il miocardio.</li>
+                <li>
+                  Pareti, valvole, muscoli papillari, grandi vasi, tronchi delle coronarie e vene principali vengono dall’atlante HuBMAP HRA
+                  (cuore maschile, dati Visible Human), CC BY 4.0. Qui sono uniti in un tessuto continuo.
+                </li>
+                <li>
+                  Sistema di conduzione, grasso epicardico e rami minori di coronarie e vene sono schematici: disegnati sulla superficie con le
+                  regole dell’anatomia, non segmentati. Le schede delle strutture dicono dove l’atlante è stato corretto.
+                </li>
+                <li>
+                  Ogni camera contiene in ogni istante il volume calcolato dal modello. Come si spostano le pareti (il piano delle valvole scende
+                  verso la punta, la parete si ispessisce, la punta ruota) è calcolato, non misurato su un cuore vivo.
+                </li>
+                <li>
+                  L’onda di luce è l’impulso elettrico: parte dal nodo seno-atriale, attraversa gli atri, rallenta nel nodo atrioventricolare e arriva al
+                  muscolo dei ventricoli insieme al QRS.
+                </li>
                 <li>
                   Ogni goccia di sangue vale circa 1 mL: rossa nel cuore sinistro, azzurra nel destro, ambra se è tornata indietro da una valvola che perde.
                   Quante ce ne sono in una camera lo dicono i volumi del modello. Nei grandi vasi corrono a velocità = portata / sezione della valvola sana; in
                   una valvola stretta o che perde alla velocità data dal salto di pressione (Δp = 4v²).
                 </li>
                 <li>
-                  Le gocce seguono percorsi calcolati nelle cavità dell’atlante, dalle vene alle arterie, come un flusso ideale. Mancano i vortici e il
+                  Le gocce seguono percorsi calcolati nelle cavità del modello, dalle vene alle arterie, come un flusso ideale. Mancano i vortici e il
                   rimescolamento: qui chi entra per primo esce per primo, nel cuore vero una parte del sangue resta e si mescola. I lembi delle valvole non si muovono.
                 </li>
               </ul>
@@ -602,24 +623,6 @@ export function HeartLab({
 }
 
 /* ───────────── Pieces ───────────── */
-
-function Toggle({ on, onClick, icon, label, title }: { on: boolean; onClick: () => void; icon: React.ReactNode; label: string; title: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      title={title}
-      className={cx(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs backdrop-blur transition-colors',
-        on ? 'border-ice/40 bg-ice/10 text-ice' : 'border-hairline bg-canvas/70 text-pearl-3 hover:text-pearl',
-      )}
-    >
-      {icon}
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  );
-}
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

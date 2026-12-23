@@ -27,7 +27,8 @@ export default function Terms() {
       <h2>Attribuzioni</h2>
       <p>
         Il modello 3D del cuore deriva dalla 3D Reference Object Library dello Human Reference Atlas (HuBMAP), distribuita con licenza Creative
-        Commons Attribution 4.0 (CC BY 4.0); la versione usata qui è semplificata e compressa per il web.
+        Commons Attribution 4.0 (CC BY 4.0). L’abbiamo modificato: camere e vasi sono uniti in un solo tessuto, semplificati e compressi per il
+        web, corretti dove le misure pubblicate lo richiedono e completati con parti schematiche, segnalate nelle schede delle strutture.
       </p>
     </LegalPage>
   );

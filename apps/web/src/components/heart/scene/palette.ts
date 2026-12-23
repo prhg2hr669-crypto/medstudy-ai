@@ -32,13 +32,13 @@ export const COLORS: Record<string, string> = {
   rca: '#ff835f',
   pda: '#ff835f',
   coronary_sinus: '#6c87e8',
+  cardiac_veins: '#6c87e8',
 };
 export const GOLD = new THREE.Color('#f5c451');
 export const ICE = new THREE.Color('#58d5e8');
 export const OK = new THREE.Color('#3fcf8e');
 export const CRITICAL = new THREE.Color('#f0645a');
 export const REGURGITANT = new THREE.Color('#ffb547');
-export const BLACK = new THREE.Color(0, 0, 0);
 
 /** Layers that become see-through shells, so valves and conduction system show. */
 export const GHOST_LAYERS = new Set<AnatomyLayer>(['chambers', 'subvalvular']);

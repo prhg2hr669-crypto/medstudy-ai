@@ -2,6 +2,8 @@ import type { AnatomyStructure } from '@medstudy/content';
 
 /** Scene vocabulary shared by the 3D heart and the pages that drive it (no three.js here, so pages stay light). */
 export type AnatomyLayer = AnatomyStructure['layer'];
+/** Layers that solid walls hide. */
+export const INNER_LAYERS: ReadonlySet<AnatomyLayer> = new Set<AnatomyLayer>(['valves', 'subvalvular', 'conduction']);
 export type ViewName = 'hero' | 'anterior' | 'posterior' | 'left' | 'right' | 'superior' | 'inferior';
 
 export interface SceneView {
@@ -39,6 +41,4 @@ export interface SceneSection {
   clip: boolean;
   /** Turn the heart so the plane faces the camera with the transducer on top, as on the echo screen. */
   align: boolean;
-  /** Closed section loops per structure (model frame), drawn as the cut faces. */
-  caps: { id: string; loops: V3[][] }[];
 }

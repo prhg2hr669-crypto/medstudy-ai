@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { HEART_SOLIDS_URL } from '@/components/heart/model-url';
+import { readModelFile } from '@/components/heart/read-file';
 import {
   FREE_VIEW_TOLERANCE,
   POINTED_STANDOFF,
@@ -9,7 +11,6 @@ import {
   rankViews,
 } from './free-probe';
 import { add, cross, dot, length, normalize, rotate, scale, sub, type Vec3 } from './geometry';
-import { loadRawMeshes } from './node-model';
 import type { ProbeFrame } from './probe';
 import { buildEchoScene, type EchoScene } from './scene';
 import { ECHO_VIEWS, echoRig, rigFrame, type EchoRig } from './views';
@@ -23,7 +24,7 @@ describe('la sonda tenuta in mano', () => {
   let scene: EchoScene;
   let rig: EchoRig;
   beforeAll(async () => {
-    scene = buildEchoScene(await loadRawMeshes());
+    scene = buildEchoScene(await readModelFile(HEART_SOLIDS_URL));
     rig = echoRig(scene);
   }, 120_000);
 
@@ -95,7 +96,7 @@ describe('la sonda appoggiata con un clic', () => {
   let scene: EchoScene;
   let rig: EchoRig;
   beforeAll(async () => {
-    scene = buildEchoScene(await loadRawMeshes());
+    scene = buildEchoScene(await readModelFile(HEART_SOLIDS_URL));
     rig = echoRig(scene);
   }, 120_000);
 

@@ -1,218 +1,183 @@
 import * as THREE from 'three';
-import { ANATOMY_STRUCTURES, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
-import type { AnatomyStructure } from '@medstudy/content';
-import { measureLandmarks } from '../arteries';
-import { buildSchematic } from '../schematic';
-import type { SchematicPiece } from '../tubes';
+import { ANATOMY_STRUCTURES } from '@medstudy/content/anatomy';
+import type { TissueMaterial } from '@/components/tissue/material';
 import type { AnatomyLayer } from '../views';
-import { Bloodstream, type Mover } from './flow';
-import { ghostable, makeMaterial } from './materials';
-import { HeartTubes, skeletonOf } from './vessels';
+import { readHeart, type HeartAsset } from './asset';
+import { Bloodstream } from './flow';
+import type { Impulse } from './impulse';
+import { makeMaterial, seamMaterial } from './materials';
+import { Movement } from './movement';
 
 /**
- * The heart as a tree of three objects: the segmented meshes of the atlas and
- * the schematic structures, each under the group that moves it.
+ * The heart as a tree of three objects. Each structure of the lesson is one
+ * mesh, that the graphics card moves (movement.ts) and that never answers the
+ * pointer; a much lighter shape does, and only moves when it is asked.
  */
 
 export interface StructureNode {
   id: string;
   layer: AnatomyLayer;
   schematic: boolean;
-  material: THREE.MeshPhysicalMaterial;
-  ghost: { value: number };
-  meshes: THREE.Mesh[];
-  /** Rest position for labels and focus (model frame). */
+  material: TissueMaterial;
+  mesh: THREE.Mesh<THREE.BufferGeometry, TissueMaterial>;
+  /** Its coarse points at rest, model frame. */
+  shape: ArrayLike<number>;
+  /** 0 for a solid body, up to 1 for a shell one can see through. */
+  ghost: number;
+  /** Place of the label at rest, on the surface (model frame), and how it moves. */
   anchor: THREE.Vector3;
-  radius: number;
+  anchorMoves: Float32Array;
+  /** Colour of the face it shows where a neighbour is taken away. */
+  cut: THREE.Color;
+}
+
+/** The face two structures share inside the wall: seen where only one of the two is drawn. */
+export interface SeamNode {
+  between: [StructureNode, StructureNode];
+  mesh: THREE.Mesh<THREE.BufferGeometry, TissueMaterial>;
 }
 
 export interface HeartModel {
   root: THREE.Group;
-  ventricles: THREE.Group;
-  atria: THREE.Group;
-  pivots: { lv: THREE.Group; rv: THREE.Group; la: THREE.Group; ra: THREE.Group };
   nodes: Map<string, StructureNode>;
-  /** The drops of blood; none when the model lacks a chamber or a valve they go through. */
-  blood: Bloodstream | null;
+  seams: SeamNode[];
+  movement: Movement;
+  impulse: Impulse;
+  blood: Bloodstream;
+  /** The heart at rest, model frame. */
+  box: THREE.Box3;
   center: THREE.Vector3;
   radius: number;
   owned: { dispose(): void }[];
 }
 
-const CHAMBERS = ['left_ventricle', 'right_ventricle', 'left_atrium', 'right_atrium'];
+const assets = new WeakMap<THREE.Object3D, HeartAsset>();
+/** What a file of the heart holds; read once, whatever the number of scenes that show it. */
+export function assetOf(source: THREE.Object3D): HeartAsset {
+  let asset = assets.get(source);
+  if (!asset) assets.set(source, (asset = readHeart(source)));
+  return asset;
+}
 
-/** Segmented meshes, with their world transform baked so they can be re-parented. */
-function readMeshes(source: THREE.Object3D): Map<string, THREE.Mesh> {
-  source.updateMatrixWorld(true);
-  const byName = new Map<string, THREE.Mesh>();
-  source.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) byName.set(o.name, o as THREE.Mesh);
-  });
-  const meshes = new Map<string, THREE.Mesh>();
-  for (const s of ANATOMY_STRUCTURES) {
-    const src = s.mesh ? byName.get(s.mesh) : undefined;
-    if (!src) continue;
-    const m = new THREE.Mesh(src.geometry);
-    src.matrixWorld.decompose(m.position, m.quaternion, m.scale);
-    m.updateMatrixWorld(true);
-    meshes.set(s.id, m);
+/** No wall moves farther than this between rest and the fullest or emptiest chamber, cm. */
+const FARTHEST = 1.5;
+const onlyForThePointer = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+
+/** Answers the pointer where the structure is now. */
+class TouchShape extends THREE.Mesh {
+  private readonly rest: ArrayLike<number>;
+  private readonly moves: Float32Array;
+  private version = 0;
+
+  constructor(
+    id: string,
+    shape: THREE.BufferGeometry,
+    private readonly movement: Movement,
+  ) {
+    const rest = shape.getAttribute('position');
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(shape.index);
+    geometry.setAttribute('position', rest.clone());
+    geometry.computeBoundingSphere();
+    geometry.boundingSphere!.radius += FARTHEST;
+    super(geometry, onlyForThePointer);
+    this.rest = rest.array;
+    this.moves = movement.at((shape.getAttribute('pin') ?? rest).array);
+    this.userData.structureId = id;
   }
-  for (const id of CHAMBERS) if (!meshes.has(id)) throw new Error(`HRA heart: mesh for ${id} not found`);
-  return meshes;
+
+  override raycast(ray: THREE.Raycaster, hits: THREE.Intersection[]) {
+    this.follow();
+    super.raycast(ray, hits);
+  }
+
+  private follow() {
+    if (this.version === this.movement.version) return;
+    this.version = this.movement.version;
+    const { array } = this.geometry.getAttribute('position');
+    for (let v = 0; v < array.length / 3; v++) {
+      _p.set(this.rest[3 * v]!, this.rest[3 * v + 1]!, this.rest[3 * v + 2]!);
+      this.movement.shift(this.moves, v, _p).toArray(array, 3 * v);
+    }
+  }
 }
+const _p = new THREE.Vector3();
 
-/** A group that scales around a point. */
-interface Pivot extends Mover {
-  group: THREE.Group;
+/** Where a label looks best: in the light and near the middle of the structure. */
+function anchorOf(geometry: THREE.BufferGeometry, middle: THREE.Vector3): THREE.Vector3 {
+  const at = geometry.getAttribute('position');
+  const tint = geometry.getAttribute('tint');
+  let [best, most] = [0, -Infinity];
+  for (let v = 0; v < at.count; v++) {
+    const worth = tint.getW(v) - 0.2 * _p.fromBufferAttribute(at, v).distanceTo(middle);
+    if (worth > most) [best, most] = [v, worth];
+  }
+  return new THREE.Vector3().fromBufferAttribute(at, best);
 }
-
-/**
- * Hierarchy: the ventricular mass (both ventricles, septum, valves) scales
- * around its own centre with total ventricular volume — which also moves the
- * valve plane towards the apex in systole — and each ventricle adds a smaller
- * scaling of its own. Same for the atria. The schematic structures follow the
- * walls they touch (vessels.ts).
- */
-function buildPivots(meshes: Map<string, THREE.Mesh>) {
-  const boxOf = (id: string) => new THREE.Box3().setFromObject(meshes.get(id)!);
-  const centreOf = (id: string) => boxOf(id).getCenter(new THREE.Vector3());
-  const midOf = (a: string, b: string) => boxOf(a).union(boxOf(b)).getCenter(new THREE.Vector3());
-  const root: Pivot = { group: new THREE.Group(), at: new THREE.Vector3() };
-  const under = (parent: Pivot, at: THREE.Vector3): Pivot => {
-    const group = new THREE.Group();
-    group.position.copy(at).sub(parent.at);
-    parent.group.add(group);
-    return { group, at, parent };
-  };
-  const ventricles = under(root, midOf('left_ventricle', 'right_ventricle'));
-  const atria = under(root, midOf('left_atrium', 'right_atrium'));
-  return {
-    root,
-    ventricles,
-    atria,
-    lv: under(ventricles, centreOf('left_ventricle')),
-    rv: under(ventricles, centreOf('right_ventricle')),
-    la: under(atria, centreOf('left_atrium')),
-    ra: under(atria, centreOf('right_atrium')),
-  };
-}
-
-type Pivots = ReturnType<typeof buildPivots>;
-
-const PIVOT_OF: Record<string, keyof Pivots> = {
-  left_ventricle: 'lv',
-  papillary_lv_anterolateral: 'lv',
-  papillary_lv_posteromedial: 'lv',
-  right_ventricle: 'rv',
-  papillary_rv_anterior: 'rv',
-  papillary_rv_posterior: 'rv',
-  papillary_rv_septal: 'rv',
-  left_atrium: 'la',
-  right_atrium: 'ra',
-};
-const pivotOf = (s: AnatomyStructure): keyof Pivots => PIVOT_OF[s.id] ?? 'ventricles';
 
 export function buildModel(source: THREE.Object3D): HeartModel {
-  const owned: { dispose(): void }[] = [];
+  const asset = assetOf(source);
+  const owned: { dispose(): void }[] = [asset];
   const own = <T extends { dispose(): void }>(x: T): T => {
     owned.push(x);
     return x;
   };
-  const meshes = readMeshes(source);
-  const pivots = buildPivots(meshes);
-  const root = pivots.root.group;
+  const root = new THREE.Group();
+  const touch = new THREE.Group();
+  touch.visible = false;
+  root.add(touch);
+  const movement = new Movement(asset.displacements);
+  // Shadows are cast by the heart as it moves too.
+  const shadow = [false, true].map((pinned) => own(movement.drive(new THREE.MeshDepthMaterial(), pinned)));
+
+  const draw = (geometry: THREE.BufferGeometry, material: TissueMaterial) => {
+    const pinned = geometry.hasAttribute('pin');
+    const mesh = new THREE.Mesh(geometry, movement.drive(own(material), pinned));
+    mesh.customDepthMaterial = shadow[Number(pinned)]!;
+    // It moves out of the box it has at rest.
+    mesh.frustumCulled = false;
+    mesh.raycast = () => {};
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    return mesh;
+  };
 
   const nodes = new Map<string, StructureNode>();
-  const nodeFor = (s: AnatomyStructure): StructureNode => {
-    let n = nodes.get(s.id);
-    if (!n) {
-      const material = own(makeMaterial(s.id, s.layer));
-      n = {
-        id: s.id,
-        layer: s.layer,
-        schematic: s.schematic,
-        material,
-        ghost: ghostable(material),
-        meshes: [],
-        anchor: new THREE.Vector3(),
-        radius: 1,
-      };
-      nodes.set(s.id, n);
-    }
-    return n;
-  };
-  const attach = (s: AnatomyStructure, mesh: THREE.Mesh) => {
-    const p = pivots[pivotOf(s)];
-    const n = nodeFor(s);
-    mesh.material = n.material;
-    mesh.userData.structureId = s.id;
-    mesh.position.sub(p.at);
-    p.group.add(mesh);
-    n.meshes.push(mesh);
-  };
-
-  for (const [id, m] of meshes) {
-    const s = STRUCTURE_BY_ID.get(id)!;
-    const box = new THREE.Box3().setFromObject(m);
-    attach(s, m);
-    const n = nodes.get(id)!;
-    box.getCenter(n.anchor);
-    n.radius = box.getSize(new THREE.Vector3()).length() / 2;
+  const whole = new THREE.Box3();
+  for (const { id, layer, schematic } of ANATOMY_STRUCTURES) {
+    const [geometry, shape] = [asset.structures.get(id), asset.touch.get(id)];
+    if (!geometry || !shape) throw new Error(`the model of the heart has no ${id}`);
+    const material = makeMaterial(id, layer);
+    const box = new THREE.Box3().setFromBufferAttribute(geometry.getAttribute('position') as THREE.BufferAttribute);
+    const anchor = anchorOf(geometry, box.getCenter(new THREE.Vector3()));
+    const node: StructureNode = {
+      id,
+      layer,
+      schematic,
+      material,
+      mesh: draw(geometry, material),
+      shape: shape.getAttribute('position').array,
+      ghost: 0,
+      anchor,
+      anchorMoves: movement.at(anchor.toArray()),
+      cut: asset.cut.get(id) ?? new THREE.Color(1, 1, 1),
+    };
+    nodes.set(id, node);
+    whole.union(box);
+    const answers = new TouchShape(id, shape, movement);
+    own(answers.geometry);
+    touch.add(answers);
   }
 
-  /* Schematic structures, placed against the chambers at rest. */
-  root.updateMatrixWorld(true);
-  const landmarks = measureLandmarks(meshes);
-  let blood: Bloodstream | null = null;
-  if (landmarks) {
-    const pieces = new Map<string, SchematicPiece[]>();
-    for (const piece of buildSchematic(landmarks)) {
-      const same = pieces.get(piece.structureId);
-      if (same) same.push(piece);
-      else pieces.set(piece.structureId, [piece]);
-    }
-    const skeleton = own(
-      skeletonOf({
-        still: root,
-        ventricles: pivots.ventricles.group,
-        lv: pivots.lv.group,
-        rv: pivots.rv.group,
-        la: pivots.la.group,
-        ra: pivots.ra.group,
-      }),
-    );
-    for (const [id, parts] of pieces) {
-      const s = STRUCTURE_BY_ID.get(id);
-      if (!s) continue;
-      const n = nodeFor(s);
-      const mesh = new HeartTubes(parts);
-      own(mesh.geometry);
-      mesh.material = n.material;
-      mesh.userData.structureId = id;
-      root.add(mesh);
-      mesh.bind(skeleton);
-      n.meshes.push(mesh);
-      const first = parts[0]!;
-      first.curve.getPointAt(first.node ? 0 : 0.5, n.anchor);
-      const box = new THREE.Box3().setFromPoints(first.curve.getSpacedPoints(24));
-      n.radius = Math.max(1.5, box.getSize(new THREE.Vector3()).length() / 2);
-    }
-    // The root never moves within the model: what is still counts as unscaled.
-    blood = own(new Bloodstream(pieces, { ...pivots, still: { group: new THREE.Group(), at: new THREE.Vector3() } }));
-    root.add(blood.mesh);
-  }
+  const seams = asset.seams.map(({ between, geometry }): SeamNode => {
+    const mesh = draw(geometry, seamMaterial());
+    mesh.visible = false;
+    return { between: between.map((id) => nodes.get(id)!) as SeamNode['between'], mesh };
+  });
 
-  root.updateMatrixWorld(true);
-  const sphere = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
-  return {
-    root,
-    ventricles: pivots.ventricles.group,
-    atria: pivots.atria.group,
-    pivots: { lv: pivots.lv.group, rv: pivots.rv.group, la: pivots.la.group, ra: pivots.ra.group },
-    nodes,
-    blood,
-    center: sphere.center,
-    radius: sphere.radius,
-    owned,
-  };
+  const blood = own(new Bloodstream(asset.blood, movement));
+  root.add(blood.mesh);
+
+  const { center, radius } = whole.getBoundingSphere(new THREE.Sphere());
+  return { root, nodes, seams, movement, impulse: asset.impulse, blood, box: whole, center, radius, owned };
 }

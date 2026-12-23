@@ -14,7 +14,6 @@ interface Label {
   x: number;
   y: number;
   w: number;
-  schematic: boolean;
 }
 
 /** Places labels greedily, nudging one that would cover another. */
@@ -99,7 +98,7 @@ export function EchoImage({
     if (!labels) return [];
     const list = visibleStructures(analysis, highlight).map((s) => {
       const [x, y] = [layout.originX + s.anchor![0] * layout.scale, layout.originY + s.anchor![1] * layout.scale];
-      return { id: s.id, text: ECHO_ABBR[s.id]!, x, y, schematic: s.schematic };
+      return { id: s.id, text: ECHO_ABBR[s.id]!, x, y };
     });
     return placeLabels(list);
   }, [analysis, labels, layout, highlight]);
@@ -189,8 +188,7 @@ export function EchoImage({
                 height={20}
                 rx={10}
                 fill={on ? 'rgba(88,213,232,0.9)' : 'rgba(6,10,18,0.72)'}
-                stroke={l.schematic ? 'rgba(245,196,81,0.6)' : 'rgba(88,213,232,0.45)'}
-                strokeDasharray={l.schematic ? '3 2' : undefined}
+                stroke="rgba(88,213,232,0.45)"
               />
               <text
                 textAnchor="middle"

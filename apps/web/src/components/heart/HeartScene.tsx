@@ -1,7 +1,7 @@
 'use client';
 
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, invalidate, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { LoaderCircle } from 'lucide-react';
@@ -10,29 +10,35 @@ import type { Beat } from './beat';
 import type { BeatClock } from './clock';
 import { HEART_MODEL_URL } from './model-url';
 import { applyAppearance, pick } from './scene/appearance';
-import { updateCamera, type RigState } from './scene/camera';
-import { cutOpen, updateHeart } from './scene/frame';
+import { newRig, updateCamera, wantsNoMotion, type Margins, type RigState } from './scene/camera';
+import { FLASH, updateHeart } from './scene/frame';
 import { placeLabels } from './scene/labels';
+import { developAsFilm } from './scene/light';
 import { buildModel } from './scene/model';
+import { LEVELS, Pace, type Level } from './scene/quality';
 import { Fallback, SceneBoundary, hasWebGL } from './scene/SceneFallback';
 import { buildSection } from './scene/section';
 import { derive } from './scene/signals';
+import { useLevel, useStudio } from './scene/use-look';
 import type { AnatomyLayer, SceneFlash, SceneSection, SceneView, ViewName } from './views';
 
 /**
- * The shared 3D heart of HeartLab and the Anatomy Universe.
+ * The shared 3D heart of HeartLab, of the Anatomy Universe and of the echo
+ * planes.
  *
- * Geometry: 14 segmented meshes of the HuBMAP HRA male heart (CC BY 4.0),
- * plus labelled schematic tubes for what the mesh lacks (schematic.ts).
- * When a beat and a clock are passed, the scene is driven by the
- * physiological model: chamber size follows chamber volume, valves glow
- * while open, the conduction system lights up in ECG order, and the blood
- * goes from the veins to the arteries in drops of about 1 mL, as many in
- * each chamber as its volume. Deformation is a uniform scaling around each
- * chamber: it shows when and how much each chamber fills and empties, not
- * how the myocardium actually deforms.
+ * Geometry: walls, valves, great vessels and coronary arteries of the HuBMAP
+ * HRA male (CC BY 4.0), joined into continuous tissue; epicardial fat, minor
+ * branches and conduction system are labelled schematics laid on them
+ * (scripts/build-heart.ts). When a beat and a clock are passed, the scene is
+ * driven by the physiological model: each chamber holds as much as in the
+ * simulation at that instant, valves glow while open, the impulse runs
+ * through atria, conduction system and ventricles in ECG order, and the blood
+ * goes from the veins to the arteries in drops of about 1 mL. The movement is
+ * computed on the atlas at the two ends of the beat, not measured on a living
+ * heart.
  *
  * This file is the React side; what is drawn and how it moves is in scene/.
+ * A frame is drawn only when something has changed.
  */
 
 export interface HeartSceneProps {
@@ -49,10 +55,16 @@ export interface HeartSceneProps {
   labels?: 'none' | 'selected' | 'all';
   view?: SceneView | null;
   flash?: SceneFlash | null;
-  /** An echo plane: cut along it, draw the cut faces, the fan and the transducer. */
+  /** An echo plane: cut along it, draw the fan and the transducer. */
   section?: SceneSection | null;
+  /** The colours of the lesson, left heart red and right heart blue, over those of the tissue. */
+  colours?: boolean;
+  /** What the buttons over the scene cover: the heart is framed between them. */
+  margins?: Margins;
   className?: string;
 }
+/** A row of buttons above, the credit of the atlas below. */
+const MARGINS: Margins = { top: 48, bottom: 28 };
 
 const IDENTITY = new THREE.Quaternion();
 
@@ -67,18 +79,22 @@ function HeartModelView({
   flow = false,
   flash = null,
   section = null,
-  rig,
+  colours = false,
+  level,
+  rigRef,
   labelEls,
   onReady,
   onFocus,
   onView,
-}: Omit<HeartSceneProps, 'view' | 'className' | 'labels'> & {
-  rig: RefObject<RigState>;
+}: Omit<HeartSceneProps, 'view' | 'className' | 'labels' | 'margins'> & {
+  level: Level;
+  rigRef: RefObject<RigState>;
   labelEls: RefObject<Map<string, HTMLDivElement>>;
   onReady: () => void;
   onFocus: (id: string) => void;
   onView: (name: ViewName) => void;
 }) {
+  const invalidate = useThree((s) => s.invalidate);
   const gltf = useGLTF(HEART_MODEL_URL, false, true);
   const model = useMemo(() => buildModel(gltf.scene), [gltf.scene]);
   const derived = useMemo(() => (beat ? derive(beat) : null), [beat]);
@@ -86,38 +102,38 @@ function HeartModelView({
   const orient = useRef<THREE.Group>(null);
   const cut = useMemo(() => (section ? buildSection(section) : null), [section]);
   const worldPlane = useMemo(() => new THREE.Plane(), []);
-  const clipping = !!(cut && section?.clip);
+  const half = cut && section?.clip ? worldPlane : null;
   const aligned = !!section?.align;
-  const mem = useRef<{ flashAt: number; flashNonce: number }>({
-    flashAt: 0,
-    flashNonce: -1,
-  });
+  const light = useStudio(model, level, !!half);
+  const mem = useRef({ flashAt: 0, flashNonce: -1, drawn: false, moving: false, pace: new Pace() });
 
-  useEffect(() => {
-    onReady();
-    return () => {
+  useEffect(
+    () => () => {
       for (const o of model.owned) o.dispose();
-    };
-  }, [model, onReady]);
+    },
+    [model],
+  );
 
   useEffect(() => {
-    applyAppearance(model, { hiddenLayers, isolated, ghost, flow, selected });
-  }, [model, hiddenLayers, isolated, ghost, flow, selected]);
+    applyAppearance(model, { hiddenLayers, isolated, ghost, flow, selected, colours, cut: half });
+  }, [model, hiddenLayers, isolated, ghost, flow, selected, colours, half]);
 
   useEffect(() => () => cut?.dispose(), [cut]);
-
-  useEffect(() => {
-    cutOpen(model, clipping ? [worldPlane] : null);
-  }, [model, clipping, worldPlane]);
 
   // Facing the plane: look from the front at the turned heart; back to the usual view after.
   // Not on a first mount unaligned, which would undo the view the page asked for.
   const wasAligned = useRef(false);
   useEffect(() => {
+    rigRef.current.turn = cut && aligned ? cut.facing : null;
+    rigRef.current.also = cut?.outline ?? null;
     if (wasAligned.current === aligned) return;
     wasAligned.current = aligned;
     onView(aligned ? 'anterior' : 'hero');
-  }, [aligned, onView]);
+  }, [cut, aligned, rigRef, onView]);
+
+  // The scene is still until something changes: what this component is given, or the instant of the beat.
+  useEffect(() => invalidate());
+  useEffect(() => clock?.subscribe(() => invalidate()), [clock, invalidate]);
 
   useEffect(() => {
     document.body.style.cursor = hovered ? 'pointer' : '';
@@ -126,31 +142,37 @@ function HeartModelView({
     };
   }, [hovered]);
 
-  useFrame((state, dt) => {
+  useFrame((state, delta) => {
+    const m = mem.current;
+    // After a stillness the time since the last frame says nothing about this movement.
+    const dt = m.moving ? Math.min(delta, 0.5) : 1 / 60;
+    let moving = false;
     const g = orient.current;
     if (g) {
       const to = cut && aligned ? cut.facing : IDENTITY;
-      if (g.quaternion.angleTo(to) > 1e-4) g.quaternion.slerp(to, 1 - Math.exp(-dt * 5));
+      moving = g.quaternion.angleTo(to) > 1e-3;
+      if (moving && !wantsNoMotion()) g.quaternion.slerp(to, 1 - Math.exp(-dt * 5));
+      else g.quaternion.copy(to);
       g.updateMatrixWorld(true);
       if (cut) worldPlane.copy(cut.plane).applyMatrix4(model.root.matrixWorld);
     }
-    const m = mem.current;
+    const now = performance.now() / 1000;
     if (flash && flash.nonce !== m.flashNonce) {
       m.flashNonce = flash.nonce;
-      m.flashAt = state.clock.elapsedTime;
+      m.flashAt = now;
     }
-    updateHeart(model, {
-      beat: beat ?? null,
-      clock: clock ?? null,
-      derived,
-      selected,
-      hovered,
-      flash,
-      flashAge: state.clock.elapsedTime - m.flashAt,
-      flow,
-    });
-    updateCamera(state, model, rig.current, dt);
+    const flashAge = now - m.flashAt;
+    updateHeart(model, { beat: beat ?? null, clock: clock ?? null, derived, selected, hovered, flash, flashAge, flow });
+    if (updateCamera(state, model, rigRef.current, dt)) moving = true;
+    light.current?.follow(state.camera.quaternion, model.center);
     placeLabels(state, model, labelEls.current);
+    m.moving = moving;
+    if (moving || (flash && flashAge < FLASH)) state.invalidate();
+    m.pace.tick(delta, state.gl);
+    if (!m.drawn) {
+      m.drawn = true;
+      onReady();
+    }
   });
 
   return (
@@ -161,17 +183,17 @@ function HeartModelView({
           onClick={(e: ThreeEvent<MouseEvent>) => {
             e.stopPropagation();
             if (e.delta > 6) return;
-            onSelect?.(pick(model, e.intersections, ghost));
+            onSelect?.(pick(model, e.intersections, half));
           }}
           onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
             e.stopPropagation();
-            const id = pick(model, e.intersections, ghost);
+            const id = pick(model, e.intersections, half);
             if (id) onFocus(id);
           }}
           onPointerMove={(e: ThreeEvent<PointerEvent>) => {
             e.stopPropagation();
             // Nothing to select (echo planes): no hover either, so a cut-away half never reacts.
-            setHovered(onSelect ? pick(model, e.intersections, ghost) : null);
+            setHovered(onSelect ? pick(model, e.intersections, half) : null);
           }}
           onPointerOut={() => setHovered(null)}
         />
@@ -181,13 +203,23 @@ function HeartModelView({
   );
 }
 
-export default function HeartScene({ view = null, className, labels = 'selected', ...props }: HeartSceneProps) {
+export default function HeartScene({ view = null, className, labels = 'selected', margins = MARGINS, ...props }: HeartSceneProps) {
   const [webgl] = useState(hasWebGL);
   const [ready, setReady] = useState(false);
-  const rig = useRef<RigState>({ request: null, move: null, placed: false });
+  const { level, setRenderer } = useLevel();
+  const [seen, setSeen] = useState(true);
+  const place = useRef<HTMLDivElement>(null);
+  const rig = useRef(newRig(margins));
   const down = useRef<{ x: number; y: number } | null>(null);
   const labelEls = useRef(new Map<string, HTMLDivElement>());
   const markReady = useCallback(() => setReady(true), []);
+
+  // Nothing is drawn while the scene is scrolled out of sight.
+  useEffect(() => {
+    const watch = new IntersectionObserver((entries) => setSeen(entries.at(-1)!.isIntersecting), { rootMargin: '80px' });
+    watch.observe(place.current!);
+    return () => watch.disconnect();
+  }, []);
   const { selected = null, hiddenLayers, isolated } = props;
   const labelIds = useMemo(() => {
     if (labels === 'none') return [];
@@ -196,20 +228,28 @@ export default function HeartScene({ view = null, className, labels = 'selected'
       (s) => !hiddenLayers?.has(s.layer) && (!isolated?.length || isolated.includes(s.id)),
     ).map((s) => s.id);
   }, [labels, selected, hiddenLayers, isolated]);
-  const focus = useCallback((id: string) => {
-    rig.current.request = { focus: id, nonce: performance.now() };
-  }, []);
   const showView = useCallback((name: ViewName) => {
     rig.current.request = { name, nonce: performance.now() };
   }, []);
+  const focus = useCallback((id: string) => {
+    rig.current.request = { focus: id, nonce: performance.now() };
+    invalidate();
+  }, []);
 
   useEffect(() => {
-    if (view) rig.current.request = view;
+    if (!view) return;
+    rig.current.request = view;
+    invalidate();
   }, [view]);
+  useEffect(() => {
+    rig.current.margins = margins;
+    invalidate();
+  }, [margins]);
 
   return (
     <div className={className}>
       <div
+        ref={place}
         className="relative h-full w-full"
         onPointerDown={(e) => {
           down.current = { x: e.clientX, y: e.clientY };
@@ -218,12 +258,14 @@ export default function HeartScene({ view = null, className, labels = 'selected'
         {webgl ? (
           <SceneBoundary fallback={<Fallback reason="error" />}>
             <Canvas
-              dpr={[1, 2]}
-              camera={{ fov: 32, near: 0.5, far: 500, position: [0, 0, 60] }}
+              frameloop={seen ? 'demand' : 'never'}
+              dpr={[1, level ? LEVELS[level].dpr : 1]}
+              camera={{ fov: 28, near: 0.5, far: 500, position: [0, 0, 60] }}
               gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+              shadows="percentage"
               onCreated={({ gl }) => {
-                // Echo planes cut the heart with clipping planes; costs nothing while none is set.
-                gl.localClippingEnabled = true;
+                developAsFilm(gl);
+                setRenderer(gl);
               }}
               onPointerMissed={(e) => {
                 const d = down.current;
@@ -231,20 +273,18 @@ export default function HeartScene({ view = null, className, labels = 'selected'
               }}
               aria-label="Cuore 3D interattivo: trascina per ruotare, rotella per zoom, clic per selezionare una struttura"
             >
-              <ambientLight intensity={0.35} />
-              <hemisphereLight args={['#dceeff', '#2b1620', 0.95]} />
-              <directionalLight position={[10, 16, 22]} intensity={2.3} />
-              <directionalLight position={[-14, -6, -12]} intensity={1.3} color="#58d5e8" />
-              <directionalLight position={[0, -14, 10]} intensity={0.6} color="#ffd9c7" />
               <Suspense fallback={null}>
-                <HeartModelView
-                  {...props}
-                  rig={rig}
-                  labelEls={labelEls}
-                  onReady={markReady}
-                  onFocus={focus}
-                  onView={showView}
-                />
+                {level ? (
+                  <HeartModelView
+                    {...props}
+                    level={level}
+                    rigRef={rig}
+                    labelEls={labelEls}
+                    onReady={markReady}
+                    onFocus={focus}
+                    onView={showView}
+                  />
+                ) : null}
               </Suspense>
               <OrbitControls
                 makeDefault
@@ -309,7 +349,7 @@ export default function HeartScene({ view = null, className, labels = 'selected'
           rel="noreferrer"
           className="absolute bottom-2 left-3 text-[10px] text-pearl-3/80 hover:text-pearl-2"
         >
-          Geometria: HuBMAP Human Reference Atlas, CC BY 4.0 · vasi, coronarie e conduzione schematici
+          Geometria: HuBMAP Human Reference Atlas, CC BY 4.0 · conduzione, grasso e rami minori schematici
         </a>
       </div>
     </div>

@@ -30,7 +30,7 @@ export const ECHO_ABBR: Record<string, string> = {
  * named on the image. Papillary muscles are small in any cut, so they have
  * their own threshold.
  */
-const MIN_LABEL_AREA = { myocardium: 0.4, papillary: 0.2, valve: 0.12, vessel: 0.25 } as const;
+const MIN_LABEL_AREA = { myocardium: 0.4, papillary: 0.2, valve: 0.12, vessel: 0.25, fat: 1.5 } as const;
 
 const minArea = (s: ShownStructure) =>
   s.id.startsWith('papillary') ? MIN_LABEL_AREA.papillary : MIN_LABEL_AREA[s.kind];

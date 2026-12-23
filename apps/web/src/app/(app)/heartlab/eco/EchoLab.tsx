@@ -22,8 +22,7 @@ import { api, errorMessage } from '@/lib/api';
 import {
   DEFAULT_HALF_ANGLE,
   analyzeSection,
-  sectionWithCaps,
-  type CapLoops,
+  sectionInImage,
   type SectionAnalysis,
   type Sector,
 } from '@/lib/echo/image';
@@ -83,19 +82,12 @@ const REFERENCE: Record<EchoWindowId, string> = {
   subcostal: 'A 0° è la 4 camere sottocostale, con il repere verso il lato sinistro del paziente.',
 };
 
-const sceneSection = (
-  f: ProbeFrame,
-  sector: Sector,
-  caps: CapLoops[],
-  clip: boolean,
-  align: boolean,
-): SceneSection => ({
+const sceneSection = (f: ProbeFrame, sector: Sector, clip: boolean, align: boolean): SceneSection => ({
   probe: { position: f.position, beam: f.beam, lateral: f.lateral },
   depth: sector.depth,
   halfAngle: sector.halfAngle,
   clip,
   align,
-  caps,
 });
 
 /** The heart model, loaded once (three.js stays out of the page's first bundle). */
@@ -245,19 +237,19 @@ function Toggle({
   );
 }
 
-/** The echo image of a pose: the section, its analysis, and the matching cut of the 3D heart. */
+/** The echo image of a pose: the section of the heart and its analysis. */
 function useSection(model: EchoModel | null, pose: ProbePose | null, depth: number) {
   const frame = useMemo(() => (model && pose ? rigFrame(model.rig, pose) : null), [model, pose]);
   // The image follows the sliders a frame late, so dragging the probe stays fluid.
   const shownFrame = useDeferredValue(frame);
   const shownDepth = useDeferredValue(depth);
   const sector = useMemo<Sector>(() => ({ depth: shownDepth, halfAngle: DEFAULT_HALF_ANGLE }), [shownDepth]);
-  const cut = useMemo(
-    () => (model && shownFrame ? sectionWithCaps(model.scene, shownFrame) : null),
+  const chains = useMemo(
+    () => (model && shownFrame ? sectionInImage(model.scene, shownFrame) : null),
     [model, shownFrame],
   );
-  const analysis = useMemo(() => (cut ? analyzeSection(cut.chains, sector) : null), [cut, sector]);
-  return { frame: shownFrame, sector, cut, analysis };
+  const analysis = useMemo(() => (chains ? analyzeSection(chains, sector) : null), [chains, sector]);
+  return { frame: shownFrame, sector, chains, analysis };
 }
 
 /* ───────────── Explore ───────────── */
@@ -286,10 +278,10 @@ function Explore({
   const [hover, setHover] = useState<string | null>(null);
   const highlight = hover ?? pinned;
 
-  const { frame, sector, cut, analysis } = useSection(model, pose, state.depth);
+  const { frame, sector, chains, analysis } = useSection(model, pose, state.depth);
   const section = useMemo(
-    () => (frame && cut ? sceneSection(frame, sector, cut.caps, clip, align) : null),
-    [frame, sector, cut, clip, align],
+    () => (frame ? sceneSection(frame, sector, clip, align) : null),
+    [frame, sector, clip, align],
   );
   const near = model && pose ? nearestView(model.rig, pose) : null;
   const onStandard = !!near && near.distance <= VIEW_TOLERANCE;
@@ -326,7 +318,7 @@ function Explore({
         <div className="grid gap-4 xl:grid-cols-2">
           <section aria-label="Immagine ecografica" className="relative">
             <EchoImage
-              chains={cut?.chains ?? null}
+              chains={chains}
               analysis={analysis}
               sector={sector}
               labels={labels}
@@ -479,10 +471,10 @@ function Explore({
         </div>
 
         <Notice>
-          Immagine sintetica, calcolata tagliando il cuore dell’atlante HRA con il piano della sonda: il cuore è fermo,
-          con cavità piccole e pareti spesse come in un cuore contratto, e l’ecogenicità è un modello semplice (pareti
-          brillanti, sangue scuro, rumore di speckle). Aorta, tronco polmonare, vene cave e vene polmonari sono vasi
-          schematici (bordo tratteggiato). Serve a capire l’orientamento dei piani, non a misurare.
+          Immagine sintetica, calcolata tagliando il cuore 3D con il piano della sonda: il cuore è fermo a metà del
+          battito e l’ecogenicità è un modello semplice (pareti e valvole brillanti, sangue scuro, rumore di speckle).
+          Il grasso epicardico è la fascia più scura attorno al cuore. Coronarie, pericardio, polmoni e parete del
+          torace non compaiono. Serve a capire l’orientamento dei piani, non a misurare.
         </Notice>
       </div>
     </div>
@@ -599,7 +591,7 @@ function StructureList({
 }) {
   const present = new Set(analysis?.structures.filter((s) => s.area >= IN_PLANE).map((s) => s.id));
   const others = visibleStructures(analysis).filter((s) => !view.structures.includes(s.id));
-  const chip = (id: string, inPlane: boolean, schematic = false) => (
+  const chip = (id: string, inPlane: boolean) => (
     <li key={id}>
       <button
         type="button"
@@ -616,7 +608,6 @@ function StructureList({
             : inPlane
               ? 'border-hairline text-pearl-2 hover:text-pearl'
               : 'border-dashed border-hairline text-pearl-3',
-          schematic && highlight !== id && 'border-dashed border-warn/40',
         )}
       >
         <span className="font-mono text-[11px] text-ice">{ECHO_ABBR[id] ?? '·'}</span>
@@ -634,7 +625,7 @@ function StructureList({
       {others.length ? (
         <div>
           <div className="mb-1.5 text-xs text-pearl-3">Anche nel piano</div>
-          <ul className="flex flex-wrap gap-1.5">{others.map((s) => chip(s.id, true, s.schematic))}</ul>
+          <ul className="flex flex-wrap gap-1.5">{others.map((s) => chip(s.id, true))}</ul>
         </div>
       ) : null}
       <p className="text-[11px] text-pearl-3">
@@ -685,7 +676,7 @@ function Quiz({
   const kase = useMemo(() => echoQuizCase(seed), [seed]);
   const view = ECHO_VIEW_BY_ID.get(kase.viewId)!;
   const pose = model?.rig.poses[kase.viewId] ?? null;
-  const { frame, sector, cut, analysis } = useSection(model, pose, view.depth);
+  const { frame, sector, chains, analysis } = useSection(model, pose, view.depth);
   const [answer, setAnswer] = useState<{ view: EchoViewId | null; structure: string | null }>({
     view: null,
     structure: null,
@@ -694,8 +685,8 @@ function Quiz({
   const [saved, setSaved] = useState<'saving' | 'saved' | 'error' | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const section = useMemo(
-    () => (result && frame && cut ? sceneSection(frame, sector, cut.caps, true, true) : null),
-    [result, frame, sector, cut],
+    () => (result && frame ? sceneSection(frame, sector, true, true) : null),
+    [result, frame, sector],
   );
 
   const check = async () => {
@@ -717,7 +708,7 @@ function Quiz({
       <div className="flex min-w-0 flex-col gap-5">
         <div className="relative">
           <EchoImage
-            chains={cut?.chains ?? null}
+            chains={chains}
             analysis={analysis}
             sector={sector}
             labels={done}

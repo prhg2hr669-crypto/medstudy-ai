@@ -107,7 +107,7 @@ What the code does about cost today:
 | Runtime | Next.js with an embedded PGlite database, run locally | €0 |
 | AI | Offline professor only; the paid adapter stays off until `ANTHROPIC_API_KEY` and `AI_MONTHLY_BUDGET_EUR > 0` are set (D-012) | €0 |
 | CI | GitHub Actions, about 3 minutes per run, free on a public repository | €0 |
-| 3D asset | HRA heart, CC BY 4.0, one 503 KB file served with the app | €0 |
+| 3D asset | Heart built from two files of the Human Reference Atlas, CC BY 4.0; two files served with the app, 2.0 MB in all (D-046). Blender, free software, traces its light once on the developer's computer | €0 |
 | Fonts and libraries | Open source (MIT, Apache-2.0, OFL) | €0 |
 | Voice | Browser speech recognition and synthesis | €0 |
 | OCR of scanned PDFs | Tesseract in the student's browser (Apache-2.0), engine, Italian model and pdf.js decoders served with the app (about 19 MB of static files; a student downloads about 3 MB compressed the first time, then the browser keeps them) | €0 |
