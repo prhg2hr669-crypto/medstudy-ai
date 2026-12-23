@@ -36,7 +36,7 @@ export default async function SubscriptionPage() {
         {paid ? '' : ' Anche il Professore AI non è ancora attivo, quindi le funzioni che lo richiedono sono indicate come «in arrivo».'}
       </Notice>
 
-      <div className="mb-6 grid gap-4 md:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         <Panel title={`Piano attuale: ${current.name}`} eyebrow="Utilizzo di questo mese">
           <div className="flex flex-col gap-4">
             <div>
@@ -58,7 +58,7 @@ export default async function SubscriptionPage() {
           </div>
         </Panel>
         <Panel title="Cosa resta gratuito, sempre" eyebrow="Incluso">
-          <ul className="grid gap-2 text-sm text-pearl-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 text-sm text-pearl-2 sm:grid-cols-2">
             {['Professore offline', 'HeartLab e BioLab', 'Ospedale virtuale', 'Quiz e flashcard', 'Orale con griglia', 'Piano e progressi'].map((f) => (
               <li key={f} className="flex items-center gap-2">
                 <Check className="size-4 text-ok" aria-hidden /> {f}
@@ -68,7 +68,7 @@ export default async function SubscriptionPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {PLAN_IDS.map((id) => {
           const plan = PLANS[id];
           const isCurrent = id === user.plan;

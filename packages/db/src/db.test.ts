@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyMigrations, createDatabase, toOrTsQuery, type DatabaseHandle } from './client';
@@ -13,6 +16,22 @@ afterAll(async () => {
 });
 
 describe('database', () => {
+  it('keeps its data in a folder that does not exist yet, as on a fresh clone', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'medstudy-db-'));
+    const dataDir = join(parent, '.data', 'pglite');
+    try {
+      const first = await createDatabase({ dataDir });
+      await first.db.insert(s.users).values({ email: 'anna@example.it', passwordHash: 'x', displayName: 'Anna' });
+      await first.close();
+      const again = await createDatabase({ dataDir });
+      const names = await again.db.select({ name: s.users.displayName }).from(s.users);
+      await again.close();
+      expect(names).toEqual([{ name: 'Anna' }]);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it('applies migrations once', async () => {
     expect(await applyMigrations(h.client)).toEqual([]);
   });

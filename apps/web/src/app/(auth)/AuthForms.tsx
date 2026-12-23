@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
-import { Button, Field, inputClass } from '@/components/ui';
+import { Button, Field, inlineLink, inputClass } from '@/components/ui';
 
 export function LoginForm() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function LoginForm() {
       </Button>
       <p className="text-center text-sm text-pearl-3">
         Non hai un account?{' '}
-        <Link href="/registrati" className="text-ice hover:underline">
+        <Link href="/registrati" className={inlineLink}>
           Registrati
         </Link>
       </p>
@@ -96,11 +96,11 @@ export function RegisterForm() {
         <input name="acceptTerms" type="checkbox" required className="mt-1 accent-[#58d5e8]" />
         <span>
           Ho letto i{' '}
-          <Link href="/termini" className="text-ice hover:underline" target="_blank">
+          <Link href="/termini" className={inlineLink} target="_blank">
             termini
           </Link>{' '}
           e l’
-          <Link href="/privacy" className="text-ice hover:underline" target="_blank">
+          <Link href="/privacy" className={inlineLink} target="_blank">
             informativa privacy
           </Link>
           .
@@ -120,7 +120,7 @@ export function RegisterForm() {
       </Button>
       <p className="text-center text-sm text-pearl-3">
         Hai già un account?{' '}
-        <Link href="/accedi" className="text-ice hover:underline">
+        <Link href="/accedi" className={inlineLink}>
           Accedi
         </Link>
       </p>

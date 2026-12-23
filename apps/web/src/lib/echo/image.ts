@@ -1,4 +1,4 @@
-import { prng, sectionMesh, type Vec3 } from './geometry';
+import { prng, sectionMesh } from './geometry';
 import { planeNormal, toImage, type ProbeFrame } from './probe';
 import type { EchoKind, EchoScene } from './scene';
 
@@ -27,26 +27,15 @@ export const DEFAULT_HALF_ANGLE = Math.PI / 4;
 export interface ImageChain {
   id: string;
   kind: EchoKind;
-  schematic: boolean;
   closed: boolean;
   /** x0, y0, x1, y1, … */
   xy: Float64Array;
 }
 
-/** A closed loop of a cut face, per structure, in the model frame (for the 3D scene). */
-export interface CapLoops {
-  id: string;
-  loops: Vec3[][];
-}
-
-/**
- * The section of the scene by the image plane of a transducer: chains in
- * image coordinates, and the closed loops of tissue for the 3D cut faces.
- */
-export function sectionWithCaps(scene: EchoScene, frame: ProbeFrame): { chains: ImageChain[]; caps: CapLoops[] } {
+/** The section of the scene by the image plane of a transducer, in image coordinates. */
+export function sectionInImage(scene: EchoScene, frame: ProbeFrame): ImageChain[] {
   const n = planeNormal(frame);
   const chains: ImageChain[] = [];
-  const caps = new Map<string, Vec3[][]>();
   for (const m of scene.meshes) {
     for (const c of sectionMesh(m, frame.position, n)) {
       const xy = new Float64Array(c.points.length * 2);
@@ -55,16 +44,11 @@ export function sectionWithCaps(scene: EchoScene, frame: ProbeFrame): { chains: 
         xy[i * 2] = x;
         xy[i * 2 + 1] = y;
       });
-      chains.push({ id: m.id, kind: m.kind, schematic: m.schematic, closed: c.closed, xy });
-      if (c.closed && m.kind !== 'vessel') caps.set(m.id, [...(caps.get(m.id) ?? []), c.points]);
+      chains.push({ id: m.id, kind: m.kind, closed: c.closed, xy });
     }
   }
-  return { chains, caps: [...caps].map(([id, loops]) => ({ id, loops })) };
+  return chains;
 }
-
-/** The section of the scene by the image plane of a transducer, in image coordinates. */
-export const sectionInImage = (scene: EchoScene, frame: ProbeFrame): ImageChain[] =>
-  sectionWithCaps(scene, frame).chains;
 
 /** Visits every segment of a chain (closing the loop when closed). */
 function eachSegment(c: ImageChain, f: (ax: number, ay: number, bx: number, by: number) => void) {
@@ -78,11 +62,13 @@ function eachSegment(c: ImageChain, f: (ax: number, ay: number, bx: number, by: 
 
 /* ───────────── B-mode ───────────── */
 
-/** Mean scattering of each kind of tissue, and the strength of its interfaces. */
-const BODY: Record<EchoKind, number> = { myocardium: 0.36, valve: 0.62, vessel: 0.5 };
-const INTERFACE: Record<EchoKind, number> = { myocardium: 0.55, valve: 0.95, vessel: 0.85 };
-/** Thickness of what an open chain stands for (a wall or a leaflet seen edge-on), cm. */
-const THIN: Record<EchoKind, number> = { myocardium: 0.14, valve: 0.12, vessel: 0.16 };
+/** Mean scattering of each kind of tissue, and the strength of its interfaces. Epicardial fat is darker than muscle (src.nguyen_fat_2009). */
+const BODY: Record<EchoKind, number> = { myocardium: 0.36, valve: 0.62, vessel: 0.5, fat: 0.13 };
+const INTERFACE: Record<EchoKind, number> = { myocardium: 0.55, valve: 0.95, vessel: 0.85, fat: 0.4 };
+/** Thickness of what an open chain stands for (a leaflet seen edge-on), cm. */
+const THIN: Record<EchoKind, number> = { myocardium: 0.14, valve: 0.12, vessel: 0.16, fat: 0.1 };
+/** Surfaces closer than this along a beam are met together, cm. */
+const TOGETHER = 0.05;
 
 export interface BModeOptions {
   width: number;
@@ -189,18 +175,16 @@ export function beamProfiles(chains: ImageChain[], sector: Sector, J: number, I:
   const owners = new Map<string, number>();
   const ownerKind: EchoKind[] = [];
   const ownerOf = (c: ImageChain) => {
-    const key = `${c.id}:${c.schematic ? 's' : 'm'}`;
-    let o = owners.get(key);
+    let o = owners.get(c.id);
     if (o === undefined) {
       o = owners.size;
-      owners.set(key, o);
+      owners.set(c.id, o);
       ownerKind.push(c.kind);
     }
     return o;
   };
   for (const c of chains) {
     const owner = ownerOf(c);
-    const fill = c.closed && c.kind !== 'vessel';
     eachSegment(c, (ax, ay, bx, by) => {
       if (ay <= 0.01 && by <= 0.01) return;
       if (ay <= 0.01 || by <= 0.01) {
@@ -230,7 +214,7 @@ export function beamProfiles(chains: ImageChain[], sector: Sector, J: number, I:
         const t = (ax * ey - ay * ex) / den;
         const s = (ax * dy - ay * dx) / den;
         if (s < 0 || s >= 1 || t <= 0) continue;
-        hits[j]!.push({ t, owner, closed: fill, kind: c.kind, facing: Math.abs(den) / elen });
+        hits[j]!.push({ t, owner, closed: c.closed, kind: c.kind, facing: Math.abs(den) / elen });
       }
     });
   }
@@ -239,6 +223,8 @@ export function beamProfiles(chains: ImageChain[], sector: Sector, J: number, I:
   const inside = new Int8Array(owners.size);
   for (let j = 0; j < J; j++) {
     const hs = hits[j]!.sort((a, b) => a.t - b.t);
+    /** How much of an echo each surface gives. */
+    const contrast = new Float32Array(hs.length);
     inside.fill(0);
     let level = 0;
     let at = 0;
@@ -247,23 +233,25 @@ export function beamProfiles(chains: ImageChain[], sector: Sector, J: number, I:
       for (let i = at; i < end; i++) E[j * I + i] = level;
       at = Math.max(at, end);
     };
-    for (const h of hs) {
-      fillTo(h.t);
-      if (h.closed) {
-        inside[h.owner] = inside[h.owner] ? 0 : 1;
-        level = 0;
-        for (let o = 0; o < inside.length; o++) if (inside[o]) level = Math.max(level, BODY[ownerKind[o]!]);
-      }
+    for (let h = 0, next = 0; h < hs.length; h = next) {
+      while (next < hs.length && (next === h || hs[next]!.t - hs[next - 1]!.t < TOGETHER)) next++;
+      fillTo(hs[h]!.t);
+      const before = level;
+      for (let k = h; k < next; k++) if (hs[k]!.closed) inside[hs[k]!.owner] = inside[hs[k]!.owner] ? 0 : 1;
+      level = 0;
+      for (let o = 0; o < inside.length; o++) if (inside[o]) level = Math.max(level, BODY[ownerKind[o]!]);
+      // Where one tissue goes on into another there is little or nothing to see.
+      contrast.fill(before && level ? Math.abs(before - level) / Math.max(before, level) : 1, h, next);
     }
     fillTo(depth);
     // Interfaces: specular, strongest when they face the beam.
-    for (const h of hs) {
-      const amp = INTERFACE[h.kind] * (0.2 + 0.8 * h.facing * h.facing);
+    hs.forEach((h, k) => {
+      const amp = contrast[k]! * INTERFACE[h.kind] * (0.2 + 0.8 * h.facing * h.facing);
       const half = h.closed ? 0.06 : THIN[h.kind] / 2;
       const i0 = Math.max(0, Math.floor((h.t - half) / dr));
       const i1 = Math.min(I - 1, Math.ceil((h.t + half) / dr));
       for (let i = i0; i <= i1; i++) E[j * I + i] = Math.max(E[j * I + i]!, amp);
-    }
+    });
   }
   return E;
 }
@@ -326,10 +314,8 @@ export function renderBMode(chains: ImageChain[], o: BModeOptions): BModeImage {
 
 /* ───────────── What the section shows ───────────── */
 
-const CHAMBERS = ['left_ventricle', 'right_ventricle', 'left_atrium', 'right_atrium'] as const;
-
-/** What can bound the cavity of each chamber on an image. */
-const CAVITY_WALLS: Record<(typeof CHAMBERS)[number], string[]> = {
+/** What can bound the space of the blood in each chamber and vessel on an image. */
+const CAVITY_WALLS: Record<string, string[]> = {
   left_ventricle: [
     'left_ventricle',
     'interventricular_septum',
@@ -350,17 +336,23 @@ const CAVITY_WALLS: Record<(typeof CHAMBERS)[number], string[]> = {
   ],
   left_atrium: ['left_atrium', 'mitral_valve', 'pulmonary_veins'],
   right_atrium: ['right_atrium', 'tricuspid_valve', 'superior_vena_cava', 'inferior_vena_cava', 'coronary_sinus'],
+  aorta: ['aorta', 'aortic_valve'],
+  pulmonary_trunk: ['pulmonary_trunk', 'pulmonary_valve'],
+  superior_vena_cava: ['superior_vena_cava'],
+  inferior_vena_cava: ['inferior_vena_cava'],
+  pulmonary_veins: ['pulmonary_veins'],
 };
+const HOLLOW = Object.keys(CAVITY_WALLS);
 
-const PRIORITY: Record<EchoKind, number> = { vessel: 1, myocardium: 2, valve: 4 };
+/** Where two overlap, the higher is on top. */
+const PRIORITY: Record<EchoKind, number> = { fat: 1, vessel: 2, myocardium: 3, valve: 5 };
 
 export interface ShownStructure {
   id: string;
   kind: EchoKind;
-  schematic: boolean;
-  /** Tissue area in the fan, cm² (walls, septum, valves; the lumen of vessels is not counted). */
+  /** Tissue area in the fan, cm² (walls, septum, valves; the space of the blood is not counted). */
   area: number;
-  /** Where its label goes, image cm: the middle of the cavity for chambers, on the tissue otherwise. */
+  /** Where its label goes, image cm: the middle of the cavity for chambers and vessels, on the tissue otherwise. */
   anchor: [number, number] | null;
 }
 
@@ -383,14 +375,14 @@ export function analyzeSection(chains: ImageChain[], sector: Sector, cell = 0.1)
   const owner = new Int16Array(nx * ny).fill(-1);
   const prio = new Int8Array(nx * ny);
   const ids: string[] = [];
-  const meta: { kind: EchoKind; schematic: boolean }[] = [];
+  const kinds: EchoKind[] = [];
   const indexOf = new Map<string, number>();
   const idx = (c: ImageChain) => {
     let k = indexOf.get(c.id);
     if (k === undefined) {
       k = ids.length;
       ids.push(c.id);
-      meta.push({ kind: c.kind, schematic: c.schematic });
+      kinds.push(c.kind);
       indexOf.set(c.id, k);
     }
     return k;
@@ -408,10 +400,10 @@ export function analyzeSection(chains: ImageChain[], sector: Sector, cell = 0.1)
   const byStructure = new Map<number, ImageChain[]>();
   for (const c of chains) {
     const k = idx(c);
-    if (c.closed && c.kind !== 'vessel') byStructure.set(k, [...(byStructure.get(k) ?? []), c]);
+    if (c.closed) byStructure.set(k, [...(byStructure.get(k) ?? []), c]);
   }
   for (const [k, cs] of byStructure) {
-    const p = PRIORITY[meta[k]!.kind] + (ids[k]!.startsWith('papillary') ? 1 : 0);
+    const p = PRIORITY[kinds[k]!] + (ids[k]!.startsWith('papillary') ? 1 : 0);
     for (let cy = 0; cy < ny; cy++) {
       const yc = (cy + 0.5) * cell;
       const xs: number[] = [];
@@ -430,7 +422,7 @@ export function analyzeSection(chains: ImageChain[], sector: Sector, cell = 0.1)
   /* Thin things (open chains, valve outlines, vessel walls): drawn along their segments. */
   for (const c of chains) {
     const k = idx(c);
-    if (c.closed && c.kind === 'myocardium') continue;
+    if (c.closed && (c.kind === 'myocardium' || c.kind === 'fat')) continue;
     const p = PRIORITY[c.kind];
     eachSegment(c, (ax, ay, bx, by) => {
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell * 0.5)));
@@ -445,13 +437,13 @@ export function analyzeSection(chains: ImageChain[], sector: Sector, cell = 0.1)
     for (let cx = 0; cx < nx; cx++)
       if (!inFan(x0 + (cx + 0.5) * cell, (cy + 0.5) * cell, sector)) owner[cy * nx + cx] = -2;
 
-  /* Cavities: a blood cell belongs to a chamber when its walls surround it. */
+  /* Cavities: a blood cell belongs to a chamber, or a vessel, when its walls surround it. */
   const cavity = new Int16Array(nx * ny).fill(-1);
   const DIRS = Array.from({ length: 8 }, (_, d) => [Math.cos((d * Math.PI) / 4), Math.sin((d * Math.PI) / 4)] as const);
   const maxSteps = Math.round(7 / cell);
   const best = new Map<number, { score: number; at: [number, number]; n: number }>();
-  const chamberIdx = CHAMBERS.map((id) => indexOf.get(id) ?? -1);
-  const wallSets = CHAMBERS.map((id) => new Set(CAVITY_WALLS[id].map((w) => indexOf.get(w) ?? -9)));
+  const hollowIdx = HOLLOW.map((id) => indexOf.get(id) ?? -1);
+  const wallSets = HOLLOW.map((id) => new Set(CAVITY_WALLS[id]!.map((w) => indexOf.get(w) ?? -9)));
   for (let cy = 1; cy < ny; cy += 2)
     for (let cx = 1; cx < nx; cx += 2) {
       if (owner[cy * nx + cx] !== -1) continue;
@@ -475,17 +467,17 @@ export function analyzeSection(chains: ImageChain[], sector: Sector, cell = 0.1)
       }
       let chosen = -1;
       let chosenOwn = 0;
-      CHAMBERS.forEach((_, q) => {
-        if (chamberIdx[q]! < 0) return;
+      HOLLOW.forEach((_, q) => {
+        if (hollowIdx[q]! < 0) return;
         const around = hitsBy.filter((h) => wallSets[q]!.has(h)).length;
-        const own = hitsBy.filter((h) => h === chamberIdx[q]).length;
+        const own = hitsBy.filter((h) => h === hollowIdx[q]).length;
         if (around >= 6 && own >= 2 && own > chosenOwn) {
           chosen = q;
           chosenOwn = own;
         }
       });
       if (chosen < 0) continue;
-      const k = chamberIdx[chosen]!;
+      const k = hollowIdx[chosen]!;
       for (const [ox, oy] of [
         [0, 0],
         [-1, 0],
@@ -536,12 +528,12 @@ export function analyzeSection(chains: ImageChain[], sector: Sector, cell = 0.1)
         }
       }
     }
-    structures.push({ id, kind: meta[k]!.kind, schematic: meta[k]!.schematic, area: area[k]!, anchor });
+    structures.push({ id, kind: kinds[k]!, area: area[k]!, anchor });
   });
   return { structures, grid: { cell, nx, ny, x0, owner, cavity }, ids };
 }
 
-/** The structure under a point of the image (cm), counting a chamber's cavity as the chamber. */
+/** The structure under a point of the image (cm), counting the blood in a chamber or a vessel as the chamber or the vessel. */
 export function structureAt(a: SectionAnalysis, x: number, y: number): string | null {
   const { cell, nx, ny, x0, owner, cavity } = a.grid;
   const cx = Math.floor((x - x0) / cell);

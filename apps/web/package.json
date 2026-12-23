@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests --dir src",
     "e2e": "playwright test --trace off",
-    "assets:heart": "tsx scripts/process-heart.ts",
+    "e2e:reference": "playwright test --project=reference --update-snapshots --trace off",
+    "assets:heart": "NODE_OPTIONS=--max-old-space-size=5000 tsx scripts/build-heart.ts",
     "assets:vendor": "node scripts/vendor-assets.mjs"
   },
   "dependencies": {

@@ -118,7 +118,7 @@ export function Onboarding({
         <section className="flex flex-col gap-5">
           <h1 className="font-serif text-4xl text-pearl">Che professore ti serve?</h1>
           <p className="text-pearl-2">La strategia cambia il modo in cui il Professore spiega e ti interroga. Puoi cambiarla in ogni conversazione.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {strategies.map((s) => (
               <button
                 key={s.id}
@@ -143,7 +143,7 @@ export function Onboarding({
           <Field label={`Tempo di studio al giorno: ${minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60 ? `${minutes % 60} min` : ''}` : `${minutes} min`}`}>
             <input type="range" min={15} max={300} step={15} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="accent-[#58d5e8]" />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Prossimo esame (facoltativo)">
               <select value={examSubject} onChange={(e) => setExamSubject(e.target.value)} className={inputClass}>
                 {subjects.map((s) => (

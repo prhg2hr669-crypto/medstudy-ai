@@ -7,23 +7,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import * as THREE from 'three';
 import { STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import { firstHit, pointedFrame, rankViews, type FreeViewMatch } from '@/lib/echo/free-probe';
-import { DEFAULT_HALF_ANGLE, renderBMode, sectionWithCaps, type ImageChain, type Sector } from '@/lib/echo/image';
+import { DEFAULT_HALF_ANGLE, renderBMode, sectionInImage, type ImageChain, type Sector } from '@/lib/echo/image';
 import { frameFor, type ProbeFrame } from '@/lib/echo/probe';
 import type { EchoScene } from '@/lib/echo/scene';
 import { rigFrame, type EchoRig, type EchoViewId } from '@/lib/echo/views';
 import type { Beat } from './beat';
 import type { BeatClock } from './clock';
-import {
-  SceneBoundary,
-  buildModel,
-  buildSection,
-  derive,
-  pick,
-  updateHeart,
-  type HeartModel,
-  type SectionObjects,
-} from './HeartScene';
 import { HEART_MODEL_URL } from './model-url';
+import { applyAppearance, pick } from './scene/appearance';
+import { updateHeart } from './scene/frame';
+import { developAsFilm } from './scene/light';
+import { buildModel, type HeartModel } from './scene/model';
+import { LEVELS, Pace, type Level } from './scene/quality';
+import { SceneBoundary } from './scene/SceneFallback';
+import { buildSection, type SectionObjects } from './scene/section';
+import { derive } from './scene/signals';
+import { useLevel, useStudio } from './scene/use-look';
 import { PANEL, drawPanel, wrapText, type PanelLine } from './xr-panel';
 import {
   followGrab,
@@ -55,6 +54,8 @@ const SECTION_EVERY = 1 / 12;
 const IMAGE_EVERY = 1 / 8;
 const IMAGE_W = 256;
 const IMAGE_H = 200;
+/** A headset draws the scene twice, at 72 frames a second or more, on the chip of a phone. */
+const IN_SESSION: Level = 'leggera';
 /** How far to each side the panels hang, in radii of the heart: a headset sees
  * wider than a browser window, so on a screen they sit closer in. */
 const PANEL_SIDE = { immersive: 2.1, screen: 1.5 };
@@ -152,28 +153,17 @@ function faceViewer(group: THREE.Object3D, camera: THREE.Camera) {
   group.rotation.y = Math.atan2(camera.position.x - group.position.x, camera.position.z - group.position.z);
 }
 
-function Lights() {
-  return (
-    <>
-      <ambientLight intensity={0.4} />
-      <hemisphereLight args={['#dceeff', '#2b1620', 0.9]} />
-      <directionalLight position={[1.6, 2.4, 1.8]} intensity={2.1} />
-      <directionalLight position={[-1.8, -0.4, -1.2]} intensity={1.1} color="#58d5e8" />
-    </>
-  );
-}
-
 /** Two rings on the floor under the heart: in a headset they say where it hangs and how far off it is. */
 function Floor({ anchor }: { anchor: RefObject<THREE.Group | null> }) {
   return (
     <group ref={anchor} rotation={[-Math.PI / 2, 0, 0]}>
       <mesh>
         <ringGeometry args={[0.54, 0.56, 64]} />
-        <meshBasicMaterial color="#58d5e8" transparent opacity={0.28} depthWrite={false} />
+        <meshBasicMaterial color="#58d5e8" transparent opacity={0.28} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh>
         <ringGeometry args={[0.96, 0.975, 64]} />
-        <meshBasicMaterial color="#58d5e8" transparent opacity={0.12} depthWrite={false} />
+        <meshBasicMaterial color="#58d5e8" transparent opacity={0.12} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -250,7 +240,7 @@ function EchoPanel({
     <group ref={anchor}>
       <mesh>
         <planeGeometry args={[w + 0.02, h + 0.02]} />
-        <meshBasicMaterial color="#070b10" />
+        <meshBasicMaterial color="#070b10" toneMapped={false} />
       </mesh>
       <mesh position={[0, 0, 0.001]}>
         <planeGeometry args={[w, h]} />
@@ -327,11 +317,16 @@ function Room({
   ghost,
   flow,
   mode,
-}: Omit<HeartRoomProps, 'store' | 'className'> & { mode: XrMode }) {
+  level,
+}: Omit<HeartRoomProps, 'store' | 'className'> & {
+  mode: XrMode;
+  level: Level;
+}) {
   const gltf = useGLTF(HEART_MODEL_URL, false, true);
   const model: HeartModel = useMemo(() => buildModel(gltf.scene), [gltf.scene]);
   const derived = useMemo(() => (beat ? derive(beat) : null), [beat]);
   const inputs = useXRInputSourceStates();
+  const pace = useRef(new Pace());
 
   const holder = useRef<THREE.Group>(null);
   const infoAt = useRef<THREE.Group>(null);
@@ -344,12 +339,12 @@ function Room({
   /** Where a click (or a snap to a standard view) put the transducer on a screen; model frame. */
   const pointed = useRef<ProbeFrame | null>(null);
   const lastFrame = useRef('');
-  const mem = useRef<{ prevT: number | null }>({ prevT: null });
   const clipPlane = useMemo(() => new THREE.Plane(), []);
   const statusDue = useRef(0);
   const sectionDue = useRef(0);
 
   const [section, setSection] = useState<SectionObjects | null>(null);
+  const light = useStudio(model, mode === 'screen' ? level : IN_SESSION, !!section);
   const [chains, setChains] = useState<ImageChain[] | null>(null);
   const sector = useMemo<Sector>(() => ({ depth, halfAngle: DEFAULT_HALF_ANGLE }), [depth]);
 
@@ -370,11 +365,12 @@ function Room({
     return () => current.dispose();
   }, [section]);
 
-  // The heart is cut open only while the transducer is on it.
+  // The heart is cut open only while the transducer is on it, and then its walls are solid, to be read against the image.
+  const cut = section ? clipPlane : null;
+  const shells = ghost && !cut;
   useEffect(() => {
-    const planes = section ? [clipPlane] : null;
-    for (const n of model.nodes.values()) n.material.clippingPlanes = planes;
-  }, [model, section, clipPlane]);
+    applyAppearance(model, { ghost: shells, flow, selected, cut });
+  }, [model, shells, flow, selected, cut]);
 
   useEffect(() => {
     if (recall === 0) return;
@@ -418,11 +414,7 @@ function Room({
     floorAt.current?.position.set(pose.position.x, mode === 'screen' ? pose.position.y - 0.42 : 0.002, pose.position.z);
 
     /* 3. The heart itself: chambers, valves, conduction, flow. */
-    updateHeart(
-      model,
-      { beat: beat ?? null, clock: clock ?? null, derived, selected, hovered: null, flash: null, flashAge: 0, flow },
-      mem.current,
-    );
+    updateHeart(model, { beat: beat ?? null, clock: clock ?? null, derived, selected, hovered: null, flash: null, flashAge: 0, flow });
 
     /* 4. The transducer, a dozen times a second: the cut is cheap, the image is not. */
     sectionDue.current -= dt;
@@ -442,18 +434,8 @@ function Room({
       if (key !== lastFrame.current) {
         lastFrame.current = key;
         if (frame && probeInReach(frame, [model.center.x, model.center.y, model.center.z])) {
-          const cut = sectionWithCaps(echo.scene, frame);
-          setChains(cut.chains);
-          setSection(
-            buildSection({
-              probe: frame,
-              depth,
-              halfAngle: DEFAULT_HALF_ANGLE,
-              clip: true,
-              align: false,
-              caps: cut.caps.map((c) => ({ id: c.id, loops: c.loops })),
-            }),
-          );
+          setChains(sectionInImage(echo.scene, frame));
+          setSection(buildSection({ probe: frame, depth, halfAngle: DEFAULT_HALF_ANGLE, clip: true, align: false }));
           onView(rankViews(echo.rig, frame)[0] ?? null);
         } else {
           setSection(null);
@@ -463,6 +445,9 @@ function Room({
       }
     }
     if (section) clipPlane.copy(section.plane).applyMatrix4(model.root.matrixWorld);
+    // In a session the lamps stay where they are in the room, while the viewer walks around the heart.
+    light.current?.follow(mode === 'screen' ? state.camera.quaternion : null, pose.position, pose.scale);
+    if (mode === 'screen') pace.current.tick(dt, state.gl);
 
     /* 5. What the page outside the canvas needs to know. */
     statusDue.current -= dt;
@@ -489,7 +474,6 @@ function Room({
 
   return (
     <>
-      <Lights />
       {mode !== 'immersive-ar' ? <Floor anchor={floorAt} /> : null}
       <group ref={holder}>
         <group position={model.center.clone().negate()}>
@@ -506,7 +490,7 @@ function Room({
                 }
                 return;
               }
-              onSelect(pick(model, e.intersections, ghost));
+              onSelect(pick(model, e.intersections, cut));
             }}
           />
           {section ? <primitive object={section.group} /> : null}
@@ -589,27 +573,35 @@ export function HeartRoom({ store, className, onReady, ...props }: HeartRoomProp
   const [mode, setMode] = useState<XrMode>('screen');
   const at = useMemo(() => startPose('screen').position.clone(), []);
   const onModeChange = useCallback((m: XrMode) => setMode(m), []);
+  const { level, setRenderer } = useLevel();
   const { onSelect } = props;
   const missed = useCallback(() => onSelect(null), [onSelect]);
   return (
     <div className={className}>
       <SceneBoundary fallback={<RoomFallback />}>
         <Canvas
-          dpr={[1, 2]}
+          dpr={[1, level ? LEVELS[level].dpr : 1]}
           camera={{ fov: 50, near: 0.02, far: 60 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          shadows="percentage"
           onCreated={({ gl }) => {
-            gl.localClippingEnabled = true;
+            developAsFilm(gl);
+            setRenderer(gl);
           }}
           onPointerMissed={missed}
+          role="img"
           aria-label="Il cuore nella stanza: trascina per girarci intorno, clic per selezionare una struttura"
         >
           <XR store={store}>
             <ModeWatch onChange={onModeChange} />
             <Origin />
             <ScreenControls at={at} recall={props.recall} />
-            <Room {...props} mode={mode} />
-            <FirstFrame onReady={onReady} />
+            {level ? (
+              <>
+                <Room {...props} mode={mode} level={level} />
+                <FirstFrame onReady={onReady} />
+              </>
+            ) : null}
           </XR>
         </Canvas>
       </SceneBoundary>

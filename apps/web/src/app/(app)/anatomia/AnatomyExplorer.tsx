@@ -3,12 +3,14 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Check, Eye, EyeOff, Focus, LoaderCircle, RotateCcw, Search, Tags, Target, Trophy, X } from 'lucide-react';
+import { Check, Eye, EyeOff, Focus, LoaderCircle, Search, Tags, Target, Trophy, X } from 'lucide-react';
 import { ANATOMY_STRUCTURES, LAYER_LABELS, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import { api } from '@/lib/api';
 import type { ReviewMark } from '@/lib/review';
+import { LookMenu, SceneToggle, useLook, useMargins, ViewButtons } from '@/components/heart/SceneControls';
 import { StructureInfo } from '@/components/heart/StructureInfo';
-import { VIEW_LABELS, type AnatomyLayer, type SceneFlash, type SceneView, type ViewName } from '@/components/heart/views';
+import { useTransparency } from '@/components/heart/use-transparency';
+import type { AnatomyLayer, SceneFlash, SceneView } from '@/components/heart/views';
 import { Button, PageHeader, PrototypeBadge, ReviewSummary, cx, inputClass } from '@/components/ui';
 
 const HeartScene = dynamic(() => import('@/components/heart/HeartScene'), {
@@ -46,7 +48,9 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
   const [view, setView] = useState<SceneView | null>(initialStructure ? { focus: initialStructure, nonce: 1 } : null);
   const [hidden, setHidden] = useState<ReadonlySet<AnatomyLayer>>(new Set());
   const [isolated, setIsolated] = useState<string[] | null>(null);
-  const [ghost, setGhost] = useState(false);
+  const inside = useTransparency(initialStructure ? [initialStructure] : []);
+  const look = useLook();
+  const margins = useMargins('below');
   const [allLabels, setAllLabels] = useState(false);
   const [query, setQuery] = useState('');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -64,6 +68,8 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
 
   const select = (id: string | null, focus = true) => {
     setSelected(id);
+    // From the list, what is hidden by the walls has to be shown; in the scene one picks what one sees.
+    if (focus) inside.reveal(id ? [id] : []);
     if (!id) return;
     const layer = STRUCTURE_BY_ID.get(id)!.layer;
     if (hidden.has(layer)) setHidden((h) => new Set([...h].filter((l) => l !== layer)));
@@ -85,6 +91,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
     setQuiz({ targets, index: 0, attempts: 0, wrong: null, revealed: false, results: [] });
     setSelected(null);
     setIsolated(null);
+    inside.reveal([]);
     setView({ name: 'hero', nonce: nonce() });
   };
 
@@ -112,6 +119,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
     if (attempts >= 3) {
       record(target, false, attempts);
       setSelected(target);
+      inside.reveal([target]);
       setView({ focus: target, nonce: nonce() });
       setQuiz({ ...quiz, attempts, wrong: id, revealed: true, results: [...quiz.results, { id: target, found: false, attempts }] });
     } else {
@@ -127,7 +135,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
       <PageHeader
         eyebrow="Anatomia 3D"
         title="Il cuore, struttura per struttura."
-        description="Camere, valvole e muscoli papillari vengono da un atlante anatomico reale; vasi, coronarie e sistema di conduzione sono schemi dichiarati. Esplora per strati, leggi i rapporti, poi mettiti alla prova."
+        description="Camere, valvole, vasi e coronarie vengono da un atlante anatomico reale; conduzione, grasso e rami minori sono schemi dichiarati. Esplora per strati, leggi i rapporti, poi mettiti alla prova."
         actions={
           <>
             <PrototypeBadge>Atlante HRA + schemi</PrototypeBadge>
@@ -135,7 +143,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_340px]">
         {/* Structure browser */}
         <section className="panel order-3 flex max-h-[min(72vh,680px)] flex-col overflow-hidden lg:order-1" aria-label="Strutture">
           <div className="border-b border-hairline p-3">
@@ -202,45 +210,32 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
               onSelect={(id) => (quiz && !finished ? answer(id) : select(id, false))}
               hiddenLayers={hidden}
               isolated={isolated}
-              ghost={ghost}
+              ghost={inside.on}
+              colours={look.colours}
               labels={quiz && !finished ? (quiz.revealed ? 'selected' : 'none') : allLabels ? 'all' : 'selected'}
               view={view}
               flash={flash}
+              margins={margins}
               className="absolute inset-0"
             />
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <ToolbarToggle on={ghost} onClick={() => setGhost((g) => !g)} label="Trasparenza" icon={<Eye className="size-3.5" aria-hidden />} />
-              <ToolbarToggle
+              <SceneToggle
+                on={inside.on}
+                onClick={() => inside.set(!inside.on)}
+                label="Trasparenza"
+                title="Pareti trasparenti: mostra valvole e sistema di conduzione"
+                icon={<Eye className="size-3.5" aria-hidden />}
+              />
+              <SceneToggle
                 on={allLabels}
                 onClick={() => setAllLabels((l) => !l)}
                 label="Tutte le etichette"
                 icon={<Tags className="size-3.5" aria-hidden />}
                 disabled={!!quiz && !finished}
               />
+              <LookMenu {...look.menu} />
             </div>
-            <div className="absolute right-3 bottom-7 flex flex-wrap justify-end gap-1">
-              {(Object.keys(VIEW_LABELS) as Exclude<ViewName, 'hero'>[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  title={VIEW_LABELS[v].label}
-                  aria-label={VIEW_LABELS[v].label}
-                  onClick={() => setView({ name: v, nonce: nonce() })}
-                  className="rounded-[var(--radius-control)] border border-hairline bg-canvas/70 px-2 py-1 text-[11px] text-pearl-2 backdrop-blur hover:border-ice/40 hover:text-pearl"
-                >
-                  {VIEW_LABELS[v].short}
-                </button>
-              ))}
-              <button
-                type="button"
-                title="Vista iniziale"
-                aria-label="Vista iniziale"
-                onClick={() => setView({ name: 'hero', nonce: nonce() })}
-                className="rounded-[var(--radius-control)] border border-hairline bg-canvas/70 px-2 py-1 text-pearl-2 backdrop-blur hover:border-ice/40 hover:text-pearl"
-              >
-                <RotateCcw className="size-3" aria-hidden />
-              </button>
-            </div>
+            <ViewButtons place="below" onView={(name) => setView({ name, nonce: nonce() })} />
             {target ? (
               <div className="absolute top-14 left-1/2 w-[min(92%,26rem)] -translate-x-1/2 rounded-[var(--radius-card)] border border-ice/35 bg-canvas/90 px-4 py-3 text-center shadow-xl backdrop-blur" aria-live="polite">
                 <div className="eyebrow">
@@ -308,7 +303,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
               <section className="panel p-5">
                 {selected ? (
                   <>
-                    <StructureInfo id={selected} onClose={() => setSelected(null)} links="heartlab" review={marks[selected] ?? null} />
+                    <StructureInfo id={selected} onClose={() => select(null)} links="heartlab" review={marks[selected] ?? null} />
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => setIsolated([selected])}>
                         <Focus className="size-4" aria-hidden /> Isola
@@ -348,25 +343,6 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
         </aside>
       </div>
     </>
-  );
-}
-
-function ToolbarToggle({ on, onClick, label, icon, disabled }: { on: boolean; onClick: () => void; label: string; icon: React.ReactNode; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      disabled={disabled}
-      title={label}
-      className={cx(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs backdrop-blur transition-colors disabled:opacity-40',
-        on ? 'border-ice/40 bg-ice/10 text-ice' : 'border-hairline bg-canvas/70 text-pearl-3 hover:text-pearl',
-      )}
-    >
-      {icon}
-      <span className="hidden sm:inline">{label}</span>
-    </button>
   );
 }
 

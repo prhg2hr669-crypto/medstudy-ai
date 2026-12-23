@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { ArrowDown, ArrowUp, Check } from 'lucide-react';
 import { PHASES, PHASE_LABELS_IT, REFERENCE_RANGES, timingFor, type Phase, type Sample } from '@medstudy/physio';
 import { SAMPLE_DT, heartSoundTimes, type Beat, type BeatEvent } from './beat';
@@ -110,13 +110,28 @@ function useClockCursor(clock: BeatClock, apply: (t: number) => void) {
 
 /* ───────────── Wiggers diagram ───────────── */
 
-const W = 600;
+/** The width the diagram is drawn for; it grows with the page, and a screen narrower than this gets one drawn for it. */
+const WIDE = 600;
+const NARROW = 520;
 const L = 46;
 const R = 12;
-const PW = W - L - R;
 const TOP = 26;
 const PANELS = { pressure: 168, volume: 76, ecg: 64, sounds: 38 } as const;
 const GAP = 16;
+
+/** Shrinking the drawing with the screen would leave a phone with letters of 5 px: there it is drawn as wide as the page, one unit for each pixel. */
+function useDrawnWidth(place: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(WIDE);
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(([entry]) => {
+      const room = Math.round(entry!.contentRect.width);
+      if (room) setWidth(room < NARROW ? room : WIDE);
+    });
+    watch.observe(place.current!);
+    return () => watch.disconnect();
+  }, [place]);
+  return width;
+}
 
 export function WiggersDiagram({
   beat,
@@ -133,6 +148,9 @@ export function WiggersDiagram({
   const d = useDisplay(beat);
   const cursor = useRef<SVGGElement>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const place = useRef<HTMLElement>(null);
+  const W = useDrawnWidth(place);
+  const PW = W - L - R;
   const [hover, setHover] = useState<number | null>(null);
   const dragging = useRef(false);
 
@@ -181,7 +199,8 @@ export function WiggersDiagram({
     }
 
     const xTicks: number[] = [];
-    for (let t = 0; t <= d.P + 1e-9; t += 0.1) xTicks.push(t);
+    const every = (PW / d.P) * 0.1 < 26 ? 0.2 : 0.1;
+    for (let t = 0; t <= d.P + 1e-9; t += every) xTicks.push(t);
     const pTicks: number[] = [];
     for (let p = 0; p <= pMax; p += 40) pTicks.push(p);
 
@@ -208,7 +227,7 @@ export function WiggersDiagram({
       sounds,
       closures,
     };
-  }, [d, beat]);
+  }, [d, beat, PW]);
 
   useClockCursor(clock, (t) => {
     cursor.current?.setAttribute('transform', `translate(${g.xOf(d.tauOf(t)).toFixed(1)} 0)`);
@@ -222,123 +241,124 @@ export function WiggersDiagram({
   const hoverSample = hover === null ? null : d.ordered[Math.min(d.ordered.length - 1, Math.round(hover / SAMPLE_DT))]!;
 
   return (
-    <figure className="relative">
+    <figure ref={place} className="relative">
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-pearl-2" aria-hidden>
         <LegendLine color={SERIES.aorta} label="Pressione aortica" />
         <LegendLine color={SERIES.lv} label="Ventricolo sinistro" />
         <LegendLine color={SERIES.la} label="Atrio sinistro" />
       </div>
-      <div className="overflow-x-auto">
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${W} ${g.height}`}
-          className="w-full min-w-[520px] touch-none select-none"
-          role="img"
-          aria-label={`Diagramma di Wiggers di un battito a ${fmt(beat.metrics.hr)} bpm: pressioni aortica, ventricolare e atriale sinistre, volume del ventricolo sinistro, ECG e toni cardiaci. Trascina per spostarti nel ciclo.`}
-          onPointerMove={(e) => {
-            const tau = tauAt(e);
-            setHover(tau);
-            if (dragging.current) onScrub?.(d.tOf(tau));
-          }}
-          onPointerLeave={() => setHover(null)}
-          onPointerDown={(e) => {
-            dragging.current = true;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            onScrub?.(d.tOf(tauAt(e)));
-          }}
-          onPointerUp={() => {
-            dragging.current = false;
-          }}
-        >
-          {/* Phase bands and numbers */}
-          {d.phases.map((p, i) => (
-            <g key={`${p.phase}-${i}`}>
-              {PHASES.indexOf(p.phase) % 2 === 0 ? (
-                <rect x={g.xOf(p.start)} y={TOP - 18} width={Math.max(0, g.xOf(p.end) - g.xOf(p.start))} height={g.height - TOP - 6} fill={INK.band} />
-              ) : null}
-              {g.xOf(p.end) - g.xOf(p.start) > 12 ? (
-                <text x={(g.xOf(p.start) + g.xOf(p.end)) / 2} y={TOP - 6} textAnchor="middle" fontSize="10" fill={INK.axis}>
-                  {PHASES.indexOf(p.phase) + 1}
-                  <title>{PHASE_LABELS_IT[p.phase]}</title>
-                </text>
-              ) : null}
-            </g>
-          ))}
-
-          {/* Pressure panel */}
-          <PanelTitle y={g.pTop + 11} label="Pressioni (mmHg)" />
-          {g.pTicks.map((p) => (
-            <g key={p}>
-              <line x1={L} x2={W - R} y1={g.py(p)} y2={g.py(p)} stroke={INK.grid} />
-              <text x={L - 6} y={g.py(p) + 3.5} textAnchor="end" fontSize="10" fill={INK.axis}>
-                {p}
+      <svg
+        ref={svg}
+        viewBox={`0 0 ${W} ${g.height}`}
+        className="w-full touch-pan-y select-none"
+        role="img"
+        aria-label={`Diagramma di Wiggers di un battito a ${fmt(beat.metrics.hr)} bpm: pressioni aortica, ventricolare e atriale sinistre, volume del ventricolo sinistro, ECG e toni cardiaci. Trascina per spostarti nel ciclo.`}
+        onPointerMove={(e) => {
+          const tau = tauAt(e);
+          setHover(tau);
+          if (dragging.current) onScrub?.(d.tOf(tau));
+        }}
+        onPointerLeave={() => setHover(null)}
+        // A finger that comes down may be about to scroll the page: it moves the heart once it slides along the cycle, or is lifted in place.
+        onPointerDown={(e) => {
+          dragging.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          if (e.pointerType !== 'touch') onScrub?.(d.tOf(tauAt(e)));
+        }}
+        onPointerUp={(e) => {
+          if (e.pointerType === 'touch') onScrub?.(d.tOf(tauAt(e)));
+          dragging.current = false;
+        }}
+        onPointerCancel={() => {
+          dragging.current = false;
+          setHover(null);
+        }}
+      >
+        {/* Phase bands and numbers */}
+        {d.phases.map((p, i) => (
+          <g key={`${p.phase}-${i}`}>
+            {PHASES.indexOf(p.phase) % 2 === 0 ? (
+              <rect x={g.xOf(p.start)} y={TOP - 18} width={Math.max(0, g.xOf(p.end) - g.xOf(p.start))} height={g.height - TOP - 6} fill={INK.band} />
+            ) : null}
+            {g.xOf(p.end) - g.xOf(p.start) > 12 ? (
+              <text x={(g.xOf(p.start) + g.xOf(p.end)) / 2} y={TOP - 6} textAnchor="middle" fontSize="10" fill={INK.axis}>
+                {PHASES.indexOf(p.phase) + 1}
+                <title>{PHASE_LABELS_IT[p.phase]}</title>
               </text>
-            </g>
-          ))}
-          {d.events
-            .filter((e) => EVENT_LABELS[e.type])
-            .map((e, i) => (
-              <g key={`${e.type}-${i}`}>
-                <line x1={g.xOf(e.tau)} x2={g.xOf(e.tau)} y1={g.pTop + 14} y2={g.sTop + PANELS.sounds} stroke="rgb(234 243 250 / 0.22)" strokeDasharray="2 3" />
-                <text x={g.xOf(e.tau) + 3} y={g.pTop + 22} fontSize="9.5" fill={INK.title}>
-                  {EVENT_LABELS[e.type]!.short}
-                  <title>{EVENT_LABELS[e.type]!.long}</title>
-                </text>
-              </g>
-            ))}
-          <path d={g.la} fill="none" stroke={SERIES.la} strokeWidth="2" strokeLinejoin="round" />
-          <path d={g.ao} fill="none" stroke={SERIES.aorta} strokeWidth="2" strokeLinejoin="round" />
-          <path d={g.lv} fill="none" stroke={SERIES.lv} strokeWidth="2" strokeLinejoin="round" />
-
-          {/* LV volume */}
-          <PanelTitle y={g.vTop + 2} label="Volume ventricolare sinistro (mL)" />
-          {[g.vMin, g.vMax].map((v) => (
-            <g key={v}>
-              <line x1={L} x2={W - R} y1={g.vy(v)} y2={g.vy(v)} stroke={INK.grid} />
-              <text x={L - 6} y={g.vy(v) + 3.5} textAnchor="end" fontSize="10" fill={INK.axis}>
-                {v}
-              </text>
-            </g>
-          ))}
-          <path d={g.vol} fill="none" stroke={SERIES.lv} strokeWidth="2" strokeLinejoin="round" />
-
-          {/* ECG */}
-          <PanelTitle y={g.eTop + 2} label="ECG sintetico (derivazione II, mV)" />
-          <line x1={L} x2={W - R} y1={g.ey(0)} y2={g.ey(0)} stroke={INK.grid} />
-          <text x={L - 6} y={g.ey(0) + 3.5} textAnchor="end" fontSize="10" fill={INK.axis}>
-            0
-          </text>
-          <path d={g.ecg} fill="none" stroke={INK.ecg} strokeWidth="1.6" strokeLinejoin="round" />
-
-          {/* Heart sounds */}
-          <PanelTitle y={g.sTop + 2} label="Toni cardiaci (tempi dal modello, forma schematica)" />
-          <path d={g.sounds} fill="none" stroke={INK.axis} strokeWidth="1.2" />
-          {g.closures.map((e) => (
-            <text key={e.type} x={g.xOf(e.tau) + 4} y={g.sTop + PANELS.sounds - 2} fontSize="10" fill={INK.title}>
-              {e.type === 's1' ? 'S1' : 'S2'}
-            </text>
-          ))}
-
-          {/* Time axis */}
-          {g.xTicks.map((t) => (
-            <text key={t} x={g.xOf(t)} y={g.height - 8} textAnchor="middle" fontSize="10" fill={INK.axis}>
-              {fmt(t, 1)}
-            </text>
-          ))}
-          <text x={W - R} y={g.height - 8} textAnchor="end" fontSize="10" fill={INK.axis}>
-            s
-          </text>
-
-          {/* Hover crosshair */}
-          {hover !== null ? <line x1={g.xOf(hover)} x2={g.xOf(hover)} y1={TOP - 18} y2={g.height - 22} stroke="rgb(234 243 250 / 0.35)" /> : null}
-
-          {/* Clock cursor */}
-          <g ref={cursor}>
-            <line x1={0} x2={0} y1={TOP - 18} y2={g.height - 22} stroke="#58d5e8" strokeWidth="1.5" />
-            <circle cx={0} cy={TOP - 18} r={3} fill="#58d5e8" />
+            ) : null}
           </g>
-        </svg>
-      </div>
+        ))}
+
+        {/* Pressure panel */}
+        <PanelTitle y={g.pTop + 11} label="Pressioni (mmHg)" />
+        {g.pTicks.map((p) => (
+          <g key={p}>
+            <line x1={L} x2={W - R} y1={g.py(p)} y2={g.py(p)} stroke={INK.grid} />
+            <text x={L - 6} y={g.py(p) + 3.5} textAnchor="end" fontSize="10" fill={INK.axis}>
+              {p}
+            </text>
+          </g>
+        ))}
+        {d.events
+          .filter((e) => EVENT_LABELS[e.type])
+          .map((e, i) => (
+            <g key={`${e.type}-${i}`}>
+              <line x1={g.xOf(e.tau)} x2={g.xOf(e.tau)} y1={g.pTop + 14} y2={g.sTop + PANELS.sounds} stroke="rgb(234 243 250 / 0.22)" strokeDasharray="2 3" />
+              <text x={g.xOf(e.tau) + 3} y={g.pTop + 22} fontSize="9.5" fill={INK.title}>
+                {EVENT_LABELS[e.type]!.short}
+                <title>{EVENT_LABELS[e.type]!.long}</title>
+              </text>
+            </g>
+          ))}
+        <path d={g.la} fill="none" stroke={SERIES.la} strokeWidth="2" strokeLinejoin="round" />
+        <path d={g.ao} fill="none" stroke={SERIES.aorta} strokeWidth="2" strokeLinejoin="round" />
+        <path d={g.lv} fill="none" stroke={SERIES.lv} strokeWidth="2" strokeLinejoin="round" />
+
+        {/* LV volume */}
+        <PanelTitle y={g.vTop + 2} label="Volume ventricolare sinistro (mL)" />
+        {[g.vMin, g.vMax].map((v) => (
+          <g key={v}>
+            <line x1={L} x2={W - R} y1={g.vy(v)} y2={g.vy(v)} stroke={INK.grid} />
+            <text x={L - 6} y={g.vy(v) + 3.5} textAnchor="end" fontSize="10" fill={INK.axis}>
+              {v}
+            </text>
+          </g>
+        ))}
+        <path d={g.vol} fill="none" stroke={SERIES.lv} strokeWidth="2" strokeLinejoin="round" />
+
+        {/* ECG */}
+        <PanelTitle y={g.eTop + 2} label="ECG sintetico (derivazione II, mV)" />
+        <line x1={L} x2={W - R} y1={g.ey(0)} y2={g.ey(0)} stroke={INK.grid} />
+        <text x={L - 6} y={g.ey(0) + 3.5} textAnchor="end" fontSize="10" fill={INK.axis}>
+          0
+        </text>
+        <path d={g.ecg} fill="none" stroke={INK.ecg} strokeWidth="1.6" strokeLinejoin="round" />
+
+        {/* Heart sounds */}
+        <PanelTitle y={g.sTop + 2} label="Toni cardiaci (tempi dal modello, forma schematica)" />
+        <path d={g.sounds} fill="none" stroke={INK.axis} strokeWidth="1.2" />
+        {g.closures.map((e) => (
+          <text key={e.type} x={g.xOf(e.tau) + 4} y={g.sTop + PANELS.sounds - 2} fontSize="10" fill={INK.title}>
+            {e.type === 's1' ? 'S1' : 'S2'}
+          </text>
+        ))}
+
+        {/* Time axis */}
+        {g.xTicks.map((t, i) => (
+          <text key={t} x={g.xOf(t)} y={g.height - 8} textAnchor="middle" fontSize="10" fill={INK.axis}>
+            {i ? fmt(t, 1) : '0 s'}
+          </text>
+        ))}
+
+        {/* Hover crosshair */}
+        {hover !== null ? <line x1={g.xOf(hover)} x2={g.xOf(hover)} y1={TOP - 18} y2={g.height - 22} stroke="rgb(234 243 250 / 0.35)" /> : null}
+
+        {/* Clock cursor */}
+        <g ref={cursor}>
+          <line x1={0} x2={0} y1={TOP - 18} y2={g.height - 22} stroke="#58d5e8" strokeWidth="1.5" />
+          <circle cx={0} cy={TOP - 18} r={3} fill="#58d5e8" />
+        </g>
+      </svg>
       {hover !== null && hoverSample ? (
         <div
           className="pointer-events-none absolute top-10 z-10 w-52 rounded-[var(--radius-control)] border border-hairline-strong bg-canvas/95 px-3 py-2 text-xs shadow-xl backdrop-blur"
@@ -390,7 +410,7 @@ function TipRow({ color, label, value }: { color: string; label: string; value: 
 function EventsTable({ beat, display }: { beat: Beat; display: Display }) {
   const rows = display.events.filter((e) => EVENT_LABELS[e.type]);
   return (
-    <div className="mt-4 grid gap-4 md:grid-cols-2">
+    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
       <table className="w-full text-left text-xs">
         <caption className="mb-2 text-left text-pearl-2">Eventi valvolari del cuore sinistro</caption>
         <thead className="text-pearl-3">

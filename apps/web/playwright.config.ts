@@ -10,12 +10,14 @@ import { join } from 'node:path';
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const BASE_URL = `http://localhost:${PORT}`;
 const DATA_DIR = process.env.E2E_DATA_DIR ?? join(tmpdir(), 'medstudy-e2e-db');
-export const STUDENT_STATE = 'e2e/.auth/student.json';
+// One file per port, so that two runs can go side by side (E2E_PORT and E2E_DATA_DIR).
+export const STUDENT_STATE = `e2e/.auth/student-${PORT}.json`;
 
 export default defineConfig({
   testDir: './e2e',
   timeout: 120_000,
-  expect: { timeout: 20_000 },
+  expect: { timeout: 20_000, toHaveScreenshot: { stylePath: './e2e/heart-reference.css', maxDiffPixels: 100 } },
+  snapshotPathTemplate: '{testDir}/reference/{arg}{ext}',
   // One server, one database: tests that write (quiz, cases) run one after another.
   workers: 1,
   fullyParallel: false,
@@ -44,6 +46,18 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Pixel 7'], storageState: STUDENT_STATE },
     },
+    {
+      // One column, so the heart has the full width and nothing of it is out of frame.
+      name: 'reference',
+      testMatch: /heart-reference\.spec\.ts/,
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 760, height: 900 },
+        storageState: STUDENT_STATE,
+        contextOptions: { reducedMotion: 'reduce' },
+      },
+    },
   ],
   webServer: {
     command: 'node e2e/serve.mjs',
@@ -57,8 +71,8 @@ export default defineConfig({
       MEDSTUDY_DATA_DIR: DATA_DIR,
       // Plain http on localhost: the session cookie cannot be Secure here.
       MEDSTUDY_INSECURE_COOKIES: '1',
-      // The review test signs up this admin (e2e/review.spec.ts).
-      MEDSTUDY_ADMIN_EMAILS: 'admin.e2e@medstudy.test',
+      // The review test takes the administrator's role with this code (e2e/review.spec.ts).
+      MEDSTUDY_ADMIN_CODE: 'codice-delle-prove-nel-browser',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

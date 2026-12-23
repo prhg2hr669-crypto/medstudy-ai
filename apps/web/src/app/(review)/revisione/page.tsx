@@ -4,7 +4,7 @@ import { Download } from 'lucide-react';
 import { isReviewKind, REVIEW_STATES, type ReviewState } from '@/lib/review';
 import { requireStaff } from '@/server/session';
 import { reviewOverview, reviewQueue } from '@/server/review';
-import { Notice, PageHeader, Panel, Stat, buttonClass } from '@/components/ui';
+import { Notice, PageHeader, Panel, Stat, buttonClass, inlineLink } from '@/components/ui';
 import { ReviewProgress, StateBar, StateLegend } from '@/components/review/ReviewProgress';
 import { ReviewQueue, type QueueFilter } from './ReviewQueue';
 
@@ -47,7 +47,7 @@ export default async function ReviewHome({
         <Notice className="mb-6">
           Sei nella console come amministratore: puoi leggere tutto, ma le decisioni le firmano solo i revisori medici,
           con il proprio nome. Per nominarne uno vai alla{' '}
-          <Link href="/admin#revisori" className="text-ice hover:underline">
+          <Link href="/admin#revisori" className={inlineLink}>
             pagina Admin
           </Link>
           .
@@ -73,7 +73,7 @@ export default async function ReviewHome({
         <Stat label="Contenuti curati" value={total.toLocaleString('it-IT')} hint={`${byKind.length} tipi`} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Panel title="Coda di revisione" eyebrow="Prima i contenuti cambiati, poi quelli mai rivisti">
           <ReviewQueue rows={rows} initial={initial} />
         </Panel>

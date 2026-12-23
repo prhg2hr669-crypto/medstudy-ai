@@ -191,7 +191,7 @@ export function FeedbackBlock({ fb, showOptions }: { fb: AnswerFeedback; showOpt
         </p>
       ) : null}
       {fb.coveredKeyPoints?.length || fb.missingKeyPoints?.length ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {fb.coveredKeyPoints?.length ? (
             <div className="card p-3 text-sm">
               <div className="eyebrow mb-1.5 text-ok">Punti presenti</div>

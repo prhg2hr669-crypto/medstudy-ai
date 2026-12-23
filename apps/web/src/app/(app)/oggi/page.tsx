@@ -50,7 +50,7 @@ export default async function Today() {
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel eyebrow="Adesso" title="Le prossime cose da fare, con il perché">
           {recommendations.length === 0 ? (
             <EmptyState title="Tutto in ordine">Hai completato quello che serviva oggi. Un ripasso con le flashcard o un caso clinico sono sempre utili.</EmptyState>
@@ -117,7 +117,7 @@ export default async function Today() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel eyebrow="Piano di oggi" title={items.length ? plural(items.length, 'attività', 'attività') : 'Niente in programma'} actions={<LinkButton href="/piano" variant="ghost" size="sm">Tutto il piano</LinkButton>}>
           {items.length ? (
             <ul className="flex flex-col gap-2">
@@ -157,7 +157,7 @@ export default async function Today() {
 
       <section>
         <div className="eyebrow mb-3">Entra in un ambiente</div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {LAUNCH.map(({ href, icon: Icon, title, text }) => (
             <Link key={href} href={href} className="card group flex items-center gap-4 p-4 transition-colors hover:border-ice/40">
               <Icon className="size-6 text-ice" aria-hidden />

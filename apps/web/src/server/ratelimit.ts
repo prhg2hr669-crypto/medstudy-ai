@@ -16,6 +16,8 @@ export const LIMITS = {
   loginNetwork: { capacity: 60, refillPerSecond: 60 / (15 * 60) },
   /** Sign-ups from one network. */
   register: { capacity: 10, refillPerSecond: 10 / 3600 },
+  /** Tries at the administrator's code, for one account and for one network. */
+  adminCode: { capacity: 5, refillPerSecond: 5 / 3600 },
 } satisfies Record<string, TokenRule>;
 
 let calls = 0;

@@ -131,7 +131,7 @@ export function ProfessorChat({
             type="button"
             onClick={() => setStrategy(s.id)}
             aria-pressed={strategy === s.id}
-            className={cx('rounded-full border px-2.5 py-0.5 text-xs transition-colors', strategy === s.id ? 'border-violet/50 bg-violet/15 text-violet' : 'border-hairline text-pearl-3 hover:text-pearl-2')}
+            className={cx('rounded-full border px-2.5 py-0.5 text-xs transition-colors', strategy === s.id ? 'border-violet/50 bg-violet/10 text-violet' : 'border-hairline text-pearl-3 hover:text-pearl-2')}
           >
             {s.label}
           </button>

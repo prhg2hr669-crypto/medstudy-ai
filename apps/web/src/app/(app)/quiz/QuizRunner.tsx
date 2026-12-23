@@ -138,7 +138,7 @@ export function QuizRunner({
     const fb = feedback[q.id];
     const left = deadline ? Math.max(0, Math.round((deadline - now) / 1000)) : null;
     return (
-      <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
         <Panel>
           <div className="mb-5 flex items-center justify-between">
             <span className="eyebrow">
@@ -215,7 +215,7 @@ export function QuizRunner({
                 {id === 'exam' ? <Clock className="size-4 text-ice" /> : <ListChecks className="size-4 text-ice" />}
                 {label}
               </span>
-              <span className="mt-1 block text-xs text-pearl-3">{hint}</span>
+              <span className={cx('mt-1 block text-xs', mode === id ? 'text-pearl-2' : 'text-pearl-3')}>{hint}</span>
             </button>
           ))}
         </div>
@@ -259,7 +259,7 @@ function Results({ result, onAgain }: { result: Finished; onAgain: () => void })
         <p className="text-sm text-pearl-3">
           {result.answered < result.total ? `${result.total - result.answered} senza risposta. ` : ''}Le risposte sbagliate sono diventate flashcard: le ritrovi nel ripasso.
         </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {result.byTopic.map((t) => (
             <div key={t.topicId} className="card flex items-center justify-between gap-3 px-3 py-2">
               <span className="truncate text-sm text-pearl-2">{t.title}</span>

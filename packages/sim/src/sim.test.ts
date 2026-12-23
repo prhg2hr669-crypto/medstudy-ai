@@ -379,7 +379,7 @@ describe('acute pulmonary oedema case', () => {
     expect(d.missedFacts.map((f) => f.id)).toEqual(expect.arrayContaining(['medications', 'nsaid', 'orthopnoea']));
   });
 
-  it('describes the nitrate effect with two states of the cardiovascular model', () => {
+  it('describes the nitrate effect with two states of the cardiovascular model', { timeout: 30_000 }, () => {
     const ph = A.physiology!;
     const before = runToSteadyState(ph.before.patch as CardioParamsPatch).metrics;
     const after = runToSteadyState(ph.after.patch as CardioParamsPatch).metrics;

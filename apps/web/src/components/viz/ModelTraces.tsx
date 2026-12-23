@@ -40,7 +40,7 @@ export function ModelTraces({ className }: { className?: string }) {
       </g>
       <path d={loop} fill="rgb(88 213 232 / 0.06)" stroke="url(#mt-loop)" strokeWidth="2" className="trace-draw" />
       <text x="40" y="20" fill="#8193a7" fontSize="10" fontFamily="var(--font-mono)" letterSpacing="1.5">
-        LOOP P–V · VENTRICOLO SINISTRO
+        LOOP P–V · VENTRICOLO SX
       </text>
       <text x="40" y={H - 10} fill="#8193a7" fontSize="9" fontFamily="var(--font-mono)">
         VTD {Math.round(metrics.edv)} mL · VTS {Math.round(metrics.esv)} mL · FE {Math.round(metrics.ef * 100)}%

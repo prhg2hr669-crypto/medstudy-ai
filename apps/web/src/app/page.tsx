@@ -51,7 +51,7 @@ export default async function Landing() {
         </nav>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:pt-20">
+      <section className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:pt-20">
         <div className="animate-rise">
           <div className="eyebrow mb-4">Medicina e Chirurgia · cardiovascolare</div>
           <h1 className="font-serif text-5xl leading-[1.02] text-pearl md:text-7xl">
@@ -88,7 +88,7 @@ export default async function Landing() {
       <section id="ambienti" className="mx-auto max-w-6xl px-5 py-16">
         <div className="eyebrow mb-3">Gli ambienti</div>
         <h2 className="max-w-2xl font-serif text-4xl text-pearl">Ogni argomento, da quattro lati: anatomia, fisiologia, clinica, esame.</h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ENVIRONMENTS.map(({ icon: Icon, title, text, ai }) => (
             <article key={title} className="card p-5 transition-colors hover:border-hairline-strong">
               <Icon className={ai ? 'size-6 text-violet' : 'size-6 text-ice'} aria-hidden />
@@ -99,12 +99,12 @@ export default async function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-6 px-5 py-16 md:grid-cols-3">
+      <section className="mx-auto grid grid-cols-1 max-w-6xl gap-6 px-5 py-16 md:grid-cols-3">
         <div className="md:col-span-1">
           <div className="eyebrow mb-3">Scienza trasparente</div>
           <h2 className="font-serif text-4xl text-pearl">Nessuna risposta senza fonte.</h2>
         </div>
-        <div className="grid gap-4 md:col-span-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:col-span-2 sm:grid-cols-2">
           <div className="ai-block p-5">
             <div className="flex items-center gap-2 text-sm font-medium text-violet">
               <Sparkles className="size-4" /> Ciò che dice l’AI è viola
@@ -137,7 +137,7 @@ export default async function Landing() {
       <section className="mx-auto max-w-6xl px-5 py-16">
         <div className="eyebrow mb-3">Piani</div>
         <h2 className="font-serif text-4xl text-pearl">Inizia gratis. Nessun pagamento attivo.</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
           {PLAN_IDS.map((id) => {
             const p = PLANS[id];
             return (

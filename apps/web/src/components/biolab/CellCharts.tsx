@@ -286,7 +286,7 @@ export function CurrentPanels({
   ids: CurrentId[];
 }) {
   return (
-    <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
       {ids.map((id) => (
         <li key={id} className="min-w-0">
           <CurrentPanel id={id} before={before} after={after} xMax={xMax} />
@@ -494,7 +494,7 @@ export function GatePanels({
   keys: string[];
 }) {
   return (
-    <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
       {keys.map((k) => (
         <li key={k} className="min-w-0">
           <GatePanel k={k} before={before} after={after} xMax={xMax} />

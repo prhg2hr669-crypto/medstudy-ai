@@ -23,7 +23,7 @@ export default async function ProfessorPage({ searchParams }: { searchParams: Pr
         title={topicId ? TOPIC_BY_ID.get(topicId)!.titleIt : 'Chiedi, ragiona, fatti interrogare.'}
         description="Ogni risposta indica da dove viene e quanto è sicura. Se non ha materiale su una domanda, il professore lo dice invece di improvvisare."
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="panel flex h-[calc(100dvh-260px)] min-h-[520px] flex-col p-4 md:p-5">
           <ProfessorChat
             environment="professor"
