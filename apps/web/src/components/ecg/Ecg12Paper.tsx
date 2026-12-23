@@ -67,7 +67,7 @@ export function Ecg12Paper({
 
   return (
     <figure className={cx('flex flex-col gap-3', className)}>
-      <div className="overflow-x-auto rounded-[var(--radius-card)] shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] scrollbar-thin">
+      <div role="region" aria-label="Tracciato, scorre in orizzontale" tabIndex={0} className="overflow-x-auto rounded-[var(--radius-card)] shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] scrollbar-thin">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="block w-full min-w-[720px]"

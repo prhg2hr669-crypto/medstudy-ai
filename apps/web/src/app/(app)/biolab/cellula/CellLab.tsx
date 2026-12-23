@@ -167,7 +167,7 @@ export function CellLab({
   const tone = TONE_RANGE[params.kind];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <nav aria-label="Cellule e farmaci" className="flex min-w-0 flex-col gap-4">
         {(['ventricular', 'pacemaker'] as Kind[]).map((kind) => (
           <div key={kind}>
@@ -223,7 +223,7 @@ export function CellLab({
         {preset.prediction && !trace ? (
           <fieldset className="mt-6 rounded-[var(--radius-card)] border border-hairline bg-canvas/40 p-4">
             <legend className="px-1 text-[15px] text-pearl-2">{preset.prediction.prompt}</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {preset.prediction.options.map((o) => (
                 <label
                   key={o.id}
@@ -298,7 +298,7 @@ export function CellLab({
               </p>
             </section>
 
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
               <section className="min-w-0">
                 <h3 className="mb-2 text-sm font-medium text-pearl">Le correnti, una per riquadro</h3>
                 <CurrentPanels before={before} after={trace} xMax={X_MAX[params.kind]} ids={SHOWN[params.kind]} />
@@ -350,7 +350,7 @@ export function CellLab({
                   ) : null}
                 </div>
               </div>
-              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
                 {params.kind === 'ventricular' ? (
                   <Slider
                     id="pace"

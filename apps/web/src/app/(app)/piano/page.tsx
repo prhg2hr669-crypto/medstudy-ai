@@ -64,7 +64,7 @@ export default async function PlanPage() {
           Aggiungi un esame con la data o rigenera il piano: lo costruisco sui tuoi argomenti deboli e sul tempo che hai indicato.
         </EmptyState>
       ) : (
-        <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ol className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {days.map(({ day, items: list, exams: dayExams }, i) => {
             const used = list.reduce((s, it) => s + it.minutes, 0);
             return (

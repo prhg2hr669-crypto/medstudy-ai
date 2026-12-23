@@ -253,7 +253,7 @@ export function HospitalCase({
       />
       {error ? <Notice tone="warn">{error}</Notice> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <BedsideMonitor vitals={st.vitals} rhythm={st.rhythm} profile={monitorProfile} sound={sound} delta={delta} frozen={!running} />
 
@@ -344,7 +344,7 @@ export function HospitalCase({
               {dictation.error ? <p className="text-xs text-critical">{dictation.error}</p> : null}
               <details className="text-xs text-pearl-3">
                 <summary className="cursor-pointer select-none hover:text-pearl-2">Traccia per l’anamnesi</summary>
-                <dl className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {HISTORY_GUIDE.map(([k, v]) => (
                     <div key={k}>
                       <dt className="text-pearl-2">{k}</dt>
@@ -598,7 +598,7 @@ function Briefing({
         <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight text-pearl sm:text-5xl">{scenario.title}</h1>
         <p className="mt-2 text-lg text-pearl-2">{scenario.subtitle}</p>
         <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-pearl-2">{scenario.setting}</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="card-raised px-4 py-3">
             <div className="eyebrow">Paziente</div>
             <div className="mt-1 text-sm text-pearl">{scenario.patient.label}</div>
@@ -624,7 +624,7 @@ function Briefing({
         </div>
         {error ? <Notice tone="warn" className="mt-4">{error}</Notice> : null}
       </section>
-      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([title, text], i) => (
           <li key={title} className="card px-4 py-4">
             <div className="tabular text-xs text-ice">0{i + 1}</div>

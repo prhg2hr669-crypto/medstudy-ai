@@ -795,7 +795,7 @@ export function ChangeList({ changes }: { changes: FieldChange[] }) {
       {changes.map((c) => (
         <li
           key={c.path}
-          className="grid gap-2 py-3 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
+          className="grid grid-cols-1 gap-2 py-3 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)_minmax(0,1fr)] md:gap-4"
         >
           <div className="text-xs text-pearl-3" title={c.path}>
             {pathLabel(c.path)}

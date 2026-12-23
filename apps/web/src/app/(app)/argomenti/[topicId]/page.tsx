@@ -103,7 +103,7 @@ export default async function TopicPage({ params }: { params: Promise<{ topicId:
         <p className="max-w-3xl text-sm leading-relaxed text-pearl-2">{a?.explanation ?? 'Non hai ancora svolto attività su questo argomento.'}</p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-6">
           {cards.length === 0 ? (
             <Panel title="Scheda in preparazione">

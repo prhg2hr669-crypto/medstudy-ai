@@ -6,7 +6,7 @@ import { gateway } from '@/server/ai';
 import { examsFor } from '@/server/learning';
 import type { CurrentUser } from '@/server/session';
 import { daysUntilIso, inDays } from '@/lib/format';
-import { Dock } from './Dock';
+import { Dock, TabBar } from './Dock';
 import { CommandPalette, PaletteButton } from './CommandPalette';
 import { UserMenu } from './UserMenu';
 import { Logo } from './Logo';
@@ -23,13 +23,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
   const paid = ai.mode === 'paid' && !ai.killSwitch && user.aiProcessing;
   return (
     <div className="flex min-h-dvh">
-      <div className="sticky top-0 hidden h-dvh lg:flex lg:flex-col">
-        <Link href="/oggi" className="flex h-14 items-center gap-2.5 border-r border-b border-hairline px-6">
-          <Logo />
-          <span className="wordmark text-[11px] text-pearl">MedStudy AI</span>
-        </Link>
-        <Dock role={user.role} />
-      </div>
+      <Dock role={user.role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-hairline bg-canvas/80 px-4 backdrop-blur-xl md:px-6">
           <Link href="/oggi" className="flex items-center gap-2 lg:hidden" aria-label="Oggi">
@@ -61,6 +55,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
           <UserMenu name={user.displayName} subtitle={`Piano ${PLANS[user.plan].name}`} />
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-6 md:px-8 lg:pb-12">{children}</main>
+        <TabBar role={user.role} />
       </div>
       <CommandPalette topics={TOPICS.map((t) => ({ id: t.id, title: t.titleIt }))} />
     </div>

@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CornerDownLeft, Search, Sparkles } from 'lucide-react';
 import { ALL_NAV } from '@/lib/nav';
 import { Kbd, cx } from '@/components/ui';
+import { Modal } from './Modal';
 
 interface Entry {
   id: string;
@@ -26,7 +27,6 @@ export function CommandPalette({ topics }: { topics: { id: string; title: string
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -34,7 +34,6 @@ export function CommandPalette({ topics }: { topics: { id: string; title: string
         e.preventDefault();
         setOpen((o) => !o);
       }
-      if (e.key === 'Escape') setOpen(false);
     };
     const onOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey);
@@ -44,10 +43,6 @@ export function CommandPalette({ topics }: { topics: { id: string; title: string
       window.removeEventListener('medstudy:palette', onOpen);
     };
   }, []);
-
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => input.current?.focus());
-  }, [open]);
 
   const entries = useMemo<Entry[]>(() => {
     const nq = norm(q.trim());
@@ -66,53 +61,49 @@ export function CommandPalette({ topics }: { topics: { id: string; title: string
     router.push(e.href);
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Cerca">
-      <button type="button" aria-label="Chiudi" className="absolute inset-0 bg-canvas/75 backdrop-blur-sm" onClick={() => setOpen(false)} />
-      <div className="glass relative w-full max-w-xl overflow-hidden animate-rise">
-        <div className="flex items-center gap-3 border-b border-hairline px-4">
-          <Search className="size-4 text-pearl-3" aria-hidden />
-          <input
-            ref={input}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setCursor(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setCursor((c) => Math.min(entries.length - 1, c + 1));
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setCursor((c) => Math.max(0, c - 1));
-              } else if (e.key === 'Enter') go(entries[cursor]);
-            }}
-            placeholder="Cerca un ambiente o un argomento, oppure fai una domanda…"
-            className="h-14 flex-1 bg-transparent text-[15px] text-pearl outline-none placeholder:text-pearl-3"
-            aria-label="Cerca"
-          />
-          <Kbd>Esc</Kbd>
-        </div>
-        <ul className="scrollbar-thin max-h-[50vh] overflow-y-auto p-2" role="listbox">
-          {entries.length === 0 ? <li className="px-3 py-6 text-center text-sm text-pearl-3">Nessun risultato.</li> : null}
-          {entries.map((e, i) => (
-            <li key={`${e.kind}:${e.id}`} role="option" aria-selected={i === cursor}>
-              <button
-                type="button"
-                onMouseEnter={() => setCursor(i)}
-                onClick={() => go(e)}
-                className={cx('flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-left text-sm', i === cursor ? 'bg-white/[0.07] text-pearl' : 'text-pearl-2')}
-              >
-                {e.kind === 'ask' ? <Sparkles className="size-4 text-violet" /> : e.kind === 'topic' ? <BookOpen className="size-4 text-pearl-3" /> : <span className="size-1.5 rounded-full bg-ice" />}
-                <span className="flex-1 truncate">{e.label}</span>
-                <span className="text-xs text-pearl-3">{e.hint}</span>
-                {i === cursor ? <CornerDownLeft className="size-3.5 text-pearl-3" /> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
+    <Modal label="Cerca" onClose={() => setOpen(false)} className="glass mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-hairline px-4">
+        <Search className="size-4 text-pearl-3" aria-hidden />
+        <input
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setCursor(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setCursor((c) => Math.min(entries.length - 1, c + 1));
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setCursor((c) => Math.max(0, c - 1));
+            } else if (e.key === 'Enter') go(entries[cursor]);
+          }}
+          placeholder="Cerca un ambiente o un argomento, oppure fai una domanda…"
+          className="h-14 flex-1 bg-transparent text-[15px] text-pearl outline-none placeholder:text-pearl-3"
+          aria-label="Cerca"
+        />
+        <Kbd>Esc</Kbd>
       </div>
-    </div>
+      <ul className="scrollbar-thin max-h-[50vh] overflow-y-auto p-2" role="listbox">
+        {entries.length === 0 ? <li className="px-3 py-6 text-center text-sm text-pearl-3">Nessun risultato.</li> : null}
+        {entries.map((e, i) => (
+          <li key={`${e.kind}:${e.id}`} role="option" aria-selected={i === cursor}>
+            <button
+              type="button"
+              onMouseEnter={() => setCursor(i)}
+              onClick={() => go(e)}
+              className={cx('flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-left text-sm', i === cursor ? 'bg-white/[0.07] text-pearl' : 'text-pearl-2')}
+            >
+              {e.kind === 'ask' ? <Sparkles className="size-4 text-violet" /> : e.kind === 'topic' ? <BookOpen className="size-4 text-pearl-3" /> : <span className="size-1.5 rounded-full bg-ice" />}
+              <span className="flex-1 truncate">{e.label}</span>
+              <span className="text-xs text-pearl-3">{e.hint}</span>
+              {i === cursor ? <CornerDownLeft className="size-3.5 text-pearl-3" /> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }
 
@@ -121,6 +112,8 @@ export function PaletteButton() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event('medstudy:palette'))}
+      aria-label="Cerca o chiedi"
+      aria-haspopup="dialog"
       className="flex h-9 items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-white/[0.03] px-3 text-sm text-pearl-3 transition-colors hover:border-hairline-strong hover:text-pearl-2"
     >
       <Search className="size-4" aria-hidden />

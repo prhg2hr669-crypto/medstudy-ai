@@ -23,6 +23,11 @@ test('on a phone the main screens fit the width', async ({ page }) => {
     '/biolab',
     '/biolab/cellula',
     '/anatomia',
+    '/argomenti',
+    '/argomenti/cv.clin.stroke_prevention_af',
+    '/progressi',
+    '/profilo',
+    '/heartlab',
     '/heartlab/ecg',
     '/heartlab/ecg?mode=lettura',
     '/heartlab/eco?vista=psax_av',
@@ -78,20 +83,42 @@ test('on a phone Anatomia opens a structure card and starts the quiz', async ({ 
   await expect(page.getByText(/Trova la struttura · 1\//)).toBeVisible();
 });
 
-/*
- * Known faults on a phone (audit of 22 Dec 2026). `.fail` means the fault is
- * still there and turns the run red the day it is gone: the correction then
- * takes the `.fail` away, or moves the page into the list above. /progressi has
- * the same fault, but only once a topic with a long title has been studied, so
- * it cannot be written here without depending on the tests that ran before.
- */
-for (const path of ['/heartlab', '/argomenti', '/argomenti/cv.clin.stroke_prevention_af']) {
-  test.fail(`on a phone ${path} fits the width`, async ({ page }) => {
-    expect(await overflowOf(page, path)).toBeLessThanOrEqual(1);
-  });
-}
+test('on a phone the navigation is always at hand', async ({ page }) => {
+  await page.goto('/oggi');
+  const bar = page.getByRole('navigation', { name: 'Navigazione principale' });
+  await expect(bar.getByRole('link', { name: 'Oggi' })).toHaveAttribute('aria-current', 'page');
+  await bar.getByRole('link', { name: 'HeartLab' }).tap();
+  await expect(page).toHaveURL(/\/heartlab$/);
+  // Everything else is in the sheet, that keeps the keyboard and gives it back.
+  const more = bar.getByRole('button', { name: 'Altro' });
+  await more.tap();
+  const sheet = page.getByRole('dialog', { name: 'Tutti gli ambienti' });
+  for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
+  await expect(sheet.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(more).toBeFocused();
+  await more.tap();
+  await sheet.getByRole('link', { name: 'Progressi' }).tap();
+  await expect(page).toHaveURL(/\/progressi$/);
+  await expect(sheet).toBeHidden();
+});
 
-test.fail('on a phone nothing covers the credit of the anatomical atlas', async ({ page }) => {
+test('on a phone the cardiac cycle is drawn whole, in letters that can be read', async ({ page }) => {
+  await page.goto('/heartlab');
+  const diagram = page.getByRole('img', { name: /^Diagramma di Wiggers/ });
+  await diagram.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      diagram.evaluate((svg: SVGSVGElement) => {
+        const text = [...svg.querySelectorAll('text')].find((t) => t.textContent === 'Pressioni (mmHg)')!;
+        return { cut: svg.scrollWidth > svg.parentElement!.clientWidth, letters: parseFloat(text.getAttribute('font-size')!) * svg.getScreenCTM()!.a };
+      }),
+    )
+    .toEqual({ cut: false, letters: expect.closeTo(10.5, 0) });
+});
+
+test('on a phone nothing covers the credit of the anatomical atlas', async ({ page }) => {
   for (const path of ['/heartlab', '/anatomia']) {
     await page.goto(path);
     const scene = page.getByRole('region', { name: 'Cuore 3D' });

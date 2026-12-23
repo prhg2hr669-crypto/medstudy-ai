@@ -7,7 +7,7 @@ import { Check, Eye, EyeOff, Focus, LoaderCircle, Search, Tags, Target, Trophy, 
 import { ANATOMY_STRUCTURES, LAYER_LABELS, STRUCTURE_BY_ID } from '@medstudy/content/anatomy';
 import { api } from '@/lib/api';
 import type { ReviewMark } from '@/lib/review';
-import { LookMenu, SceneToggle, useLook, ViewButtons } from '@/components/heart/SceneControls';
+import { LookMenu, SceneToggle, useLook, useMargins, ViewButtons } from '@/components/heart/SceneControls';
 import { StructureInfo } from '@/components/heart/StructureInfo';
 import { useTransparency } from '@/components/heart/use-transparency';
 import type { AnatomyLayer, SceneFlash, SceneView } from '@/components/heart/views';
@@ -24,8 +24,6 @@ const HeartScene = dynamic(() => import('@/components/heart/HeartScene'), {
 
 const LAYERS = Object.keys(LAYER_LABELS) as AnatomyLayer[];
 const ROUND = 8;
-/** What the buttons over the scene cover: here the views are below. */
-const MARGINS = { top: 48, bottom: 64 };
 /** Request ids for camera moves and flashes (any increasing number will do). */
 let NONCE = 1;
 const nonce = () => ++NONCE;
@@ -52,6 +50,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
   const [isolated, setIsolated] = useState<string[] | null>(null);
   const inside = useTransparency(initialStructure ? [initialStructure] : []);
   const look = useLook();
+  const margins = useMargins('below');
   const [allLabels, setAllLabels] = useState(false);
   const [query, setQuery] = useState('');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -144,7 +143,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_340px]">
         {/* Structure browser */}
         <section className="panel order-3 flex max-h-[min(72vh,680px)] flex-col overflow-hidden lg:order-1" aria-label="Strutture">
           <div className="border-b border-hairline p-3">
@@ -216,7 +215,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
               labels={quiz && !finished ? (quiz.revealed ? 'selected' : 'none') : allLabels ? 'all' : 'selected'}
               view={view}
               flash={flash}
-              margins={MARGINS}
+              margins={margins}
               className="absolute inset-0"
             />
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
@@ -236,7 +235,7 @@ export function AnatomyExplorer({ initialStructure, marks }: { initialStructure:
               />
               <LookMenu {...look.menu} />
             </div>
-            <ViewButtons onView={(name) => setView({ name, nonce: nonce() })} className="absolute right-3 bottom-7" />
+            <ViewButtons place="below" onView={(name) => setView({ name, nonce: nonce() })} />
             {target ? (
               <div className="absolute top-14 left-1/2 w-[min(92%,26rem)] -translate-x-1/2 rounded-[var(--radius-card)] border border-ice/35 bg-canvas/90 px-4 py-3 text-center shadow-xl backdrop-blur" aria-live="polite">
                 <div className="eyebrow">

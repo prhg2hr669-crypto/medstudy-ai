@@ -254,7 +254,7 @@ function Explore({
   const random = pattern.rhythm.type === 'af' || values.ratio === 'variable';
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <nav aria-label="Quadri ECG" className="flex min-w-0 flex-col gap-4">
         {ECG_LAB_GROUPS.map((g) => (
           <div key={g.id}>
@@ -381,7 +381,7 @@ function Explore({
           />
         </Panel>
 
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           <Panel eyebrow="Dove nasce" title="Il meccanismo">
             <ConductionMap spec={spec} site={pattern.site} time={sweep.time} />
             <p className="mt-4 text-sm leading-relaxed text-pearl-2">{pattern.mechanism}</p>
@@ -587,7 +587,7 @@ function Reading({
         </Button>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <Paper spec={spec} rhythmLead={lead} caption={`ECG sintetico didattico · tracciato n. ${seed}`} />
           <Panel
@@ -606,7 +606,7 @@ function Reading({
           </Panel>
           {revealed ? (
             <Panel eyebrow="Dove nasce" title={pattern.title}>
-              <div className="grid gap-5 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
                 <ConductionMap spec={spec} site={pattern.site} time={sweep.time} />
                 <div className="flex flex-col gap-3 text-sm leading-relaxed text-pearl-2">
                   <p>{pattern.mechanism}</p>

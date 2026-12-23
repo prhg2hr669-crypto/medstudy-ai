@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Palette, RotateCcw } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { chooseLevel, chosenLevel, watchLevel, type Level } from './scene/quality';
+import type { Margins } from './scene/camera';
 import { VIEW_LABELS, type ViewName } from './views';
 
 /** The controls laid over the 3D heart, the same in HeartLab and in Anatomy. */
@@ -38,10 +39,30 @@ export function SceneToggle({
   );
 }
 
+/** The buttons of the views lie beside the others, or over the credit of the atlas; on a phone always there, over a credit of two lines. */
+const PLACES = {
+  above: { className: 'bottom-11 sm:top-3 sm:bottom-auto', wide: { top: 48, bottom: 28 } },
+  below: { className: 'bottom-11 sm:bottom-7', wide: { top: 48, bottom: 64 } },
+} as const;
+const PHONE: Margins = { top: 48, bottom: 78 };
+type Place = keyof typeof PLACES;
+
+const onScreen = (then: () => void) => {
+  const wide = matchMedia('(min-width: 40rem)');
+  wide.addEventListener('change', then);
+  return () => wide.removeEventListener('change', then);
+};
+
+/** What the buttons over a scene cover, for the scene to frame the heart between them. */
+export function useMargins(place: Place): Margins {
+  const wide = useSyncExternalStore(onScreen, () => matchMedia('(min-width: 40rem)').matches, () => true);
+  return wide ? PLACES[place].wide : PHONE;
+}
+
 /** The sides from which one can look at the heart, and the way back. */
-export function ViewButtons({ onView, className }: { onView: (name: ViewName) => void; className?: string }) {
+export function ViewButtons({ onView, place }: { onView: (name: ViewName) => void; place: Place }) {
   return (
-    <div className={cx('flex flex-wrap justify-end gap-1', className)}>
+    <div className={cx('absolute right-3 flex flex-wrap justify-end gap-1', PLACES[place].className)}>
       {(Object.keys(VIEW_LABELS) as Exclude<ViewName, 'hero'>[]).map((v) => (
         <button
           key={v}

@@ -35,7 +35,7 @@ export default async function ExamsPage() {
         title="Sai dove sei, e cosa fare dopo."
         description="Per ogni esame vedi lo stato degli argomenti del programma, le priorità e quanto è affidabile la stima. Nessuna probabilità di superamento: solo ciò che le tue risposte mostrano."
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
           {exams.length === 0 ? (
             <EmptyState icon={<GraduationCap className="size-6" />} title="Nessun esame in programma">

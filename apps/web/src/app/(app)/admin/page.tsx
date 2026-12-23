@@ -56,7 +56,7 @@ export default async function AdminPage() {
         </Notice>
       )}
 
-      <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <section id="revisori" className="scroll-mt-20">
           <Panel
             title="Revisori medici"
@@ -93,7 +93,7 @@ export default async function AdminPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Panel title="Traffico per compito" eyebrow="Questo mese">
           {overview.byTask.length === 0 ? (
             <EmptyState title="Nessuna richiesta questo mese" />

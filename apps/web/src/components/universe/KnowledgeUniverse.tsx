@@ -28,7 +28,7 @@ import type { TopicEdge } from '@medstudy/content';
 import type { TopicLink } from '@/server/catalog';
 import type { UniverseTopic } from '@/server/universe';
 import type { ReviewMark } from '@/lib/review';
-import { Button, LinkButton, PageHeader, ReviewBadge, ReviewSummary, STATE_LABELS, cx, inputClass } from '@/components/ui';
+import { Button, LinkButton, PageHeader, ReviewBadge, ReviewSummary, STATE_LABELS, cx, inlineLink, inputClass } from '@/components/ui';
 import { ATTENTION_STATES, PROGRESS_STATES, STATE_STYLE } from './palette';
 import type { LabelItem, UniverseEdge, UniverseNode } from './UniverseScene';
 
@@ -191,7 +191,7 @@ function Fallback() {
       <p className="max-w-sm text-sm text-pearl-2">Questo browser non può mostrare l’universo 3D (WebGL non disponibile o disattivato).</p>
       <p className="max-w-sm text-xs text-pearl-3">
         Ricerca, elenchi e schede qui accanto funzionano lo stesso; il programma completo è anche nella{' '}
-        <Link href="/argomenti" className="text-ice hover:underline">
+        <Link href="/argomenti" className={inlineLink}>
           vista elenco
         </Link>
         .
@@ -541,7 +541,7 @@ export function KnowledgeUniverse({
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="panel overflow-hidden" aria-label="Mappa 3D degli argomenti">
           <div className="relative h-[min(68vh,700px)] min-h-[380px] bg-[radial-gradient(ellipse_at_50%_45%,rgb(88_213_232/0.08),transparent_65%)]">
             <UniverseScene

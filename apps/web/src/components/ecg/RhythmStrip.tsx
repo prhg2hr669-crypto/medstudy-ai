@@ -195,7 +195,7 @@ export function RhythmStrip({
         ) : null}
         {toolbar ? <div className="ml-auto flex flex-wrap items-center gap-2">{toolbar}</div> : null}
       </div>
-      <div className="overflow-x-auto rounded-[var(--radius-card)] shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] scrollbar-thin">
+      <div role="region" aria-label="Tracciato, scorre in orizzontale" tabIndex={0} className="overflow-x-auto rounded-[var(--radius-card)] shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] scrollbar-thin">
         <svg
           ref={svg}
           viewBox={`0 0 ${WIDTH} ${height}`}

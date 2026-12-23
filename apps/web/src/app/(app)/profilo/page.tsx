@@ -20,7 +20,7 @@ export default async function ProfilePage() {
         title={user.displayName}
         description="Il tuo percorso, il modo in cui preferisci imparare e il controllo completo sui tuoi dati."
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
           <ProfileForm
             universities={UNIVERSITIES.map((u) => ({ id: u.id, label: `${u.name} (${u.city})` }))}

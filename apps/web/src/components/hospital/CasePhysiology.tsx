@@ -51,7 +51,7 @@ export function CasePhysiology({ physiology: p, topics }: { physiology: Physiolo
       ) : (
         <div className="mt-5 flex flex-col gap-5">
           <Legend before={labels[0]} after={labels[1]} />
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <section className="min-w-0">
               <h3 className="mb-2 text-sm font-medium text-pearl">Loop pressione–volume del ventricolo sinistro</h3>
               <PVCompare before={beats.before} after={beats.after} labels={labels} />
