@@ -51,7 +51,12 @@ export default defineConfig({
       name: 'reference',
       testMatch: /heart-reference\.spec\.ts/,
       dependencies: ['setup'],
-      use: { ...devices['Desktop Chrome'], viewport: { width: 760, height: 900 }, storageState: STUDENT_STATE },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 760, height: 900 },
+        storageState: STUDENT_STATE,
+        contextOptions: { reducedMotion: 'reduce' },
+      },
     },
   ],
   webServer: {

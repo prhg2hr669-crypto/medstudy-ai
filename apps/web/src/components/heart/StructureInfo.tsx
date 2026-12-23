@@ -41,7 +41,7 @@ export function StructureInfo({
       </div>
       <div className="flex flex-wrap gap-1.5">
         {s.schematic ? (
-          <Badge tone="warn" title="Disegnata come schema e posizionata sui landmark delle camere: insegna decorso e rapporti, non la morfologia esatta">
+          <Badge tone="warn" title="Disegnata sul cuore dell’atlante con le regole dell’anatomia: insegna decorso e rapporti, non la morfologia esatta">
             Schematica
           </Badge>
         ) : (
@@ -52,6 +52,11 @@ export function StructureInfo({
         {review !== undefined ? <ReviewBadge mark={review} short /> : null}
       </div>
       <p className="text-sm leading-relaxed text-pearl-2">{s.description}</p>
+      {s.modelNote ? (
+        <p className="border-l border-warn/40 pl-3 text-xs leading-relaxed text-pearl-3">
+          <span className="text-pearl-2">Nel modello 3D.</span> {s.modelNote}
+        </p>
+      ) : null}
       {!compact ? (
         <>
           <div>

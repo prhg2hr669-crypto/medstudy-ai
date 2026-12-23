@@ -13,6 +13,7 @@ import {
   signedAngle,
   sub,
   wrapDeg,
+  type MeshData,
   type Vec3,
 } from './geometry';
 import type { EchoScene } from './scene';
@@ -49,23 +50,43 @@ export interface EchoLandmarks {
   aortic: Vec3;
   tricuspid: Vec3;
   pulmonary: Vec3;
+  /** In the middle of the pulmonary trunk, a little past its valve. */
+  pulmonaryTrunk: Vec3;
   apex: Vec3;
   /** Between the two papillary muscles of the left ventricle. */
   lvPapillary: Vec3;
   /** Unit long axis of the left ventricle, apex to mitral valve. */
   axis: Vec3;
   lvLength: number;
+  /** Corners of the box around chambers and valves, without the vessels. */
   min: Vec3;
   max: Vec3;
 }
 
+/** Middle of the ring of a vessel at some distance from a place, cm. */
+function ringAt({ positions }: MeshData, from: Vec3, distance: number): Vec3 {
+  let sum: Vec3 = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    const p: Vec3 = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
+    if (Math.abs(length(sub(p, from)) - distance) > 0.4) continue;
+    sum = add(sum, p);
+    n++;
+  }
+  return scale(sum, 1 / n);
+}
+
+/** From the pulmonary valve to where the short axis of the great vessels cuts the trunk, cm. */
+const ALONG_TRUNK = 2.2;
+
 export function echoLandmarks(scene: EchoScene): EchoLandmarks {
   const one = (id: string) => {
-    const m = scene.byId.get(id)?.find((x) => !x.schematic);
+    const m = scene.byId.get(id);
     if (!m) throw new Error(`Echo scene: ${id} missing`);
     return m;
   };
   const mitral = boxCenter(one('mitral_valve'));
+  const pulmonary = boxCenter(one('pulmonary_valve'));
   const lv = one('left_ventricle').positions;
   let apex: Vec3 = [lv[0]!, lv[1]!, lv[2]!];
   let far = 0;
@@ -80,7 +101,7 @@ export function echoLandmarks(scene: EchoScene): EchoLandmarks {
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (const m of scene.meshes) {
-    if (m.schematic) continue;
+    if (m.kind === 'vessel' || m.kind === 'fat') continue;
     for (let i = 0; i < m.positions.length; i += 3)
       for (let k = 0; k < 3; k++) {
         min[k] = Math.min(min[k]!, m.positions[i + k]!);
@@ -91,7 +112,8 @@ export function echoLandmarks(scene: EchoScene): EchoLandmarks {
     mitral,
     aortic: boxCenter(one('aortic_valve')),
     tricuspid: boxCenter(one('tricuspid_valve')),
-    pulmonary: boxCenter(one('pulmonary_valve')),
+    pulmonary,
+    pulmonaryTrunk: ringAt(one('pulmonary_trunk'), pulmonary, ALONG_TRUNK),
     apex,
     lvPapillary: scale(
       add(boxCenter(one('papillary_lv_anterolateral')), boxCenter(one('papillary_lv_posteromedial'))),
@@ -108,7 +130,6 @@ export function echoLandmarks(scene: EchoScene): EchoLandmarks {
 function clearance(scene: EchoScene, from: Vec3, dir: Vec3, radius = 1.5): number {
   let best = 0;
   for (const m of scene.meshes) {
-    if (m.schematic) continue;
     const p = m.positions;
     for (let i = 0; i < p.length; i += 3) {
       const r = sub([p[i]!, p[i + 1]!, p[i + 2]!], from);

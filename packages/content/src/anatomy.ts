@@ -2,21 +2,29 @@ import type { AnatomyStructure, SourceRef } from './schema';
 
 const GRAY: SourceRef = { sourceId: 'src.grays_students4', locator: 'cap. 3, Torace: cuore' };
 const TA: SourceRef = { sourceId: 'src.ta2' };
-const HRA: SourceRef = { sourceId: 'src.hra_heart' };
+const HEART: SourceRef = { sourceId: 'src.hra_heart', locator: 'VH_M_Heart' };
+const VESSELS: SourceRef = { sourceId: 'src.hra_heart', locator: 'VH_M_Blood_Vasculature' };
+const CALIBRES: SourceRef = { sourceId: 'src.dodge1992' };
 const G = (locator: string): SourceRef => ({ sourceId: 'src.guyton14', locator });
 
-type S = Omit<AnatomyStructure, 'sources'> & { sources?: SourceRef[] };
-const seg = (s: S): AnatomyStructure => ({ ...s, sources: s.sources ?? [GRAY, TA, HRA] });
-const sch = (s: S): AnatomyStructure => ({ ...s, sources: s.sources ?? [GRAY, TA] });
+type S = Omit<AnatomyStructure, 'sources' | 'schematic'> & { sources?: SourceRef[] };
+/** Chambers, valves and papillary muscles of the atlas. */
+const seg = (s: S & { atlas: string[] }): AnatomyStructure => ({ ...s, schematic: false, sources: s.sources ?? [GRAY, TA, HEART] });
+/** Vessels of the atlas: the source of their course is added to the others. */
+const ves = (s: S & { atlas: string[] }): AnatomyStructure => ({ ...s, schematic: false, sources: [...(s.sources ?? [GRAY, TA]), VESSELS] });
+const sch = (s: S & { atlas?: never }): AnatomyStructure => ({ ...s, schematic: true, sources: s.sources ?? [GRAY, TA] });
 
 /**
  * Selectable structures of the 3D heart (HeartLab, Anatomy Universe).
  *
- * Segmented geometry (schematic: false) comes from the HuBMAP Human Reference
- * Atlas male heart (VH_M_Heart, CCF v1.3, CC BY 4.0): 14 meshes. Everything
- * else (great vessels, coronaries, conduction system) is a procedural,
- * clearly labelled schematic placed against the HRA chambers (D-014): it
- * teaches course and relations, not exact morphology.
+ * Segmented geometry (schematic: false) comes from the male heart and vessels
+ * of the HuBMAP Human Reference Atlas (VH_M_Heart and VH_M_Blood_Vasculature,
+ * CCF v1.3, CC BY 4.0), the same body. `modelNote` says what the model adds
+ * to the atlas or leaves out: the smaller coronary branches and cardiac veins
+ * are grown on the surface, and some collapsed vessels are given back the
+ * calibre of a living adult (D-046). The conduction system and the epicardial
+ * fat are procedural, clearly labelled schematics placed against the walls
+ * (D-014): they teach course and relations, not exact morphology.
  */
 export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
   /* ── Chambers (HRA) ── */
@@ -24,8 +32,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'left_ventricle',
     topicId: 'cv.heart.left_ventricle',
     layer: 'chambers',
-    mesh: 'VH_M_heart_left_ventricle',
-    schematic: false,
+    atlas: ['VH_M_heart_left_ventricle'],
     names: { it: 'Ventricolo sinistro', en: 'Left ventricle', la: 'Ventriculus sinister' },
     description:
       'Camera a parete spessa che genera la pressione sistemica; forma l’apice e gran parte della faccia sinistra del cuore.',
@@ -36,13 +43,14 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     ],
     clinical:
       'Sede dell’infarto nella maggior parte delle sindromi coronariche acute; l’ipertrofia riflette un aumento cronico del postcarico.',
+    modelNote: 'Nell’atlante la punta è piena di muscolo per circa 3 cm. Nel modello la cavità scende fino alla punta, dove la parete è più sottile che altrove.',
+    sources: [GRAY, TA, HEART, { sourceId: 'src.walpot_lv_2019' }],
   }),
   seg({
     id: 'right_ventricle',
     topicId: 'cv.heart.right_ventricle',
     layer: 'chambers',
-    mesh: 'VH_M_heart_right_ventricle',
-    schematic: false,
+    atlas: ['VH_M_heart_right_ventricle'],
     names: { it: 'Ventricolo destro', en: 'Right ventricle', la: 'Ventriculus dexter' },
     description:
       'Camera a bassa pressione a forma di mezzaluna che avvolge il setto; forma gran parte della faccia anteriore del cuore.',
@@ -58,8 +66,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'left_atrium',
     topicId: 'cv.heart.left_atrium',
     layer: 'chambers',
-    mesh: 'VH_M_left_cardiac_atrium',
-    schematic: false,
+    atlas: ['VH_M_left_cardiac_atrium'],
     names: { it: 'Atrio sinistro', en: 'Left atrium', la: 'Atrium sinistrum' },
     description: 'Camera più posteriore del cuore; riceve le quattro vene polmonari e forma gran parte della base.',
     relations: [
@@ -74,8 +81,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'right_atrium',
     topicId: 'cv.heart.right_atrium',
     layer: 'chambers',
-    mesh: 'VH_M_right_cardiac_atrium',
-    schematic: false,
+    atlas: ['VH_M_right_cardiac_atrium'],
     names: { it: 'Atrio destro', en: 'Right atrium', la: 'Atrium dextrum' },
     description:
       'Riceve il sangue venoso sistemico dalle vene cave e dal seno coronarico; contiene il nodo senoatriale e il nodo atrioventricolare.',
@@ -90,8 +96,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'interventricular_septum',
     topicId: 'cv.heart.interventricular_septum',
     layer: 'chambers',
-    mesh: 'VH_M_interventricular_septum',
-    schematic: false,
+    atlas: ['VH_M_interventricular_septum'],
     names: { it: 'Setto interventricolare', en: 'Interventricular septum', la: 'Septum interventriculare' },
     description:
       'Parete tra i ventricoli, quasi tutta muscolare con una piccola porzione membranacea in alto; contiene le branche del fascio di His.',
@@ -108,8 +113,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'mitral_valve',
     topicId: 'cv.heart.mitral_valve',
     layer: 'valves',
-    mesh: 'VH_M_mitral_valve',
-    schematic: false,
+    atlas: ['VH_M_mitral_valve'],
     names: { it: 'Valvola mitrale', en: 'Mitral valve', la: 'Valva mitralis' },
     description:
       'Valvola atrioventricolare sinistra a due lembi, anteriore e posteriore, ancorati ai muscoli papillari dalle corde tendinee.',
@@ -124,8 +128,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'tricuspid_valve',
     topicId: 'cv.heart.tricuspid_valve',
     layer: 'valves',
-    mesh: 'VH_M_tricuspid_valve',
-    schematic: false,
+    atlas: ['VH_M_tricuspid_valve'],
     names: { it: 'Valvola tricuspide', en: 'Tricuspid valve', la: 'Valva tricuspidalis' },
     description: 'Valvola atrioventricolare destra a tre lembi (anteriore, posteriore, settale).',
     relations: [
@@ -139,8 +142,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'aortic_valve',
     topicId: 'cv.heart.aortic_valve',
     layer: 'valves',
-    mesh: 'VH_M_aortic_valve',
-    schematic: false,
+    atlas: ['VH_M_aortic_valve'],
     names: { it: 'Valvola aortica', en: 'Aortic valve', la: 'Valva aortae' },
     description: 'Valvola semilunare a tre cuspidi; dietro le cuspidi destra e sinistra si aprono gli osti coronarici.',
     relations: [
@@ -154,8 +156,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'pulmonary_valve',
     topicId: 'cv.heart.pulmonary_valve',
     layer: 'valves',
-    mesh: 'VH_M_pulmonary_valve',
-    schematic: false,
+    atlas: ['VH_M_pulmonary_valve'],
     names: { it: 'Valvola polmonare', en: 'Pulmonary valve', la: 'Valva trunci pulmonalis' },
     description:
       'Valvola semilunare a tre cuspidi all’origine del tronco polmonare; è la valvola più anteriore e più alta.',
@@ -172,8 +173,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'papillary_lv_anterolateral',
     topicId: 'cv.heart.papillary_muscles',
     layer: 'subvalvular',
-    mesh: 'VH_M_papillary_muscle_of_heart_anterolateral',
-    schematic: false,
+    atlas: ['VH_M_papillary_muscle_of_heart_anterolateral'],
     names: {
       it: 'Muscolo papillare anterolaterale',
       en: 'Anterolateral papillary muscle',
@@ -186,13 +186,14 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
       'Di solito ha doppia irrorazione (discendente anteriore e circonflessa)',
     ],
     clinical: 'La doppia irrorazione lo rende meno esposto a rottura ischemica rispetto al posteromediale.',
+    modelNote: 'Nell’atlante è staccato di qualche millimetro dalla parete: qui la base è appoggiata alla parete laterale. Le corde tendinee non sono rappresentate.',
+    sources: [GRAY, TA, HEART, { sourceId: 'src.rajiah_papillary_2019' }],
   }),
   seg({
     id: 'papillary_lv_posteromedial',
     topicId: 'cv.heart.papillary_muscles',
     layer: 'subvalvular',
-    mesh: 'VH_M_papillary_muscle_of_heart_posteromedial',
-    schematic: false,
+    atlas: ['VH_M_papillary_muscle_of_heart_posteromedial'],
     names: {
       it: 'Muscolo papillare posteromediale',
       en: 'Posteromedial papillary muscle',
@@ -200,17 +201,18 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     },
     description: 'Muscolo papillare inferiore-settale del ventricolo sinistro, collegato a entrambi i lembi mitralici.',
     relations: [
-      'Origina dalla parete inferiore del ventricolo sinistro',
+      'Origina dalla parete inferiore del ventricolo sinistro, vicino al setto',
       'Irrorato di solito solo dalla discendente posteriore',
     ],
     clinical: 'La sua rottura negli infarti inferiori causa insufficienza mitralica acuta ed edema polmonare.',
+    modelNote: 'Nell’atlante è staccato di qualche millimetro dalla parete: qui la base è appoggiata alla parete inferiore. Le corde tendinee non sono rappresentate.',
+    sources: [GRAY, TA, HEART, { sourceId: 'src.rajiah_papillary_2019' }],
   }),
   seg({
     id: 'papillary_rv_anterior',
     topicId: 'cv.heart.papillary_muscles',
     layer: 'subvalvular',
-    mesh: 'VH_M_papillary_muscle_of_heart_anterior',
-    schematic: false,
+    atlas: ['VH_M_papillary_muscle_of_heart_anterior'],
     names: {
       it: 'Muscolo papillare anteriore (ventricolo destro)',
       en: 'Anterior papillary muscle (right ventricle)',
@@ -226,8 +228,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'papillary_rv_posterior',
     topicId: 'cv.heart.papillary_muscles',
     layer: 'subvalvular',
-    mesh: 'VH_M_papillary_muscle_of_heart_posterior',
-    schematic: false,
+    atlas: ['VH_M_papillary_muscle_of_heart_posterior'],
     names: {
       it: 'Muscolo papillare posteriore (ventricolo destro)',
       en: 'Posterior papillary muscle (right ventricle)',
@@ -240,8 +241,7 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'papillary_rv_septal',
     topicId: 'cv.heart.papillary_muscles',
     layer: 'subvalvular',
-    mesh: 'VH_M_papillary_muscle_of_heart_medial',
-    schematic: false,
+    atlas: ['VH_M_papillary_muscle_of_heart_medial'],
     names: {
       it: 'Muscolo papillare settale (ventricolo destro)',
       en: 'Septal papillary muscle (right ventricle)',
@@ -252,15 +252,27 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     relations: ['Collegato ai lembi anteriore e settale della tricuspide'],
   }),
 
-  /* ── Great vessels (schematic) ── */
-  sch({
+  /* ── Great vessels (HRA) ── */
+  ves({
     id: 'aorta',
     topicId: 'cv.vessels.aorta',
     layer: 'vessels',
-    schematic: true,
+    atlas: [
+      'VH_M_ascending_aorta',
+      'VH_M_aortic_arch',
+      'VH_M_descending_aorta_a',
+      'VH_M_descending_aorta_b',
+      'VH_M_brachiocephalic_artery_a',
+      'VH_M_brachiocephalic_artery_b',
+      'VH_M_left_common_carotid_artery_a',
+      'VH_M_left_common_carotid_artery_b',
+      'VH_M_left_subclavian_artery_a',
+      'VH_M_left_subclavian_artery_b',
+    ],
     names: { it: 'Aorta', en: 'Aorta', la: 'Aorta' },
     description:
-      'Schema dell’aorta ascendente, dell’arco e dell’inizio dell’aorta discendente. Il decorso è indicativo.',
+      'Aorta ascendente, arco con i suoi tre rami e inizio dell’aorta discendente: la grande arteria elastica che riceve tutta la gittata del ventricolo sinistro.',
+    modelNote: 'Il decorso è quello dell’atlante. I rami dell’arco, che lì sono collassati, hanno un calibro da adulto vivente.',
     relations: [
       'Origina dal ventricolo sinistro attraverso la valvola aortica',
       'Dall’arco nascono tronco brachiocefalico, carotide comune sinistra e succlavia sinistra',
@@ -269,13 +281,14 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     clinical: 'Dissezione aortica, aneurismi; l’elasticità della parete produce l’effetto Windkessel.',
     sources: [GRAY, TA, G('cap. 15')],
   }),
-  sch({
+  ves({
     id: 'pulmonary_trunk',
     topicId: 'cv.vessels.pulmonary_trunk',
     layer: 'vessels',
-    schematic: true,
+    atlas: ['VH_M_pulmonary_trunk', 'VH_M_pulmonary_artery_L', 'VH_M_pulmonary_artery_R'],
     names: { it: 'Tronco polmonare', en: 'Pulmonary trunk', la: 'Truncus pulmonalis' },
-    description: 'Schema del tronco polmonare e della sua biforcazione nelle arterie polmonari destra e sinistra.',
+    description: 'Porta il sangue venoso dal ventricolo destro ai polmoni e si biforca nelle arterie polmonari destra e sinistra.',
+    modelNote: 'L’atlante si ferma alla prima divisione dell’arteria polmonare destra: il tratto fino all’ilo è aggiunto. Il legamento arterioso non è rappresentato.',
     relations: [
       'Origina dal ventricolo destro attraverso la valvola polmonare',
       'Si dirige indietro e in alto a sinistra dell’aorta ascendente',
@@ -283,100 +296,109 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     ],
     clinical: 'L’embolia polmonare massiva può occludere il tronco o le arterie principali.',
   }),
-  sch({
+  ves({
     id: 'superior_vena_cava',
     topicId: 'cv.vessels.svc',
     layer: 'vessels',
-    schematic: true,
+    atlas: ['VH_M_superior_vena_cava', 'VH_M_brachiocephalic_vein_L', 'VH_M_brachiocephalic_vein_R'],
     names: { it: 'Vena cava superiore', en: 'Superior vena cava', la: 'Vena cava superior' },
-    description: 'Schema della vena cava superiore che drena testa, collo e arti superiori nell’atrio destro.',
+    description: 'Raccoglie il sangue di testa, collo e arti superiori e lo porta nell’atrio destro.',
+    modelNote: 'Comprende l’inizio delle due vene brachiocefaliche. Della vena azygos l’atlante ha solo lo sbocco: il breve tratto visibile è aggiunto.',
     relations: [
       'Formata dalla confluenza delle vene brachiocefaliche',
+      'Riceve da dietro la vena azygos',
       'Sbocca nella parte superiore dell’atrio destro, vicino al nodo senoatriale',
     ],
     clinical: 'La sindrome della vena cava superiore è spesso dovuta a compressione neoplastica.',
   }),
-  sch({
+  ves({
     id: 'inferior_vena_cava',
     topicId: 'cv.vessels.ivc',
     layer: 'vessels',
-    schematic: true,
+    atlas: ['VH_M_inferior_vena_cava_a'],
     names: { it: 'Vena cava inferiore', en: 'Inferior vena cava', la: 'Vena cava inferior' },
     description:
-      'Schema del breve tratto toracico della vena cava inferiore, che attraversa il diaframma e sbocca nell’atrio destro.',
+      'Qui se ne vede il breve tratto toracico, che attraversa il diaframma e porta nell’atrio destro il sangue della metà inferiore del corpo.',
     relations: ['Attraversa il diaframma all’altezza circa di T8', 'Sbocca nella parte inferiore dell’atrio destro'],
   }),
-  sch({
+  ves({
     id: 'pulmonary_veins',
     topicId: 'cv.vessels.pulmonary_veins',
     layer: 'vessels',
-    schematic: true,
+    atlas: ['VH_M_pulmonary_vein_L_sup', 'VH_M_pulmonary_vein_L_inf', 'VH_M_pulmonary_vein_R_sup', 'VH_M_pulmonary_vein_R_inf'],
     names: { it: 'Vene polmonari', en: 'Pulmonary veins', la: 'Venae pulmonales' },
-    description:
-      'Schema delle quattro vene polmonari (superiori e inferiori, destre e sinistre) che sboccano nell’atrio sinistro.',
+    description: 'Di solito quattro (superiori e inferiori, destre e sinistre), sboccano nell’atrio sinistro.',
+    modelNote: 'Nell’atlante le vene sono collassate: gli sbocchi sono riportati al calibro medio di un adulto vivente, circa 10 mm.',
     relations: ['Portano sangue ossigenato dai polmoni', 'Sboccano nella parete posteriore dell’atrio sinistro'],
     clinical: 'Gli osti delle vene polmonari sono il bersaglio dell’ablazione della fibrillazione atriale.',
+    sources: [GRAY, TA, { sourceId: 'src.kim_pv_2005' }],
   }),
 
-  /* ── Coronary circulation (schematic) ── */
-  sch({
+  /* ── Coronary circulation (HRA: trunks and main branches) ── */
+  ves({
     id: 'left_main_coronary',
     topicId: 'cv.coronary.lca',
     layer: 'coronary',
-    schematic: true,
+    atlas: ['VH_M_left_coronary_artery'],
     names: {
       it: 'Tronco comune della coronaria sinistra',
       en: 'Left main coronary artery',
       la: 'Arteria coronaria sinistra',
     },
-    description:
-      'Schema del breve tronco comune che nasce dal seno aortico sinistro e passa dietro al tronco polmonare.',
+    description: 'Breve tronco che nasce dal seno aortico sinistro e passa dietro al tronco polmonare prima di dividersi.',
+    modelNote: 'Decorso dall’atlante, calibro medio di adulti viventi.',
     relations: ['Si divide in discendente anteriore e circonflessa', 'Talvolta dà anche un ramo intermedio'],
     clinical: 'Un’occlusione acuta del tronco comune mette a rischio gran parte del ventricolo sinistro.',
+    sources: [GRAY, TA, CALIBRES],
   }),
-  sch({
+  ves({
     id: 'lad',
     topicId: 'cv.coronary.lad',
     layer: 'coronary',
-    schematic: true,
+    atlas: ['VH_M_left_anterior_descending_artery', 'VH_M_diagonal_branch_of_anterior_descending_branch_of_left_coronary_artery'],
     names: {
       it: 'Arteria discendente anteriore',
       en: 'Left anterior descending artery',
       la: 'Ramus interventricularis anterior',
     },
     description:
-      'Schema della discendente anteriore nel solco interventricolare anteriore, con rami diagonali e settali.',
+      'Scende verso l’apice nel solco interventricolare anteriore; dà i rami diagonali per la parete del ventricolo sinistro e i rami settali per il setto.',
+    modelNote: 'Tronco e primo ramo diagonale dall’atlante, con calibri medi di adulti viventi. I rami minori sono schematici; i settali, che affondano nel setto, non sono rappresentati.',
     relations: [
       'Irrora parete anteriore del ventricolo sinistro, apice e due terzi anteriori del setto',
       'Spesso gira attorno all’apice',
     ],
     clinical: 'La sua occlusione prossimale causa lo STEMI anteriore esteso (sopraslivellamento V1–V4).',
-    sources: [GRAY, TA, { sourceId: 'src.esc_acs_2023' }],
+    sources: [GRAY, TA, { sourceId: 'src.esc_acs_2023' }, CALIBRES],
   }),
-  sch({
+  ves({
     id: 'lcx',
     topicId: 'cv.coronary.lcx',
     layer: 'coronary',
-    schematic: true,
+    // The atlas gives the circumflex the name of a diagonal branch: its course in the left atrioventricular groove tells what it is.
+    atlas: ['VH_M_diagonal_branch_of_left_anterior_descending_artery', 'VH_M_left_marginal_branch'],
     names: {
       it: 'Arteria circonflessa',
       en: 'Left circumflex artery',
       la: 'Ramus circumflexus arteriae coronariae sinistrae',
     },
-    description: 'Schema della circonflessa nel solco atrioventricolare sinistro, con rami marginali ottusi.',
+    description: 'Percorre il solco atrioventricolare sinistro verso la faccia posteriore del cuore; dà i rami marginali ottusi.',
+    modelNote: 'Tronco e un ramo marginale dall’atlante, con calibri medi di adulti viventi. I rami minori sono schematici.',
     relations: [
       'Irrora la parete laterale del ventricolo sinistro e l’atrio sinistro',
       'Nella dominanza sinistra dà la discendente posteriore',
     ],
     clinical: 'Gli infarti della circonflessa possono essere poco evidenti all’ECG standard.',
+    sources: [GRAY, TA, CALIBRES],
   }),
-  sch({
+  ves({
     id: 'rca',
     topicId: 'cv.coronary.rca',
     layer: 'coronary',
-    schematic: true,
+    atlas: ['VH_M_right_coronary_artery', 'VH_M_right_marginal_artery'],
     names: { it: 'Arteria coronaria destra', en: 'Right coronary artery', la: 'Arteria coronaria dextra' },
-    description: 'Schema della coronaria destra nel solco atrioventricolare destro, con il ramo marginale destro.',
+    description: 'Percorre il solco atrioventricolare destro fino alla faccia diaframmatica del cuore; dà il ramo marginale destro.',
+    modelNote: 'Tronco e ramo marginale dall’atlante, con calibri medi di adulti viventi. I rami minori sono schematici; le arterie dei nodi non sono rappresentate.',
     relations: [
       'Nasce dal seno aortico destro',
       'Spesso irrora il nodo senoatriale (circa 60%) e il nodo atrioventricolare',
@@ -384,38 +406,57 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     ],
     clinical:
       'La sua occlusione causa tipicamente lo STEMI inferiore, talvolta con bradiaritmie e infarto del ventricolo destro.',
-    sources: [GRAY, TA, { sourceId: 'src.esc_acs_2023' }],
+    sources: [GRAY, TA, { sourceId: 'src.esc_acs_2023' }, CALIBRES],
   }),
-  sch({
+  ves({
     id: 'pda',
     topicId: 'cv.coronary.pda',
     layer: 'coronary',
-    schematic: true,
+    atlas: ['VH_M_right_posterior_descending_artery'],
     names: {
       it: 'Arteria discendente posteriore',
       en: 'Posterior descending artery',
       la: 'Ramus interventricularis posterior',
     },
-    description: 'Schema della discendente posteriore nel solco interventricolare posteriore.',
+    description: 'Scende nel solco interventricolare posteriore. In questo cuore nasce dalla coronaria destra (dominanza destra).',
+    modelNote: 'Decorso dall’atlante, calibro medio di adulti viventi. I rami minori sono schematici.',
     relations: [
       'Irrora la parete inferiore e il terzo posteriore del setto',
       'Irrora il papillare posteromediale',
       'La sua origine definisce la dominanza coronarica',
     ],
+    sources: [GRAY, TA, CALIBRES],
   }),
-  sch({
+  ves({
     id: 'coronary_sinus',
     topicId: 'cv.coronary.veins',
     layer: 'coronary',
-    schematic: true,
+    atlas: ['VH_M_coronary_sinus'],
     names: { it: 'Seno coronarico', en: 'Coronary sinus', la: 'Sinus coronarius' },
-    description:
-      'Schema del seno coronarico nel solco atrioventricolare posteriore, dove confluiscono le vene cardiache.',
+    description: 'Ampio vaso venoso del solco atrioventricolare posteriore, dove confluisce gran parte del sangue refluo del miocardio.',
+    modelNote: 'L’atlante ne dà una forma grossolana: il modello ne segue il decorso.',
     relations: [
       'Riceve le vene grande, media e piccola del cuore',
       'Sbocca nell’atrio destro tra vena cava inferiore e tricuspide',
     ],
     clinical: 'Via di accesso per l’elettrocatetere ventricolare sinistro nella resincronizzazione cardiaca.',
+  }),
+  ves({
+    id: 'cardiac_veins',
+    topicId: 'cv.coronary.veins',
+    layer: 'coronary',
+    atlas: ['VH_M_great_cardiac_vein', 'VH_M_middle_cardiac_vein', 'VH_M_small_cardiac_vein', 'VH_M_posterior_vein_of_left_ventricle'],
+    names: { it: 'Vene cardiache', en: 'Cardiac veins', la: 'Venae cordis' },
+    description:
+      'Raccolgono il sangue refluo del miocardio: la grande sale nel solco interventricolare anteriore, la media in quello posteriore, la piccola corre lungo la base del ventricolo destro.',
+    modelNote: 'Le vene principali seguono l’atlante, i rami minori sono schematici. Le vene anteriori del cuore non sono rappresentate.',
+    relations: [
+      'La grande vena accompagna la discendente anteriore e poi la circonflessa, fino al seno coronarico',
+      'La media accompagna la discendente posteriore',
+      'Le vene anteriori del ventricolo destro sboccano direttamente nell’atrio destro',
+    ],
+    clinical:
+      'Nella resincronizzazione cardiaca l’elettrocatetere sinistro passa dal seno coronarico in una vena laterale o posteriore del ventricolo sinistro.',
   }),
 
   /* ── Conduction system (schematic) ── */
@@ -423,7 +464,6 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'sa_node',
     topicId: 'cv.conduction.sa_node',
     layer: 'conduction',
-    schematic: true,
     names: { it: 'Nodo senoatriale', en: 'Sinoatrial node', la: 'Nodus sinuatrialis' },
     description:
       'Segnapassi fisiologico nella parete dell’atrio destro, all’estremità superiore della cresta terminale.',
@@ -438,7 +478,6 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'av_node',
     topicId: 'cv.conduction.av_node',
     layer: 'conduction',
-    schematic: true,
     names: { it: 'Nodo atrioventricolare', en: 'Atrioventricular node', la: 'Nodus atrioventricularis' },
     description: 'Nel triangolo di Koch, alla base del setto interatriale; rallenta la conduzione verso i ventricoli.',
     relations: ['Tra ostio del seno coronarico e lembo settale della tricuspide', 'Continua nel fascio di His'],
@@ -449,7 +488,6 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'his_bundle',
     topicId: 'cv.conduction.his_bundle',
     layer: 'conduction',
-    schematic: true,
     names: { it: 'Fascio di His', en: 'Bundle of His', la: 'Fasciculus atrioventricularis' },
     description:
       'Unica via di conduzione normale che attraversa lo scheletro fibroso, sotto la porzione membranacea del setto.',
@@ -460,9 +498,9 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'left_bundle_branch',
     topicId: 'cv.conduction.bundle_branches',
     layer: 'conduction',
-    schematic: true,
     names: { it: 'Branca sinistra', en: 'Left bundle branch', la: 'Crus sinistrum fasciculi atrioventricularis' },
-    description: 'Scende sul lato sinistro del setto e si apre a ventaglio in fascicoli anteriore e posteriore.',
+    description:
+      'Scende sul lato sinistro del setto e si apre a ventaglio in un fascicolo anteriore e uno posteriore, spesso con un terzo gruppo di fibre per il setto.',
     relations: [
       'Attiva per primo il setto da sinistra a destra',
       'Continua nelle fibre di Purkinje del ventricolo sinistro',
@@ -474,7 +512,6 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'right_bundle_branch',
     topicId: 'cv.conduction.bundle_branches',
     layer: 'conduction',
-    schematic: true,
     names: { it: 'Branca destra', en: 'Right bundle branch', la: 'Crus dextrum fasciculi atrioventricularis' },
     description:
       'Scende sul lato destro del setto e raggiunge il papillare anteriore attraverso la trabecola settomarginale.',
@@ -486,7 +523,6 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     id: 'purkinje_network',
     topicId: 'cv.conduction.purkinje',
     layer: 'conduction',
-    schematic: true,
     names: { it: 'Fibre di Purkinje', en: 'Purkinje fibres', la: 'Rami subendocardiales' },
     description: 'Rete subendocardica a conduzione molto rapida che attiva i ventricoli dall’apice verso la base.',
     relations: [
@@ -494,6 +530,24 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
       'Raggiunge i muscoli papillari prima della parete',
     ],
     sources: [GRAY, TA, G('cap. 10')],
+  }),
+
+  /* ── Fat (schematic) ── */
+  sch({
+    id: 'epicardial_fat',
+    topicId: 'cv.heart.pericardium',
+    layer: 'fat',
+    names: { it: 'Grasso epicardico', en: 'Epicardial fat', la: 'Tela subserosa epicardii' },
+    description:
+      'Tessuto adiposo tra il miocardio e l’epicardio, raccolto soprattutto nei solchi atrioventricolari e interventricolari, dove avvolge coronarie e vene.',
+    modelNote: 'L’atlante non lo comprende: la distribuzione è ricostruita dai solchi e dal decorso dei vasi. Da persona a persona varia molto.',
+    relations: [
+      'Sta sotto il foglietto viscerale del pericardio sieroso; il grasso paracardico è invece fuori dal pericardio',
+      'Nei solchi atrioventricolari arriva in profondità, fino alla base dei lembi valvolari',
+    ],
+    clinical:
+      'All’ecocardiogramma può apparire come uno spazio privo di echi e simulare un versamento pericardico; se lo spazio è solo anteriore, il grasso è più probabile.',
+    sources: [GRAY, TA, { sourceId: 'src.leo_fat_2019' }, { sourceId: 'src.nguyen_fat_2009' }],
   }),
 ];
 
@@ -506,4 +560,5 @@ export const LAYER_LABELS: Record<AnatomyStructure['layer'], { it: string; en: s
   vessels: { it: 'Grandi vasi', en: 'Great vessels' },
   coronary: { it: 'Circolazione coronarica', en: 'Coronary circulation' },
   conduction: { it: 'Sistema di conduzione', en: 'Conduction system' },
+  fat: { it: 'Grasso', en: 'Fat' },
 };

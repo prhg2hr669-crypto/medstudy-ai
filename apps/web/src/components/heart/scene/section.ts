@@ -1,39 +1,8 @@
 import * as THREE from 'three';
 import type { SceneSection } from '../views';
-import { COLORS, GOLD, ICE } from './palette';
+import { GOLD, ICE } from './palette';
 
-/** The echo section in the 3D scene: cut faces, fan and transducer. */
-
-function inLoop(p: THREE.Vector2, loop: THREE.Vector2[]): boolean {
-  let inside = false;
-  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-    const a = loop[i]!;
-    const c = loop[j]!;
-    if (a.y > p.y !== c.y > p.y && p.x < ((c.x - a.x) * (p.y - a.y)) / (c.y - a.y) + a.x) inside = !inside;
-  }
-  return inside;
-}
-
-/** Even-odd shapes from the loops of one structure: a loop inside an odd number of others is a hole. */
-export function shapesOf(loops: THREE.Vector2[][]): THREE.Shape[] {
-  const ok = loops.filter((l) => l.length >= 3);
-  const depth = ok.map((l, i) => ok.filter((m, j) => j !== i && inLoop(l[0]!, m)).length);
-  const area = ok.map((l) => Math.abs(THREE.ShapeUtils.area(l)));
-  const shapes = new Map<number, THREE.Shape>();
-  ok.forEach((l, i) => {
-    if (depth[i]! % 2 === 0) shapes.set(i, new THREE.Shape(l));
-  });
-  ok.forEach((l, i) => {
-    if (depth[i]! % 2 === 0) return;
-    let parent = -1;
-    ok.forEach((m, j) => {
-      if (depth[j] === depth[i]! - 1 && j !== i && inLoop(l[0]!, m) && (parent < 0 || area[j]! < area[parent]!))
-        parent = j;
-    });
-    shapes.get(parent)?.holes.push(new THREE.Path(l));
-  });
-  return [...shapes.values()];
-}
+/** The plane of an echo image in the 3D scene: its fan and the transducer. The faces of the cut are painted by the tissue itself. */
 
 export interface SectionObjects {
   group: THREE.Group;
@@ -41,6 +10,8 @@ export interface SectionObjects {
   plane: THREE.Plane;
   /** Orientation that turns the plane to face the camera, transducer on top. */
   facing: THREE.Quaternion;
+  /** Edge of the fan and tail of the transducer, model frame: what a picture of the plane has to hold. */
+  outline: number[];
   dispose(): void;
 }
 
@@ -59,31 +30,6 @@ export function buildSection(s: SceneSection): SectionObjects {
   const facing = new THREE.Quaternion()
     .setFromRotationMatrix(new THREE.Matrix4().makeBasis(l, b.clone().negate(), n.clone().negate()))
     .invert();
-
-  /* Cut faces, a hair in front of the cut so they never flicker against it. */
-  if (s.clip) {
-    const basis = new THREE.Matrix4().makeBasis(l, b, n).setPosition(o.clone().addScaledVector(n, -0.012));
-    const r = new THREE.Vector3();
-    for (const cap of s.caps) {
-      const loops = cap.loops.map((loop) =>
-        loop.map(([x, y, z]) => {
-          r.set(x, y, z).sub(o);
-          return new THREE.Vector2(r.dot(l), r.dot(b));
-        }),
-      );
-      const shapes = shapesOf(loops);
-      if (!shapes.length) continue;
-      const geometry = own(new THREE.ShapeGeometry(shapes));
-      geometry.applyMatrix4(basis);
-      const color = new THREE.Color(COLORS[cap.id] ?? '#c4c4c4').lerp(new THREE.Color('#ffffff'), 0.16);
-      const material = own(
-        new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }),
-      );
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.userData.structureId = cap.id;
-      group.add(mesh);
-    }
-  }
 
   /* The fan of the image. */
   const K = 48;
@@ -107,6 +53,7 @@ export function buildSection(s: SceneSection): SectionObjects {
         opacity: s.clip ? 0.07 : 0.16,
         side: THREE.DoubleSide,
         depthWrite: false,
+        toneMapped: false,
       }),
     ),
   );
@@ -118,7 +65,7 @@ export function buildSection(s: SceneSection): SectionObjects {
   edgeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   const edge = new THREE.LineLoop(
     edgeGeometry,
-    own(new THREE.LineBasicMaterial({ color: ICE, transparent: true, opacity: 0.75 })),
+    own(new THREE.LineBasicMaterial({ color: ICE, transparent: true, opacity: 0.75, toneMapped: false })),
   );
   edge.position.copy(lift);
   edge.renderOrder = 3;
@@ -141,5 +88,6 @@ export function buildSection(s: SceneSection): SectionObjects {
   for (const m of [body, head, marker]) m.raycast = () => {};
   group.add(body, head, marker);
 
-  return { group, plane, facing, dispose: () => owned.forEach((x) => x.dispose()) };
+  const tail = body.position.clone().addScaledVector(b, -1.4);
+  return { group, plane, facing, outline: [...pts, ...tail.toArray()], dispose: () => owned.forEach((x) => x.dispose()) };
 }

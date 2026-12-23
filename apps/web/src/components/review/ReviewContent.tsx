@@ -79,7 +79,7 @@ const LABELS: Record<string, string> = {
   en: 'Inglese',
   la: 'Latino',
   layer: 'Strato',
-  mesh: 'Nodo del modello 3D',
+  atlas: 'Parti nell’atlante',
   schematic: 'Geometria schematica (non anatomia segmentata)',
   relations: 'Rapporti',
   // BioLab

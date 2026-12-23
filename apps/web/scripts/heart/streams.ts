@@ -2,14 +2,23 @@ import type { Grid, Vec } from './voxels';
 
 /**
  * The way of the blood through a cavity: the lines of an ideal fluid that
- * enters at some openings and leaves at another. No flow crosses a wall, so
- * the lines never do: they spread in the chambers and close up in the valves.
+ * enters at some openings and leaves at others, with a given share of the flow
+ * through each. No flow crosses a wall, so the lines never do: they spread in
+ * the chambers and close up in the valves.
  */
 
 export interface Streamline {
   points: Vec[];
   /** Time to get there with a flow of 1 mL/s, s: the volume that lies behind, cm³. */
   time: number[];
+  /** Opening where it leaves, as an index of the list. */
+  exit: number;
+}
+
+export interface Opening {
+  voxels: number[];
+  /** Part of the flow, 0–1. */
+  share: number;
 }
 
 export class PotentialFlow {
@@ -17,24 +26,22 @@ export class PotentialFlow {
   /** Index of the unknown of each voxel, -1 outside. */
   private readonly unknown: Int32Array;
   private readonly strides: Vec;
+  /** Opening each voxel leaves by, -1 for none. */
+  private readonly exits: Int8Array;
 
   constructor(
     private readonly grid: Grid,
     open: Uint8Array,
-    /** Where the fluid enters, with its share of the flow. */
-    sources: { voxels: number[]; share: number }[],
-    /** Where it leaves. */
-    private readonly sink: Uint8Array,
+    inlets: Opening[],
+    outlets: Opening[],
   ) {
     this.strides = [1, grid.n[0], grid.n[0] * grid.n[1]];
-    // Only what communicates with the exit.
-    const cells: number[] = [];
+    this.exits = new Int8Array(grid.size).fill(-1);
+    outlets.forEach(({ voxels }, k) => voxels.forEach((i) => (this.exits[i] = k)));
+    // Only what communicates with an exit.
+    const cells = outlets.flatMap((o) => o.voxels);
     this.unknown = new Int32Array(grid.size).fill(-1);
-    for (let i = 0; i < grid.size; i++)
-      if (sink[i] && open[i]) {
-        this.unknown[i] = cells.length;
-        cells.push(i);
-      }
+    cells.forEach((i, k) => (this.unknown[i] = k));
     const steps = this.strides.flatMap((s) => [-s, s]);
     for (let k = 0; k < cells.length; k++)
       for (const s of steps) {
@@ -47,22 +54,21 @@ export class PotentialFlow {
     const n = cells.length;
     const near = new Int32Array(6 * n);
     const degree = new Float64Array(n);
-    const fixed = new Uint8Array(n);
-    for (let k = 0; k < n; k++) {
-      fixed[k] = sink[cells[k]!]!;
+    for (let k = 0; k < n; k++)
       steps.forEach((s, a) => {
         const q = this.unknown[cells[k]! + s]!;
         near[6 * k + a] = q;
         if (q >= 0) degree[k]!++;
       });
-    }
+    // What enters is what leaves, so the potential exists; it is known up to a constant, which moves nothing.
     const b = new Float64Array(n);
-    for (const { voxels, share } of sources) {
-      const inside = voxels.map((i) => this.unknown[i]!).filter((k) => k >= 0);
-      if (inside.length < voxels.length / 2) throw new Error('an inlet does not reach the outlet');
-      for (const k of inside) b[k]! += share / inside.length;
-    }
-    this.phi = solve(n, near, degree, fixed, b);
+    for (const [openings, way] of [[inlets, 1], [outlets, -1]] as const)
+      for (const { voxels, share } of openings) {
+        const inside = voxels.map((i) => this.unknown[i]!).filter((k) => k >= 0);
+        if (inside.length < voxels.length / 2) throw new Error('an inlet does not reach the outlets');
+        for (const k of inside) b[k]! += (way * share) / inside.length;
+      }
+    this.phi = solve(n, near, degree, b);
   }
 
   private value(i: number) {
@@ -82,7 +88,7 @@ export class PotentialFlow {
     let cell = grid.index(...c);
     // From -0.5 to 0.5 across the voxel.
     const x = g.map((v, a) => v - c[a]!) as Vec;
-    const out: Streamline = { points: [], time: [] };
+    const out: Streamline = { points: [], time: [], exit: -1 };
     let time = 0;
     for (let n = 0; n < 5000; n++) {
       const here = this.value(cell);
@@ -111,7 +117,7 @@ export class PotentialFlow {
       }
       out.points.push(grid.at(cell).map((v, a) => v + x[a]! * grid.h) as Vec);
       out.time.push(time);
-      if (this.sink[cell]) return out;
+      if (this.exits[cell]! >= 0) return { ...out, exit: this.exits[cell]! };
       if (through < 0) return null;
       for (let a = 0; a < 3; a++) {
         const k = growth[a]!;
@@ -129,12 +135,12 @@ export class PotentialFlow {
 }
 
 /** Conjugate gradients for the potential: what enters each voxel leaves it. */
-function solve(n: number, near: Int32Array, degree: Float64Array, fixed: Uint8Array, b: Float64Array): Float64Array {
+function solve(n: number, near: Int32Array, degree: Float64Array, b: Float64Array): Float64Array {
   const x = new Float64Array(n);
   const r = new Float64Array(n);
   const p = new Float64Array(n);
   const ap = new Float64Array(n);
-  for (let k = 0; k < n; k++) r[k] = fixed[k] ? 0 : b[k]!;
+  for (let k = 0; k < n; k++) r[k] = b[k]!;
   let rz = 0;
   for (let k = 0; k < n; k++) {
     p[k] = r[k]! / (degree[k]! || 1);
@@ -144,7 +150,6 @@ function solve(n: number, near: Int32Array, degree: Float64Array, fixed: Uint8Ar
   for (let round = 0; round < 4000 && rz > first * 1e-14; round++) {
     let pap = 0;
     for (let k = 0; k < n; k++) {
-      if (fixed[k]) continue;
       let sum = degree[k]! * p[k]!;
       for (let a = 6 * k; a < 6 * k + 6; a++) {
         const q = near[a]!;

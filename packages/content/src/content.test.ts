@@ -40,12 +40,14 @@ describe('content bundle', () => {
   it('cites only sources in the bibliography, and the HRA model with its licence', () => {
     const hra = SOURCES.find((s) => s.id === 'src.hra_heart');
     expect(hra?.licence).toBe('CC BY 4.0');
-    const segmented = ANATOMY_STRUCTURES.filter((s) => !s.schematic);
-    expect(segmented).toHaveLength(14);
-    expect(
-      segmented.every((s) => s.mesh?.startsWith('VH_M_') && s.sources.some((r) => r.sourceId === 'src.hra_heart')),
-    ).toBe(true);
-    expect(ANATOMY_STRUCTURES.filter((s) => s.schematic).every((s) => !s.mesh)).toBe(true);
+    for (const s of ANATOMY_STRUCTURES) {
+      const cited = s.sources.some((r) => r.sourceId === 'src.hra_heart');
+      if (s.schematic) expect([s.id, s.atlas, cited]).toEqual([s.id, undefined, false]);
+      else expect([s.id, !!s.atlas?.length && s.atlas.every((m) => m.startsWith('VH_M_')), cited]).toEqual([s.id, true, true]);
+    }
+    const layers = (schematic: boolean) => new Set(ANATOMY_STRUCTURES.filter((s) => s.schematic === schematic).map((s) => s.layer));
+    expect(layers(false)).toEqual(new Set(['chambers', 'valves', 'subvalvular', 'vessels', 'coronary']));
+    expect(layers(true)).toEqual(new Set(['conduction', 'fat']));
   });
 
   it('gives every MCQ option a rationale and exactly one key', () => {

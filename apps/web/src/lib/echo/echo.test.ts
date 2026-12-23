@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { HEART_SOLIDS_URL } from '@/components/heart/model-url';
+import { readModelFile } from '@/components/heart/read-file';
+import { ANATOMY_STRUCTURES } from '@medstudy/content/anatomy';
 import { cross, deg, normalize, rotate, sectionMesh, signedAngle, weld, type MeshData, type Vec3 } from './geometry';
 import { analyzeSection, renderBMode, sectionInImage, structureAt, type SectionAnalysis } from './image';
 import { visibleStructures } from './labels';
-import { loadRawMeshes } from './node-model';
 import { planeNormal, toImage } from './probe';
 import { echoQuizCase, gradeEchoQuiz } from './quiz';
 import { buildEchoScene, type EchoScene } from './scene';
@@ -66,14 +68,14 @@ describe('plane sections', () => {
   });
 });
 
-describe('echocardiographic views on the HRA heart', () => {
+describe('echocardiographic views on the 3D heart', () => {
   let scene: EchoScene;
   let rig: EchoRig;
   const shown = new Map<EchoViewId, SectionAnalysis>();
   const anchor = (v: EchoViewId, id: string) => shown.get(v)!.structures.find((s) => s.id === id)?.anchor ?? null;
 
   beforeAll(async () => {
-    scene = buildEchoScene(await loadRawMeshes());
+    scene = buildEchoScene(await readModelFile(HEART_SOLIDS_URL));
     rig = echoRig(scene);
     for (const v of ECHO_VIEWS)
       shown.set(
@@ -82,9 +84,21 @@ describe('echocardiographic views on the HRA heart', () => {
       );
   }, 30_000);
 
-  it('reads the segmented meshes and the schematic great vessels', () => {
-    expect(scene.byId.get('left_ventricle')![0]!.schematic).toBe(false);
-    expect(scene.byId.get('aorta')!.every((m) => m.schematic)).toBe(true);
+  it('reads a closed solid for every structure', () => {
+    for (const s of ANATOMY_STRUCTURES)
+      if (['chambers', 'subvalvular', 'valves', 'vessels', 'fat'].includes(s.layer)) expect(scene.byId.has(s.id), s.id).toBe(true);
+    for (const m of scene.meshes) {
+      // The cusps of the aortic valve end where the wall of its root begins.
+      if (m.id === 'aortic_valve') continue;
+      const edges = new Map<string, number>();
+      m.indices.forEach((a, i) => {
+        const b = m.indices[i - (i % 3) + ((i + 1) % 3)]!;
+        const key = `${Math.min(a, b)},${Math.max(a, b)}`;
+        edges.set(key, (edges.get(key) ?? 0) + 1);
+      });
+      const open = [...edges.values()].filter((n) => n % 2 === 1).length;
+      expect(open, `${m.id}: open edges`).toBe(0);
+    }
     expect(rig.landmarks.lvLength).toBeGreaterThan(7);
     expect(rig.landmarks.lvLength).toBeLessThan(12);
   });

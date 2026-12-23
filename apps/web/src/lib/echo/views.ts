@@ -1,5 +1,5 @@
 import type { SourceRef } from '@medstudy/content';
-import { add, lerp, normalize, scale, sub, wrapDeg } from './geometry';
+import { lerp, scale, sub, wrapDeg } from './geometry';
 import {
   echoLandmarks,
   frameFor,
@@ -130,7 +130,6 @@ export const ECHO_VIEWS: EchoViewDef[] = [
     structures: ['right_ventricle', 'right_atrium', 'pulmonary_valve', 'aorta', 'pulmonary_trunk'],
     depth: 12,
     source: ase('§ IV.B; tabella 2.7'),
-    modelNote: 'Aorta e tronco polmonare sono vasi schematici: il modello HRA non li contiene.',
   },
   {
     id: 'psax_av',
@@ -302,14 +301,13 @@ export function echoRig(scene: EchoScene): EchoRig {
   const towardsApex = (cm: number) => sub(L.mitral, scale(L.axis, cm));
   const poses: Record<EchoViewId, ProbePose> = {
     plax: { window: 'parasternal', rotation: 0, tilt: 0 },
-    // Along the pulmonary trunk, 2.2 cm past the valve (the trunk of the 3D scene).
-    psax_great_vessels: psax(add(L.pulmonary, scale(normalize([1.0, 2.8, -1.6]), 2.2))),
+    psax_great_vessels: psax(L.pulmonaryTrunk),
     psax_av: psax(L.aortic),
-    psax_mv: psax(towardsApex(0.6)),
+    psax_mv: psax(towardsApex(1.2)),
     psax_pm: psax(L.lvPapillary),
-    psax_apex: psax(towardsApex(0.82 * L.lvLength)),
+    psax_apex: psax(towardsApex(0.86 * L.lvLength)),
     a4c: { window: 'apical', rotation: 0, tilt: 0 },
-    a5c: { window: 'apical', rotation: 0, tilt: tiltTo(W.apical, 0, lerp(L.mitral, L.aortic, 0.6)) },
+    a5c: { window: 'apical', rotation: 0, tilt: tiltTo(W.apical, 0, lerp(L.mitral, L.aortic, 0.7)) },
     a2c: { window: 'apical', rotation: a3c / 2, tilt: 0 },
     a3c: { window: 'apical', rotation: a3c, tilt: 0 },
     subcostal_4c: { window: 'subcostal', rotation: 0, tilt: 0 },

@@ -174,9 +174,51 @@ export const SOURCES: Source[] = [
     id: 'src.hra_heart',
     kind: 'model',
     citation:
-      'HuBMAP Human Reference Atlas, CCF 3D Reference Object Library: VH_M_Heart (male heart, Visible Human Project data), CCF release v1.3.',
+      'HuBMAP Human Reference Atlas, CCF 3D Reference Object Library: VH_M_Heart and VH_M_Blood_Vasculature (male heart and vessels, Visible Human Project data), CCF release v1.3.',
     url: 'https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html',
     licence: 'CC BY 4.0',
+  },
+  {
+    id: 'src.dodge1992',
+    kind: 'paper',
+    citation:
+      'Dodge JT Jr, Brown BG, Bolson EL, Dodge HT. Lumen diameter of normal human coronary arteries: influence of age, sex, anatomic variation, and left ventricular hypertrophy or dilation. Circulation. 1992;86(1):232–246.',
+    url: 'https://doi.org/10.1161/01.CIR.86.1.232',
+  },
+  {
+    id: 'src.kim_pv_2005',
+    kind: 'paper',
+    citation:
+      'Kim YH, Marom EM, Herndon JE II, McAdams HP. Pulmonary vein diameter, cross-sectional area, and shape: CT analysis. Radiology. 2005;235(1):43–49.',
+    url: 'https://doi.org/10.1148/radiol.2351032106',
+  },
+  {
+    id: 'src.walpot_lv_2019',
+    kind: 'paper',
+    citation:
+      'Walpot J, Juneau D, Massalha S, Dwivedi G, Rybicki FJ, Chow BJW, Inácio JR. Left ventricular mid-diastolic wall thickness: normal values for coronary CT angiography. Radiol Cardiothorac Imaging. 2019;1(5):e190034.',
+    url: 'https://doi.org/10.1148/ryct.2019190034',
+  },
+  {
+    id: 'src.rajiah_papillary_2019',
+    kind: 'paper',
+    citation:
+      'Rajiah P, Fulton NL, Bolen M. Magnetic resonance imaging of the papillary muscles of the left ventricle: normal anatomy, variants, and abnormalities. Insights Imaging. 2019;10:83.',
+    url: 'https://doi.org/10.1186/s13244-019-0761-3',
+  },
+  {
+    id: 'src.leo_fat_2019',
+    kind: 'paper',
+    citation:
+      'Leo LA, Paiocchi VL, Schlossbauer SA, Ho SY, Faletra FF. The intrusive nature of epicardial adipose tissue as revealed by cardiac magnetic resonance. J Cardiovasc Echogr. 2019;29(2):45–51.',
+    url: 'https://doi.org/10.4103/jcecho.jcecho_22_19',
+  },
+  {
+    id: 'src.nguyen_fat_2009',
+    kind: 'paper',
+    citation:
+      'Nguyen T, Kumar K, Francis A, et al. Pseudo cardiac tamponade in the setting of excess pericardial fat. Cardiovasc Ultrasound. 2009;7:3.',
+    url: 'https://doi.org/10.1186/1476-7120-7-3',
   },
   {
     id: 'src.mcsharry2003',

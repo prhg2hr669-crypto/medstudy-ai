@@ -150,7 +150,7 @@ export const OralRubric = z.object({
 });
 export type OralRubric = z.infer<typeof OralRubric>;
 
-export const AnatomyLayer = z.enum(['chambers', 'valves', 'subvalvular', 'vessels', 'coronary', 'conduction']);
+export const AnatomyLayer = z.enum(['chambers', 'valves', 'subvalvular', 'vessels', 'coronary', 'conduction', 'fat']);
 export type AnatomyLayer = z.infer<typeof AnatomyLayer>;
 
 export const AnatomyStructure = z.object({
@@ -158,10 +158,12 @@ export const AnatomyStructure = z.object({
   id: z.string().regex(/^[a-z0-9_]+$/),
   topicId: TopicId,
   layer: AnatomyLayer,
-  /** Node name in the processed GLB, when the geometry comes from the HRA mesh. */
-  mesh: z.string().optional(),
+  /** Meshes of the HRA atlas the geometry comes from; none for a schematic. */
+  atlas: z.array(z.string()).optional(),
   /** true when the geometry is a procedural schematic, not segmented anatomy. */
   schematic: z.boolean(),
+  /** What the geometry adds to the atlas, or leaves out. */
+  modelNote: z.string().optional(),
   names: z.object({ it: z.string(), en: z.string(), la: z.string() }),
   description: z.string().min(30),
   relations: z.array(z.string()).min(1),

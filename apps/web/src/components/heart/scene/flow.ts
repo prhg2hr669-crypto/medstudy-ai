@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { valueAt, type Half, type HalfBlood } from '../blood';
-import { GROUPS, type Group, type SchematicPiece } from '../tubes';
+import type { BloodLines } from './asset';
+import type { Movement } from './movement';
 import { REGURGITANT } from './palette';
 import { COURSE, Way, type Room } from './way';
 
@@ -18,13 +19,6 @@ const RADIUS = 0.125;
 const TAIL = 0.012;
 const LONGEST = 3.2;
 const MOST = 1400;
-
-/** A part of the heart that moves and what it turns around at rest, model frame. */
-export interface Mover {
-  group: THREE.Object3D;
-  at: THREE.Vector3;
-  parent?: Mover;
-}
 
 /** A drop that is drawn, for the tests. */
 export interface Drop {
@@ -70,23 +64,26 @@ const _x = new THREE.Vector3();
 const _y = new THREE.Vector3();
 const _z = new THREE.Vector3();
 const _m = new THREE.Matrix4();
+const _p = new THREE.Vector3();
 
 export class Bloodstream {
   readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   readonly ways: Record<Half, Way>;
+  /** How each point of the lines, and the middle of the stream, moves with the heart. */
+  private readonly moves: Record<Half, { points: Float32Array; middle: Float32Array }>;
   /** How far the middle of each tail lies from its chord, in the frame of the drop. */
   private readonly bend: THREE.InstancedBufferAttribute;
-  /** How each group has moved: a factor and a shift. */
-  private readonly moved = GROUPS.map(() => ({ factor: 1, shift: new THREE.Vector3() }));
   private readonly queue: Float64Array;
   private readonly before: Float64Array;
   private readonly thin: Float32Array;
 
   constructor(
-    pieces: Map<string, SchematicPiece[]>,
-    private readonly movers: Record<Group, Mover>,
+    lines: Record<Half, BloodLines>,
+    private readonly movement: Movement,
   ) {
-    this.ways = { right: new Way('right', pieces), left: new Way('left', pieces) };
+    this.ways = { right: new Way('right', lines.right), left: new Way('left', lines.left) };
+    const along = ({ points, middle }: Way) => ({ points: movement.at(points), middle: movement.at(middle) });
+    this.moves = { right: along(this.ways.right), left: along(this.ways.left) };
     const most = Math.max(this.ways.right.stations, this.ways.left.stations);
     this.queue = new Float64Array(most);
     this.before = new Float64Array(most);
@@ -111,13 +108,12 @@ export class Bloodstream {
   }
 
   /**
-   * Draws the blood at an instant of the beat, or none. `shown` tells whether a structure is drawn: its blood is hidden
-   * with it. `seen` receives the drops that are drawn.
+   * Draws the blood at an instant of the beat, or none, in the heart as it stands (movement.ts). `shown` tells whether
+   * a structure is drawn: its blood is hidden with it. `seen` receives the drops that are drawn.
    */
   update(now: { blood: Record<Half, HalfBlood>; t: number } | null, shown: (structure: string) => boolean, seen?: Drop[]) {
     this.mesh.visible = !!now;
     if (!now) return;
-    this.readMovers();
     let n = 0;
     for (const half of ['right', 'left'] as const) n = this.fill(half, now.blood[half], now.t, shown, n, seen);
     this.mesh.count = n;
@@ -126,28 +122,12 @@ export class Bloodstream {
     this.bend.needsUpdate = true;
   }
 
-  /** The groups only scale around a point. */
-  private readMovers() {
-    GROUPS.forEach((g, i) => {
-      const chain: Mover[] = [];
-      for (let m: Mover | undefined = this.movers[g]; m; m = m.parent) chain.unshift(m);
-      const to = this.moved[i]!;
-      to.factor = 1;
-      to.shift.set(0, 0, 0);
-      for (const m of chain) {
-        to.shift.addScaledVector(m.group.position, to.factor);
-        to.factor *= m.group.scale.x;
-      }
-      to.shift.addScaledVector(this.movers[g].at, -to.factor);
-    });
-  }
-
   /** Draws the blood of one half from instance `n` on, and returns the first instance left. */
   private fill(half: Half, blood: HalfBlood, t: number, shown: (structure: string) => boolean, n: number, seen?: Drop[]): number {
     const way = this.ways[half];
     const course = COURSE[half];
     const visible = {
-      vein: course.veins.map((v) => shown(v.id)),
+      vein: course.veins.map(shown),
       atrium: shown(course.atrium),
       ventricle: shown(course.ventricle),
       artery: shown(course.artery),
@@ -173,7 +153,7 @@ export class Bloodstream {
       const whole = way.sizeAt(line, x);
       if (whole < 0.02) continue;
       y = way.whereIs(before, number, Math.floor(y));
-      this.draw(n, way, line, x, y, whole);
+      this.draw(n, half, line, x, y, whole);
       const back = (room === 'atrium' || room === 'ventricle') && number <= reached[room];
       this.mesh.setColorAt(n, back ? REGURGITANT : half === 'left' ? RED : BLUE);
       seen?.push({ half, number, room, line, back });
@@ -183,23 +163,23 @@ export class Bloodstream {
   }
 
   /** Draws a drop where it is, `x`, with a tail along its line back to where it was a moment ago, `y`. */
-  private draw(n: number, way: Way, line: number, x: number, y: number, whole: number) {
-    const { points, stations } = way;
+  private draw(n: number, half: Half, line: number, x: number, y: number, whole: number) {
+    const { points, stations } = this.ways[half];
     const s = 3 * (line * stations + Math.min(stations - 2, Math.floor(x)));
-    this.place(way, line, x, _at);
+    this.place(half, line, x, _at);
     _z.set(points[s + 3]! - points[s]!, points[s + 4]! - points[s + 1]!, points[s + 5]! - points[s + 2]!);
     let length = _z.length() * Math.abs(x - y);
     _bend.set(0, 0, 0);
     if (Math.abs(x - y) < 0.5) _z.multiplyScalar(y > x ? -1 : 1);
     else {
-      this.place(way, line, y, _was);
+      this.place(half, line, y, _was);
       length = _at.distanceTo(_was);
       if (length > LONGEST) {
         y = x + ((y - x) * LONGEST) / length;
-        this.place(way, line, y, _was);
+        this.place(half, line, y, _was);
         length = _at.distanceTo(_was);
       }
-      this.place(way, line, (x + y) / 2, _bend);
+      this.place(half, line, (x + y) / 2, _bend);
       _z.copy(_at).sub(_was);
       _bend.sub(_was.add(_at).multiplyScalar(0.5));
     }
@@ -219,28 +199,28 @@ export class Bloodstream {
   }
 
   /** Point of a line at a place between two stations, moved with the heart. */
-  private place({ points, middle, follow, stations }: Way, line: number, x: number, to: THREE.Vector3) {
+  place(half: Half, line: number, x: number, to: THREE.Vector3): THREE.Vector3 {
+    const { points, middle, stations } = this.ways[half];
+    const { points: moves, middle: middleMoves } = this.moves[half];
     const i = Math.min(stations - 2, Math.floor(x));
     const f = x - i;
     const s = line * stations + i;
     const pinch = mix(this.thin, i, 1, f);
-    const across = (c: number) => {
-      const m = mix(middle, 3 * i + c, 3, f);
-      return m + pinch * (mix(points, 3 * s + c, 3, f) - m);
-    };
-    to.set(across(0), across(1), across(2));
-    let factor = 0;
-    let [dx, dy, dz] = [0, 0, 0];
-    for (let g = 0; g < GROUPS.length; g++) {
-      const w = mix(follow, GROUPS.length * s + g, GROUPS.length, f);
-      if (w === 0) continue;
-      const { factor: k, shift } = this.moved[g]!;
-      factor += w * k;
-      dx += w * shift.x;
-      dy += w * shift.y;
-      dz += w * shift.z;
+    to.set(0, 0, 0);
+    this.take(points, moves, s, (1 - f) * pinch, to);
+    this.take(points, moves, s + 1, f * pinch, to);
+    if (pinch < 1) {
+      // Where the stream is narrow the lines come closer to its middle.
+      this.take(middle, middleMoves, i, (1 - f) * (1 - pinch), to);
+      this.take(middle, middleMoves, i + 1, f * (1 - pinch), to);
     }
-    to.set(to.x * factor + dx, to.y * factor + dy, to.z * factor + dz);
+    return to;
+  }
+
+  /** Adds part of a place, where it stands now. */
+  private take(at: Float32Array, moves: Float32Array, place: number, weight: number, to: THREE.Vector3) {
+    _p.set(at[3 * place]!, at[3 * place + 1]!, at[3 * place + 2]!);
+    to.addScaledVector(this.movement.shift(moves, place, _p), weight);
   }
 }
 

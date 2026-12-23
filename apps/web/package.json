@@ -12,8 +12,7 @@
     "test": "vitest run --passWithNoTests --dir src",
     "e2e": "playwright test --trace off",
     "e2e:reference": "playwright test --project=reference --update-snapshots --trace off",
-    "assets:heart": "tsx scripts/process-heart.ts",
-    "assets:trace": "tsx scripts/trace-heart.ts",
+    "assets:heart": "NODE_OPTIONS=--max-old-space-size=5000 tsx scripts/build-heart.ts",
     "assets:vendor": "node scripts/vendor-assets.mjs"
   },
   "dependencies": {
