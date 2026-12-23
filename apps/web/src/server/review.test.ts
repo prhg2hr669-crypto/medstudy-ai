@@ -3,12 +3,13 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
-  // A fresh in-memory database for this file, and one admin address.
+  // A fresh in-memory database for this file, and the code of its administrator.
   process.env.MEDSTUDY_DATA_DIR = 'memory://';
-  process.env.MEDSTUDY_ADMIN_EMAILS = 'admin@example.com';
+  process.env.MEDSTUDY_ADMIN_CODE = 'codice-di-prova-lungo-abbastanza';
 });
 
 import { REVIEW_KINDS, checklistFor, stableJson, type ReviewKind } from '@/lib/review';
+import { claimAdmin } from './admin';
 import { getDb, schema as s } from './db';
 import {
   exportReviewTodo,
@@ -155,6 +156,7 @@ describe('decisions', () => {
 describe('reviewers', () => {
   it('are existing accounts named by an admin, never an admin account, and can be revoked', async () => {
     const admin = await account('admin@example.com', 'Amministrazione');
+    expect(await claimAdmin(admin.id, process.env.MEDSTUDY_ADMIN_CODE!)).toBe(true);
     await account('bianchi@example.com', 'Dott. Luca Bianchi');
     await expect(setReviewer('nessuno@example.com', true, admin.id)).rejects.toMatchObject({ status: 404 });
     await expect(setReviewer('ADMIN@example.com', true, admin.id)).rejects.toMatchObject({ status: 409 });

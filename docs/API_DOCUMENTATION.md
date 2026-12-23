@@ -8,7 +8,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 
 - JSON in and out, except document upload (`multipart/form-data`), the data export (a JSON file download) and the review to-do list (a Markdown file download).
 - **Errors:** `{ "error": string, ...extra }` with a matching HTTP status. The message is Italian and can be shown to the student as is. Validation errors (`400`) add `issues: [{ path, message }]`; rate limits (`429`) add `retryAfter` in seconds and the same value in the `Retry-After` header. Unexpected errors return `500` with a generic message and are logged on the server only.
-- **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (admins are set with `MEDSTUDY_ADMIN_EMAILS`); *reviewer* is open to medical reviewers and admins, and *signer* to reviewers only (`403` otherwise, D-034).
+- **Authentication:** `ms_session` cookie (HttpOnly, SameSite=Lax, Secure in production, 30 days), holding an opaque token that is stored hashed (D-011). Endpoints marked *student* return `401` without a session; *admin* returns `403` for non-admins (the first account to enter the code of the server becomes the admin, D-051); *reviewer* is open to medical reviewers and admins, and *signer* to reviewers only (`403` otherwise, D-034).
 - **Same-origin check:** every `POST`, `PUT`, `PATCH` and `DELETE` must come from the app's own origin (`Origin` header, or `Sec-Fetch-Site` when there is none), otherwise `403`. This sits on top of SameSite cookies.
 - **IDs:** user-owned records use UUIDs (an invalid UUID in the path returns `404`). Curriculum items use stable string IDs from `@medstudy/content`: topics (for example `cv.physio.cardiac_cycle`), questions, structures, experiments, scenarios.
 - **Ownership:** every query on user data is filtered by the session's user; another student's record returns `404`, never `403`.
@@ -38,6 +38,7 @@ This file is updated whenever an endpoint is added or changed. Endpoints not lis
 | `POST /subscription` | student (admin or development only) | `{ plan: 'free' \| 'premium' \| 'pro' }` | `{ ok, plan }`; `403` while payments are not active (D-024) |
 | `GET /admin/ai` | admin | | `{ status, overview }`: AI mode, models, budget, kill switch, usage and cost |
 | `POST /admin/ai` | admin | `{ killSwitch: boolean }` | `{ status }`; with the switch on every answer comes from the local professor |
+| `POST /admin/claim` | signed in | `{ code }` | `{ ok }`: the account becomes the admin; `403` when the code is not `MEDSTUDY_ADMIN_CODE`, `429` after 5 tries, `404` when no code is set or there is an admin already |
 | `GET /admin/reviewers` | admin | | `{ reviewers: [{ id, email, displayName, decisions }] }` |
 | `POST /admin/reviewers` | admin | `{ email, reviewer: boolean }` | `{ id, displayName, role }`; names an existing account as medical reviewer or takes the role back (decisions already signed stay); `404` when no account has that email, `409` for an admin account; audited |
 

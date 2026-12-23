@@ -28,7 +28,7 @@ The schema lives in `packages/db/src/schema.ts` (Drizzle ORM). Migrations are ge
 
 | Module | Tables | Notes |
 |---|---|---|
-| Identity | `users`, `sessions`, `profiles`, `consents`, `subscriptions` | Case-insensitive unique email; role `student`, `reviewer` (named by an admin) or `admin`; sessions keyed by the SHA-256 of the token (the token is never stored); consents versioned per kind (terms, privacy, educational use, AI processing) with revocation |
+| Identity | `users`, `sessions`, `profiles`, `consents`, `subscriptions` | Case-insensitive unique email; role `student`, `reviewer` (named by an admin) or `admin` (the first account to enter the code of the server); sessions keyed by the SHA-256 of the token (the token is never stored); consents versioned per kind (terms, privacy, educational use, AI processing) with revocation |
 | Curriculum | `universities`, `degree_programs`, `subjects`, `user_exams`, `exam_topics` | Exams carry date and format and drive the plan |
 | Knowledge | `topics`, `topic_edges` | Seeded from `@medstudy/content`; hierarchy through `parent_id`, edge kinds prerequisite, related and clinical link |
 | Documents | `documents`, `document_pages`, `document_chunks`, `chunk_topics` | Chunks never cross a page; `tsv` is a generated `to_tsvector('italian', text)` column for full-text search; no embeddings yet (D-023) |

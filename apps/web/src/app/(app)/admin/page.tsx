@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { gateway } from '@/server/ai';
-import { aiOverview } from '@/server/admin';
+import { aiOverview, awaitsAdmin } from '@/server/admin';
 import { listReviewers, reviewOverview } from '@/server/review';
 import { requireStudent } from '@/server/session';
 import { formatDateTime } from '@/lib/format';
 import { Badge, EmptyState, LinkButton, Meter, Notice, PageHeader, Panel, Stat } from '@/components/ui';
+import { ClaimAdmin } from './ClaimAdmin';
 import { KillSwitch } from './KillSwitch';
 import { Reviewers } from './Reviewers';
 
@@ -20,7 +21,10 @@ const TASKS: Record<string, string> = {
 
 export default async function AdminPage() {
   const user = await requireStudent();
-  if (user.role !== 'admin') notFound();
+  if (user.role !== 'admin') {
+    if (await awaitsAdmin()) return <ClaimAdmin />;
+    notFound();
+  }
   const [status, overview, reviewers, review] = await Promise.all([gateway().status(), aiOverview(), listReviewers(), reviewOverview()]);
   const paidCalls = overview.byTask.filter((r) => r.provider !== 'local');
   const localCalls = overview.byTask.filter((r) => r.provider === 'local').reduce((s, r) => s + r.n, 0);
