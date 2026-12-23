@@ -70,36 +70,35 @@ async function frames(page: Page, n = 3) {
 }
 
 /**
- * Moves both controllers from where they are to `to`, a few millimetres at a
- * time, the way hands move. A controller that leaps further than ten
- * centimetres in a frame (at headset frame rates) is treated as a tracking
- * glitch, not as a gesture.
+ * Moves both controllers from where they are to `to`, a few millimetres in
+ * each frame of the session, the way hands move. A controller that leaps
+ * further than ten centimetres in a frame (at headset frame rates) is treated
+ * as a tracking glitch, not as a gesture.
  */
-async function sweep(page: Page, to: Record<Side, Point>, ms = 600) {
+async function sweep(page: Page, to: Record<Side, Point>, steps = 12) {
   await page.evaluate(
-    async ({ to, ms }) => {
-      const controllers = (window as unknown as Emulated).__medstudyXrDevice.controllers;
+    async ({ to, steps }) => {
+      const { __medstudyXrDevice: device, __medstudyXrStore: store } = window as unknown as Emulated;
       const sides = Object.keys(to) as Side[];
       const from = sides.map((side) => {
-        const p = controllers[side].position;
+        const p = device.controllers[side].position;
         return [p.x, p.y, p.z];
       });
-      const steps = Math.max(1, Math.round(ms / 16));
       for (let i = 1; i <= steps; i++) {
         const k = i / steps;
         sides.forEach((side, j) => {
           const a = from[j]!;
           const b = to[side];
-          controllers[side].position.set(
+          device.controllers[side].position.set(
             a[0]! + (b[0] - a[0]!) * k,
             a[1]! + (b[1] - a[1]!) * k,
             a[2]! + (b[2] - a[2]!) * k,
           );
         });
-        await new Promise((r) => setTimeout(r, 16));
+        await new Promise<void>((next) => store.getState().session!.requestAnimationFrame(() => next()));
       }
     },
-    { to, ms },
+    { to, steps },
   );
 }
 
